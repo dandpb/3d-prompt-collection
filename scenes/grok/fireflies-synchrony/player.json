@@ -1,0 +1,9 @@
+{
+  "steps": [
+    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 600 },
+    { "name": "low_coupling", "type": "evaluate", "source": "api.setCoupling(0.08);", "waitMs": 2200 },
+    { "name": "full_sync", "type": "evaluate", "source": "api.setCoupling(1);", "waitMs": 14000 },
+    { "name": "trail_close", "type": "evaluate", "source": "api.preset('trail');", "waitMs": 1600 },
+    { "name": "finish", "type": "evaluate", "source": "", "waitMs": 800 }
+  ]
+}
