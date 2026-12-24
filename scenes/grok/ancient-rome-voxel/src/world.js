@@ -85,21 +85,14 @@ export function buildWorld(batch) {
       batch.push(x, 1, z, R("embank"));
     }
   }
-  const bridgeZ = HALF + 30;
-  for (let x = HALF - 22; x <= HALF + 26; x++) {
-    const y = 3;
-    for (let dx = 0; dx < 7; dx++) {
-      batch.push(x + dx, y, bridgeZ, R("travertine"));
-      batch.push(x + dx, y + 1, bridgeZ, R("paving"));
-      batch.push(x + dx, y + 2, bridgeZ + 1, R("travertine"));
-      batch.push(x + dx, y + 2, bridgeZ - 1, R("travertine"));
-    }
-    break;
+  for (let x = HALF - 18; x <= HALF + 18; x++) {
+    const y = hillHeight(x, HALF + 30) + 2;
+    batch.push(x, y, HALF + 30, R("paving"));
+    batch.push(x, y + 1, HALF + 30, R("travertine"));
   }
 
   buildColosseum(batch, HALF, HALF, hillHeight(HALF, HALF) + 1);
   placeCircusMaximus(batch, HALF - 38, HALF + 22, hillHeight(HALF - 38, HALF + 22) + 1, mark);
-  placeAqueduct(batch, HALF + 34, 8, GRID - 12);
   mark(HALF - 22, HALF - 18, 44, 36);
 
   placeForum(batch, HALF, HALF - 34, hillHeight(HALF, HALF - 34) + 1, mark);
@@ -107,21 +100,6 @@ export function buildWorld(batch) {
   placeTemple(batch, HALF - 20, HALF - 38, "Venus", mark);
   placeBasilica(batch, HALF + 6, HALF - 40, mark);
   placeInsulae(batch, rng, occupied, canPlace, mark, hillHeight);
-  for (let bx = HALF - 40; bx < HALF + 36; bx += 5) {
-    for (let bz = HALF + 12; bz < GRID - 8; bz += 5) {
-      if (!canPlace(bx, bz, 5, 5, 1)) continue;
-      if (tiberChannel(bz)) continue;
-      mark(bx, bz, 5, 5);
-      const base = hillHeight(bx, bz) + 1;
-      for (let xx = 0; xx < 5; xx++) {
-        for (let zz = 0; zz < 5; zz++) {
-          for (let yy = 0; yy < 8; yy++) batch.push(bx + xx, base + yy, bz + zz, R("brick"));
-          batch.push(bx + xx, base + 8, bz + zz, R("roofZ"));
-        }
-      }
-    }
-  }
-
   scatterTrees(batch, rng, hillHeight);
   return { center: [HALF, hillHeight(HALF, HALF) + 1, HALF], grid: GRID };
 }
@@ -307,7 +285,7 @@ function placeAqueduct(batch, x0, z0, x1) {
 
 function placeInsulae(batch, rng, occupied, canPlace, mark, hillHeight) {
   let placed = 0;
-  for (let tries = 0; tries < 900 && placed < 92; tries++) {
+  for (let tries = 0; tries < 500 && placed < 58; tries++) {
     const w = rng.int(4, 8);
     const d = rng.int(4, 8);
     const h = rng.int(5, 12);
@@ -337,7 +315,7 @@ function placeInsulae(batch, rng, occupied, canPlace, mark, hillHeight) {
 }
 
 function scatterTrees(batch, rng, hillHeight) {
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 100; i++) {
     const x = rng.int(4, GRID - 5);
     const z = rng.int(4, GRID - 5);
     if (tiberChannel(z) || Math.hypot(x - HALF, z - HALF) < 24) continue;
@@ -345,8 +323,19 @@ function scatterTrees(batch, rng, hillHeight) {
     const y = hillHeight(x, z) + 1;
     const tall = rng.chance(0.55);
     if (tall) {
-      for (let h = 0; h < 14; h++) batch.push(x, y + h, z, R("cypress"));
-      batch.push(x, y - 1, z, R("bark"));
+      batch.push(x, y, z, R("bark"));
+      batch.push(x, y + 1, z, R("bark"));
+      for (let h = 2; h < 12; h++) {
+        const taper = Math.max(0, 3 - Math.floor((h - 2) / 4));
+        if (taper === 0) batch.push(x, y + h, z, R("cypress"));
+        else {
+          batch.push(x, y + h, z, R("cypress"));
+          if (taper >= 1) {
+            batch.push(x + 1, y + h, z, R("cypress"));
+            batch.push(x - 1, y + h, z, R("cypress"));
+          }
+        }
+      }
     } else if (rng.chance(0.5)) {
       const r = 2;
       for (let dx = -r; dx <= r; dx++) {
