@@ -1,0 +1,10 @@
+{
+  "steps": [
+    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 900 },
+    { "name": "hero_village", "type": "evaluate", "source": "if (api.preset) api.preset('village');", "waitMs": 1400 },
+    { "name": "swirl", "type": "evaluate", "source": "if (api.preset) api.preset('swirl');", "waitMs": 2200 },
+    { "name": "cypress", "type": "evaluate", "source": "if (api.preset) api.preset('cypress');", "waitMs": 1600 },
+    { "name": "brush_flow", "type": "evaluate", "source": "if (api.advance) api.advance(2000);", "waitMs": 400 },
+    { "name": "finish", "type": "evaluate", "source": "", "waitMs": 600 }
+  ]
+}
