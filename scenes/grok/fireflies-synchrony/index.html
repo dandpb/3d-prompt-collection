@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Synchrony</title>
+  <style>
+    :root {
+      --ink: #e8ecff;
+      --muted: rgba(232, 236, 255, 0.72);
+      --panel: rgba(12, 18, 38, 0.82);
+      --line: rgba(140, 160, 220, 0.22);
+      --accent: #9fd86a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #1a2244; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #ui {
+      position: fixed; inset: 0; pointer-events: none;
+      font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink);
+    }
+    .panel {
+      pointer-events: auto;
+      position: absolute; top: 14px; right: 14px;
+      width: 240px; background: var(--panel); border: 1px solid var(--line);
+      border-radius: 12px; padding: 10px 12px; font-size: 12px;
+      backdrop-filter: blur(8px);
+    }
+    .panel.collapsed .body { display: none; }
+    .panel h2 {
+      margin: 0 0 6px; font-size: 11px; font-weight: 600;
+      letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75;
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+    }
+    label { display: block; margin-top: 8px; color: var(--muted); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .metric {
+      margin-top: 10px; font-size: 20px; font-weight: 600; color: var(--accent);
+    }
+    .presets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  button {
+      pointer-events: auto;
+      border: 0; border-radius: 8px; padding: 5px 8px; cursor: pointer;
+      background: rgba(255,255,255,0.08); color: var(--ink);
+      font: 600 11px/1 system-ui; box-shadow: inset 0 0 0 1px var(--line);
+    }
+    button:hover { background: rgba(255,255,255,0.14); }
+    .tag {
+      position: absolute; bottom: 10px; left: 12px;
+      font-size: 10px; opacity: 0.45; letter-spacing: 0.04em;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="ui">
+    <div class="panel" id="panel">
+      <h2 id="panelToggle">Fireflies <span>−</span></h2>
+      <div class="body">
+        <label>Synchrony coupling</label>
+        <input id="syncSlider" type="range" min="0" max="100" value="55" />
+        <label>Swarm density</label>
+        <input id="densitySlider" type="range" min="25" max="100" value="88" />
+        <div class="metric"><span id="syncPct">0</span>% in phase</div>
+        <div class="presets">
+          <button type="button" data-preset="hero">Hillside</button>
+          <button type="button" data-preset="trail">Trail</button>
+          <button type="button" data-preset="creek">Creek</button>
+          <button type="button" data-preset="ridge">Ridge</button>
+        </div>
+      </div>
+    </div>
+    <div class="tag">Made by Grok</div>
+  </div>
+  <script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+const MAX_FLIES = 6500;
+const CELL = 3.2;
+const TWO_PI = Math.PI * 2;
+const HILL_W = 90;
+const HILL_D = 70;
+
+function hillY(x, z) {
+  return (
+    4 +
+    0.022 * (x * 0.6 + 8) ** 2 -
+    0.008 * (z + 12) ** 2 +
+    Math.sin(x * 0.07) * 1.4 +
+    Math.cos(z * 0.09) * 1.1
+  );
+}
+
+const canvas = document.createElement("canvas");
+document.body.prepend(canvas);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.92;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x1a2248, 0.012);
+
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.15, 260);
+const presets = {
+  hero: { pos: new THREE.Vector3(42, 26, 48), target: new THREE.Vector3(0, 8, -8) },
+  trail: { pos: new THREE.Vector3(6, 5.5, 14), target: new THREE.Vector3(-4, 6, -6) },
+  creek: { pos: new THREE.Vector3(-28, 7, 22), target: new THREE.Vector3(-8, 5, 0) },
+  ridge: { pos: new THREE.Vector3(0, 38, 62), target: new THREE.Vector3(0, 10, -10) },
+  canopy: { pos: new THREE.Vector3(8, 6, 4), target: new THREE.Vector3(4, 28, -6) },
+};
+camera.position.copy(presets.hero.pos);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.copy(presets.hero.target);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.minDistance = 3;
+controls.maxDistance = 95;
+controls.update();
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.42, 0.35, 0.72);
+composer.addPass(bloom);
+
+function makeSky() {
+  const geo = new THREE.SphereGeometry(220, 32, 24);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      top: { value: new THREE.Color(0x4a5a9a) },
+      mid: { value: new THREE.Color(0x6a78b8) },
+      warm: { value: new THREE.Color(0xc87858) },
+      ground: { value: new THREE.Color(0x18203a) },
+    },
+    vertexShader: `varying vec3 vDir;
+      void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `varying vec3 vDir;
+      uniform vec3 top, mid, warm, ground;
+      void main(){
+        float h = vDir.y;
+        vec3 c = mix(ground, warm, smoothstep(-0.12, 0.04, h));
+        c = mix(c, mid, smoothstep(0.02, 0.35, h));
+        c = mix(c, top, smoothstep(0.25, 0.92, h));
+        float star = 0.0;
+        if(h > 0.2){
+          float s = fract(sin(dot(floor(vDir.xz * 180.0), vec2(12.9898,78.233))) * 43758.5453);
+          star = step(0.992, s) * (0.35 + 0.65 * s);
+        }
+        gl_FragColor = vec4(c + star, 1.0);
+      }`,
+  });
+  scene.add(new THREE.Mesh(geo, mat));
+}
+makeSky();
+
+function forestTex(seed) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = seed === 1 ? "#1a3218" : "#243a1e";
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 40; i++) {
+    g.fillStyle = `rgba(${40 + (i * 7) % 30},${70 + (i * 5) % 40},${30 + (i * 3) % 20},0.25)`;
+    g.fillRect((i * 17) % 128, (i * 23) % 128, 8 + (i % 5), 4);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(HILL_W * 2, HILL_D * 2, 80, 60),
+  new THREE.MeshStandardMaterial({
+    color: 0x1a2a16,
+    map: forestTex(0),
+    roughness: 0.92,
+    metalness: 0,
+  })
+);
+ground.rotation.x = -Math.PI / 2;
+const gp = ground.geometry.attributes.position;
+for (let i = 0; i < gp.count; i++) {
+  const x = gp.getX(i);
+  const z = gp.getZ(i);
+  gp.setY(i, hillY(x, z));
+}
+ground.geometry.computeVertexNormals();
+scene.add(ground);
+
+const trunkGeo = new THREE.CylinderGeometry(0.35, 0.55, 1, 6);
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x2a1f14, roughness: 0.95 });
+const canopyGeo = new THREE.ConeGeometry(2.8, 7, 7);
+const canopyMat = new THREE.MeshStandardMaterial({ color: 0x0f1e12, roughness: 0.9 });
+const treeGroup = new THREE.Group();
+const rng = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+const rand = rng(56);
+
+for (let t = 0; t < 140; t++) {
+  const x = (rand() - 0.5) * HILL_W;
+  const z = (rand() - 0.5) * HILL_D - 8;
+  if (Math.hypot(x * 0.7, z + 20) < 6) continue;
+  const y = hillY(x, z);
+  const h = 9 + rand() * 14;
+  const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+  trunk.scale.set(1, h, 1);
+  trunk.position.set(x, y + h * 0.5, z);
+  const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+  canopy.position.set(x, y + h + 2.5, z);
+  canopy.scale.setScalar(0.9 + rand() * 0.6);
+  treeGroup.add(trunk, canopy);
+}
+scene.add(treeGroup);
+
+const fernGeo = new THREE.PlaneGeometry(1.2, 0.9);
+fernGeo.rotateX(-Math.PI / 2);
+const fernMat = new THREE.MeshStandardMaterial({
+  color: 0x2d4a28,
+  map: forestTex(1),
+  transparent: true,
+  opacity: 0.85,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+});
+const fernMesh = new THREE.InstancedMesh(fernGeo, fernMat, 420);
+const fMat = new THREE.Matrix4();
+const fPos = new THREE.Vector3();
+for (let i = 0; i < 420; i++) {
+  const x = (rand() - 0.5) * HILL_W * 0.85;
+  const z = (rand() - 0.5) * HILL_D * 0.85;
+  const y = hillY(x, z) + 0.15;
+  fPos.set(x, y, z);
+  fMat.compose(fPos, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * TWO_PI, 0)), new THREE.Vector3(0.7 + rand(), 0.7 + rand(), 0.7 + rand()));
+  fernMesh.setMatrixAt(i, fMat);
+}
+fernMesh.instanceMatrix.needsUpdate = true;
+scene.add(fernMesh);
+
+const creek = new THREE.Mesh(
+  new THREE.PlaneGeometry(22, 4, 1, 1),
+  new THREE.MeshStandardMaterial({ color: 0x1a3040, metalness: 0.7, roughness: 0.15 }),
+);
+creek.rotation.x = -Math.PI / 2;
+creek.position.set(-12, hillY(-12, 6) + 0.05, 8);
+scene.add(creek);
+
+const mistMat = new THREE.MeshBasicMaterial({
+  color: 0x8898c8,
+  transparent: true,
+  opacity: 0.12,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+});
+for (let m = 0; m < 4; m++) {
+  const mist = new THREE.Mesh(new THREE.PlaneGeometry(100, 8 + m * 2), mistMat.clone());
+  mist.rotation.x = -Math.PI / 2;
+  mist.position.y = 6 + m * 3.5;
+  mist.position.z = -10 - m * 8;
+  mist.userData.drift = 0.02 + m * 0.01;
+  scene.add(mist);
+}
+
+const cabinGroup = new THREE.Group();
+for (let c = 0; c < 6; c++) {
+  const bx = (rand() - 0.5) * 40 - 15;
+  const bz = -35 - rand() * 25;
+  const by = hillY(bx, bz);
+  const house = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 2), new THREE.MeshStandardMaterial({ color: 0x2a2018 }));
+  house.position.set(bx, by + 1, bz);
+  const win = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.5, 0.4),
+    new THREE.MeshBasicMaterial({ color: 0xffa844 }),
+  );
+  win.position.set(bx, by + 1.2, bz + 1.01);
+  cabinGroup.add(house, win);
+}
+scene.add(cabinGroup);
+
+scene.add(new THREE.HemisphereLight(0x6070a8, 0x182010, 0.35));
+const moon = new THREE.DirectionalLight(0x9aa8d8, 0.28);
+moon.position.set(-30, 50, 20);
+scene.add(moon);
+
+const phases = new Float32Array(MAX_FLIES);
+const omega = new Float32Array(MAX_FLIES);
+const rebel = new Float32Array(MAX_FLIES);
+const positions = new Float32Array(MAX_FLIES * 3);
+const velocities = new Float32Array(MAX_FLIES * 3);
+
+let flyCount = 5200;
+
+function seedFlies(n) {
+  flyCount = Math.min(MAX_FLIES, Math.max(400, Math.floor(n)));
+  for (let i = 0; i < flyCount; i++) {
+    const x = (rand() - 0.5) * HILL_W * 0.75;
+    const z = (rand() - 0.5) * HILL_D * 0.7 - 4;
+    const y = hillY(x, z) + 1.2 + rand() * 6;
+    positions[i * 3] = x;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = z;
+    phases[i] = rand() * TWO_PI;
+    omega[i] = 5.8 + rand() * 1.2;
+    rebel[i] = rand() < 0.06 ? 0 : 1;
+    velocities[i * 3] = (rand() - 0.5) * 0.4;
+    velocities[i * 3 + 1] = (rand() - 0.5) * 0.15;
+    velocities[i * 3 + 2] = (rand() - 0.5) * 0.4;
+  }
+}
+seedFlies(5200);
+
+function makeFlyGeometry(n) {
+  const geo = new THREE.BufferGeometry();
+  const posAttr = new THREE.BufferAttribute(positions, 3);
+  posAttr.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute("position", posAttr);
+  const phaseAttr = new THREE.BufferAttribute(phases, 1);
+  phaseAttr.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute("aPhase", phaseAttr);
+  geo.setAttribute("aRebel", new THREE.BufferAttribute(rebel, 1));
+  geo.setDrawRange(0, n);
+  return geo;
+}
+
+const flyMat = new THREE.ShaderMaterial({
+  uniforms: { uGlobal: { value: 1 } },
+  vertexShader: `
+    attribute float aPhase;
+    attribute float aRebel;
+    uniform float uGlobal;
+    varying float vGlow;
+    void main(){
+      float pulse = pow(max(0.0, sin(aPhase)), 3.0);
+      float rebelMix = mix(0.4, 1.0, aRebel);
+      vGlow = pulse * rebelMix * uGlobal;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = 18.0 + 52.0 * vGlow;
+    }
+  `,
+  fragmentShader: `
+    varying float vGlow;
+    void main(){
+      vec2 uv = gl_PointCoord - 0.5;
+      float d = length(uv);
+      float core = smoothstep(0.48, 0.0, d);
+      float halo = smoothstep(0.5, 0.06, d) * 0.5;
+      float a = (core + halo) * vGlow;
+      vec3 col = mix(vec3(0.4, 0.92, 0.5), vec3(1.0, 0.96, 0.58), vGlow);
+      if(a < 0.008) discard;
+      gl_FragColor = vec4(col, a);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+});
+
+let flyGeo = makeFlyGeometry(flyCount);
+let flyPoints = new THREE.Points(flyGeo, flyMat);
+scene.add(flyPoints);
+
+let neighborCells = new Map();
+function cellKey(x, z) {
+  const cx = Math.floor(x / CELL);
+  const cz = Math.floor(z / CELL);
+  return `${cx},${cz}`;
+}
+
+function buildNeighbors() {
+  neighborCells = new Map();
+  for (let i = 0; i < flyCount; i++) {
+    const key = cellKey(positions[i * 3], positions[i * 3 + 2]);
+    if (!neighborCells.has(key)) neighborCells.set(key, []);
+    neighborCells.get(key).push(i);
+  }
+}
+
+function neighborsOf(i, out) {
+  out.length = 0;
+  const x = positions[i * 3];
+  const z = positions[i * 3 + 2];
+  const cx = Math.floor(x / CELL);
+  const cz = Math.floor(z / CELL);
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -1; dz <= 1; dz++) {
+      const list = neighborCells.get(`${cx + dx},${cz + dz}`);
+      if (!list) continue;
+      for (const j of list) {
+        if (j !== i) out.push(j);
+        if (out.length > 22) return;
+      }
+    }
+  }
+}
+
+const neighborBuf = [];
+const neighborCache = [];
+let neighborTick = 0;
+buildNeighbors();
+function refreshNeighborCache() {
+  buildNeighbors();
+  for (let i = 0; i < flyCount; i++) {
+    if (!neighborCache[i]) neighborCache[i] = [];
+    neighborsOf(i, neighborCache[i]);
+  }
+}
+refreshNeighborCache();
+
+let couplingK = 1.1;
+let frameCount = 0;
+let orderR = 0;
+
+function stepFlies(dt) {
+  neighborTick++;
+  if (neighborTick % 8 === 0) refreshNeighborCache();
+
+  let cosSum = 0;
+  let sinSum = 0;
+  for (let i = 0; i < flyCount; i++) {
+    cosSum += Math.cos(phases[i]);
+    sinSum += Math.sin(phases[i]);
+  }
+  const meanPsi = Math.atan2(sinSum, cosSum);
+  const rNow = Math.hypot(cosSum, sinSum) / flyCount;
+
+  for (let i = 0; i < flyCount; i++) {
+    const nb = neighborCache[i] || neighborBuf;
+    let s = 0;
+    const n = nb.length;
+    for (let k = 0; k < n; k++) s += Math.sin(phases[nb[k]] - phases[i]);
+    const kEff = couplingK * (rebel[i] > 0.5 ? 1 : 0.05);
+    const local = n ? (kEff * s) / n : 0;
+    const global = kEff * 1.4 * rNow * Math.sin(meanPsi - phases[i]);
+    phases[i] += dt * (omega[i] + local + global);
+    if (phases[i] > TWO_PI) phases[i] -= TWO_PI;
+    if (phases[i] < 0) phases[i] += TWO_PI;
+
+    positions[i * 3] += velocities[i * 3] * dt;
+    positions[i * 3 + 1] += velocities[i * 3 + 1] * dt;
+    positions[i * 3 + 2] += velocities[i * 3 + 2] * dt;
+
+    const x = positions[i * 3];
+    const z = positions[i * 3 + 2];
+    if (Math.abs(x) > HILL_W * 0.4) velocities[i * 3] *= -1;
+    if (Math.abs(z + 4) > HILL_D * 0.42) velocities[i * 3 + 2] *= -1;
+    const floor = hillY(x, z) + 0.8;
+    const ceil = floor + 9;
+    if (positions[i * 3 + 1] < floor) {
+      positions[i * 3 + 1] = floor;
+      velocities[i * 3 + 1] = Math.abs(velocities[i * 3 + 1]);
+    }
+    if (positions[i * 3 + 1] > ceil) velocities[i * 3 + 1] *= -1;
+
+    const wob = Math.sin(i * 0.17 + performance.now() * 0.0013);
+    velocities[i * 3] += wob * 0.06 * dt;
+    velocities[i * 3 + 2] += Math.cos(i * 0.11 + performance.now() * 0.0011) * 0.06 * dt;
+    const spd = Math.hypot(velocities[i * 3], velocities[i * 3 + 1], velocities[i * 3 + 2]);
+    if (spd > 1.2) {
+      const sc = 1.2 / spd;
+      velocities[i * 3] *= sc;
+      velocities[i * 3 + 1] *= sc;
+      velocities[i * 3 + 2] *= sc;
+    }
+  }
+  flyGeo.attributes.position.needsUpdate = true;
+  flyGeo.attributes.aPhase.needsUpdate = true;
+
+  orderR = rNow;
+}
+
+const syncSlider = document.getElementById("syncSlider");
+const densitySlider = document.getElementById("densitySlider");
+const syncPct = document.getElementById("syncPct");
+
+function applyCouplingFromUi() {
+  const t = Number(syncSlider.value) / 100;
+  couplingK = 0.2 + t * 5.5;
+}
+syncSlider.addEventListener("input", applyCouplingFromUi);
+applyCouplingFromUi();
+
+function refreshFlyMesh() {
+  if (flyGeo && flyPoints) {
+    flyGeo.setDrawRange(0, flyCount);
+    return;
+  }
+  flyGeo = makeFlyGeometry(flyCount);
+  flyPoints = new THREE.Points(flyGeo, flyMat);
+  scene.add(flyPoints);
+}
+
+densitySlider.addEventListener("input", () => {
+  const target = 1200 + (Number(densitySlider.value) / 100) * (MAX_FLIES - 1200);
+  if (Math.abs(target - flyCount) > 80) {
+    seedFlies(target);
+    refreshFlyMesh();
+    buildNeighbors();
+  }
+});
+
+document.querySelectorAll("[data-preset]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const p = presets[btn.dataset.preset];
+    if (!p) return;
+    camera.position.copy(p.pos);
+    controls.target.copy(p.target);
+    controls.update();
+  });
+});
+
+const panel = document.getElementById("panel");
+document.getElementById("panelToggle").addEventListener("click", () => {
+  panel.classList.toggle("collapsed");
+});
+
+let ready = false;
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  stepFlies(dt);
+  syncPct.textContent = String(Math.round(orderR * 100));
+  scene.children.forEach((ch) => {
+    if (ch.userData.drift) ch.position.x = Math.sin(performance.now() * 0.0002 * ch.userData.drift) * 4;
+  });
+  controls.update();
+  composer.render();
+  frameCount++;
+  if (!ready && frameCount > 2) ready = true;
+}
+
+animate();
+
+window.addEventListener("resize", () => {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  bloom.resolution.set(w, h);
+});
+
+let orderWaiters = [];
+function notifyOrderWaiters() {
+  orderWaiters = orderWaiters.filter((w) => {
+    if (orderR >= w.min) {
+      w.resolve(orderR);
+      return false;
+    }
+    if (performance.now() > w.deadline) {
+      w.resolve(orderR);
+      return false;
+    }
+    return true;
+  });
+}
+setInterval(notifyOrderWaiters, 50);
+
+window.__sync = {
+  ready: () => ready,
+  order: () => orderR,
+  frameCount: () => frameCount,
+  setCoupling(t) {
+    syncSlider.value = String(Math.round(Math.min(1, Math.max(0, t)) * 100));
+    applyCouplingFromUi();
+  },
+  setDensity(t) {
+    densitySlider.value = String(Math.round(Math.min(1, Math.max(0.25, t)) * 100));
+    const target = 1200 + (Number(densitySlider.value) / 100) * (MAX_FLIES - 1200);
+    seedFlies(target);
+    refreshFlyMesh();
+    buildNeighbors();
+  },
+  preset(name) {
+    const p = presets[name];
+    if (p) {
+      camera.position.copy(p.pos);
+      controls.target.copy(p.target);
+      controls.update();
+    }
+  },
+  waitForOrder(min, timeoutMs = 8000) {
+    return new Promise((resolve) => {
+      if (orderR >= min) return resolve(orderR);
+      orderWaiters.push({ min, deadline: performance.now() + timeoutMs, resolve });
+    });
+  },
+};
+  </script>
+</body>
+</html>
