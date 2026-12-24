@@ -1,0 +1,12 @@
+{
+  "name": "starry-night",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8787 --bind 127.0.0.1",
+    "prove": "node scripts/prove.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}
