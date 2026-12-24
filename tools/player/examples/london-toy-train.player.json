@@ -1,0 +1,10 @@
+{
+  "steps": [
+    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 400 },
+    { "name": "overview", "type": "evaluate", "source": "api.overview();", "waitMs": 800 },
+    { "name": "landmark_bridge", "type": "evaluate", "source": "api.setSwitch(false); api.preset('bridge');", "waitMs": 2200 },
+    { "name": "station_follow", "type": "evaluate", "source": "api.preset('station'); api.follow(0);", "waitMs": 1600 },
+    { "name": "fast_loop", "type": "evaluate", "source": "api.setSwitch(true); api.setSpeed(140);", "waitMs": 2500 },
+    { "name": "close_cutaway", "type": "evaluate", "source": "api.setCutaway(true); api.preset('tower');", "waitMs": 1400 }
+  ]
+}
