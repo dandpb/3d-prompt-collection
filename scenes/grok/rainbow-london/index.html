@@ -414,58 +414,39 @@ function buildBattersea(pool, ox, oz) {
   }
 }
 
-/** Curved Thames corridor: north/south banks + bridges, no playset stud plate. */
+const RAINBOW_LAYOUT = Number(new URLSearchParams(location.search).get("wideLayout")) || 3;
+
+/** Continuous oval plateau + saturated district plates + embedded Thames bed. */
 /** @param {BrickPool} pool */
-function buildRiverCityBase(pool) {
-  for (let x = -72; x < 78; x++) {
-    const rz = Math.round(thamesZ(x));
-    pool.addBox(x, -2, rz + 8, 1, 1, 14, COL.park);
-    pool.addBox(x, -2, rz - 22, 1, 1, 14, COL.park);
-    if (x % 14 === 0) {
-      pool.addBox(x - 2, 0, rz + 1, 4, 1, 5, COL.road);
-      pool.addBox(x - 2, 0, rz - 10, 4, 1, 5, COL.road);
+function buildCompactOvalCity(pool) {
+  for (let x = -58; x <= 58; x += 1) {
+    for (let z = -42; z <= 42; z += 1) {
+      const nx = x / (RAINBOW_LAYOUT === 2 ? 50 : 54);
+      const nz = z / (RAINBOW_LAYOUT === 2 ? 36 : 40);
+      if (nx * nx + nz * nz > 1) continue;
+      pool.addBox(x, -1, z, 1, 1, 1, COL.park);
     }
   }
-  for (const br of [
-    { x: -10, rz: thamesZ(-10) },
-    { x: 22, rz: thamesZ(22) },
-    { x: 48, rz: thamesZ(48) },
-  ]) {
-    pool.addBox(br.x - 3, 0, br.rz - 2, 6, 1, 5, COL.bridgeWhite);
-  }
-}
-
-/** District-tinted infill blocks (not brick-playset filler grid). */
-function buildDistrictFill(pool) {
-  const districts = [
-    { id: "westminster", blocks: [[-44, 12, 5, 4, 6], [-36, 14, 4, 3, 5]], primary: COL.wmCream, roof: COL.wmBrick },
-    { id: "eye", blocks: [[-32, -4, 5, 3, 5], [-28, -10, 4, 4, 4]], primary: COL.eyeTeal, roof: COL.eyeCoral },
-    { id: "buckingham", blocks: [[-52, 24, 6, 3, 6], [-46, 28, 5, 2, 4]], primary: COL.wmStone, roof: COL.gold },
-    { id: "city", blocks: [[2, 16, 6, 6, 7], [12, 18, 5, 5, 6], [20, 14, 4, 7, 5]], primary: COL.cityBlue, roof: COL.shard },
-    { id: "tower", blocks: [[50, 8, 5, 4, 6], [58, 2, 4, 5, 5]], primary: COL.towerCyan, roof: COL.bridge },
-    { id: "battersea", blocks: [[-62, -8, 5, 5, 6], [-56, -14, 4, 4, 5]], primary: COL.batterseaMint, roof: COL.batterseaBrick },
+  const plates = [
+    { c: COL.wmBrick, x: -52, z: 6, sx: 24, sz: 20, h: 1 },
+    { c: COL.wmStone, x: -50, z: 8, sx: 18, sz: 14, h: 1 },
+    { c: COL.eyeTeal, x: -38, z: -14, sx: 22, sz: 16, h: 1 },
+    { c: COL.eyeCoral, x: -35, z: -12, sx: 14, sz: 10, h: 1 },
+    { c: COL.cityBlue, x: 2, z: 10, sx: 26, sz: 22, h: 1 },
+    { c: COL.shard, x: 8, z: 14, sx: 16, sz: 12, h: 1 },
+    { c: COL.towerCyan, x: 38, z: -2, sx: 22, sz: 18, h: 1 },
+    { c: COL.batterseaMint, x: -54, z: -22, sx: 20, sz: 16, h: 1 },
+    { c: COL.park, x: -8, z: 24, sx: 18, sz: 12, h: 1 },
+    { c: COL.park, x: 22, z: -22, sx: 16, sz: 12, h: 1 },
   ];
-  for (const d of districts) {
-    for (const [bx, bz, w, h, depth] of d.blocks) {
-      pool.addBox(bx, 0, bz, w, h, depth, d.primary);
-      pool.addBox(bx, h, bz, w, 1, depth, d.roof);
-    }
+  for (const p of plates) {
+    pool.addBox(p.x, 0, p.z, p.sx, p.h, p.sz, p.c);
   }
-  for (let i = 0; i < 18; i++) {
-    const tx = -50 + i * 6;
-    const tz = 26 + (i % 2) * 3;
-    pool.addBrick(tx, 0, tz, COL.trunk);
-    pool.addBox(tx, 1, tz, 1, 3, 1, COL.tree);
-    pool.addBox(tx - 1, 3, tz, 3, 2, 3, COL.park);
-  }
-}
-
-/** @param {BrickPool} pool */
-function buildThamesBanks(pool) {
-  for (let x = -70; x < 85; x++) {
-    const wave = Math.sin(x * 0.15) * 2;
-    pool.addBox(x, -1, Math.round(wave) - 3, 1, 1, 2, COL.park);
-    pool.addBox(x, -1, Math.round(wave) + 2, 1, 1, 2, COL.park);
+  for (let x = -50; x < 52; x += 2) {
+    const rz = Math.round(thamesZ(x) * (RAINBOW_LAYOUT === 3 ? 1.4 : 1));
+    pool.addBox(x, 0, rz - 1, 2, 1, 6, COL.water);
+    pool.addBox(x, 0, rz + 4, 2, 1, 4, COL.road);
+    pool.addBox(x, 0, rz - 8, 2, 1, 4, COL.road);
   }
 }
 
@@ -475,25 +456,23 @@ function thamesZ(x) {
 
 /** @param {THREE.Scene} scene */
 function makeThames(scene) {
-  const segments = [];
-  for (let x = -68; x < 74; x += 6) {
-    const rz = thamesZ(x + 3);
-    const geom = new THREE.PlaneGeometry(8 * BRICK, 5 * BRICK, 1, 1);
-    const mat = new THREE.MeshStandardMaterial({
-      color: COL.water,
-      roughness: 0.12,
-      metalness: 0.08,
-      transparent: true,
-      opacity: 0.94,
-    });
-    const water = new THREE.Mesh(geom, mat);
-    water.rotation.x = -Math.PI / 2;
-    water.position.set(x * BRICK, BRICK * 0.12, rz * BRICK);
-    water.receiveShadow = true;
-    scene.add(water);
-    segments.push(water);
+  const ribbonPts = [];
+  for (let x = -48; x <= 48; x += 4) {
+    ribbonPts.push(new THREE.Vector3(x * BRICK, BRICK * 0.22, thamesZ(x) * BRICK));
   }
-  return segments;
+  const curve = new THREE.CatmullRomCurve3(ribbonPts);
+  const geom = new THREE.TubeGeometry(curve, 64, BRICK * 2.8, 8, false);
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x1e9ae8,
+    roughness: 0.08,
+    metalness: 0.15,
+    emissive: 0x053a55,
+    emissiveIntensity: 0.12,
+  });
+  const ribbon = new THREE.Mesh(geom, mat);
+  ribbon.receiveShadow = true;
+  scene.add(ribbon);
+  return ribbon;
 }
 
 const cloudGroup = new THREE.Group();
@@ -622,7 +601,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xffd2a0, 130, 300);
+scene.fog = new THREE.Fog(0xffd2a0, 85, 220);
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 500);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -633,14 +612,22 @@ controls.maxDistance = 160;
 controls.maxPolarAngle = Math.PI * 0.48;
 
 const presets = {
-  hero: { pos: new THREE.Vector3(42, 58, 62), target: new THREE.Vector3(-2, 8, 2) },
-  westminster: { pos: new THREE.Vector3(-6, 26, 34), target: new THREE.Vector3(-20, 12, 10) },
-  river: { pos: new THREE.Vector3(4, 24, 36), target: new THREE.Vector3(8, 3, -2) },
-  skyline: { pos: new THREE.Vector3(48, 32, -28), target: new THREE.Vector3(22, 14, -4) },
+  hero: {
+    pos: new THREE.Vector3(0, 28, 26),
+    target: new THREE.Vector3(0, 5, 0),
+    fov: 32,
+  },
+  westminster: { pos: new THREE.Vector3(-6, 26, 34), target: new THREE.Vector3(-20, 12, 10), fov: 48 },
+  river: { pos: new THREE.Vector3(4, 24, 36), target: new THREE.Vector3(8, 3, -2), fov: 48 },
+  skyline: { pos: new THREE.Vector3(48, 32, -28), target: new THREE.Vector3(22, 14, -4), fov: 48 },
 };
 
 function applyPreset(name) {
   const p = presets[name] ?? presets.hero;
+  if (p.fov) {
+    camera.fov = p.fov;
+    camera.updateProjectionMatrix();
+  }
   camera.position.copy(p.pos);
   controls.target.copy(p.target);
   controls.update();
@@ -666,53 +653,38 @@ scene.add(sun);
 const animRoot = new THREE.Group();
 scene.add(animRoot);
 const pool = new BrickPool();
-buildRiverCityBase(pool);
-buildThamesBanks(pool);
-buildWestminster(pool, -48, 8);
-buildBuckingham(pool, -56, 24);
-buildBattersea(pool, -66, -12);
-buildStPauls(pool, 6, 12);
-buildShard(pool, 30, -10);
-buildDistrictFill(pool);
-buildTowerBridgeStatic(pool, 54, 4);
+buildCompactOvalCity(pool);
+buildWestminster(pool, -46, 10);
+buildBuckingham(pool, -50, 26);
+buildBattersea(pool, -54, -20);
+buildStPauls(pool, 10, 14);
+buildShard(pool, 22, 12);
+buildTowerBridgeStatic(pool, 48, 2);
 pool.build(scene);
 
 const decor = new THREE.Group();
 scene.add(decor);
-const balloonColors = [0xff5252, 0xffeb3b, 0x69f0ae, 0x40c4ff, 0xea80fc];
-for (let i = 0; i < 14; i++) {
+const balloonColors = [0xff5252, 0xffeb3b, 0x69f0ae, 0x40c4ff];
+for (let i = 0; i < 6; i++) {
   const b = new THREE.Mesh(
-    new THREE.SphereGeometry(0.55 + (i % 3) * 0.15, 10, 10),
+    new THREE.SphereGeometry(0.45, 10, 10),
     new THREE.MeshStandardMaterial({ color: balloonColors[i % balloonColors.length], roughness: 0.35 }),
   );
-  b.position.set(-30 + i * 5, 22 + (i % 4) * 2, -8 + (i % 2) * 12);
-  b.castShadow = true;
+  b.position.set(-18 + i * 7, 5.5, 14 + (i % 2) * 4);
   decor.add(b);
-  const string = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.02, 0.02, 3, 4),
-    new THREE.MeshBasicMaterial({ color: 0x888888 }),
-  );
-  string.position.copy(b.position).add(new THREE.Vector3(0, -2, 0));
-  decor.add(string);
-}
-for (let i = 0; i < 6; i++) {
-  const flag = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.8, 1.1),
-    new THREE.MeshStandardMaterial({
-      color: i % 2 ? COL.wmBrick : COL.cityBlue,
-      side: THREE.DoubleSide,
-      roughness: 0.5,
-    }),
-  );
-  flag.position.set(-20 + i * 14, 14, 18);
-  flag.rotation.y = 0.4;
-  decor.add(flag);
 }
 
-const eye = buildLondonEye(animRoot, -36, -10);
-const bridge = buildTowerBridgeDecks(animRoot, 54, 4);
+const eye = buildLondonEye(animRoot, -34, -10);
+const bridge = buildTowerBridgeDecks(animRoot, 48, 2);
 makeThames(scene);
 makeSky(scene);
+const plateau = new THREE.Mesh(
+  new THREE.CylinderGeometry(52 * BRICK, 54 * BRICK, BRICK * 0.8, 64),
+  new THREE.MeshStandardMaterial({ color: 0x8bc34a, roughness: 0.85 }),
+);
+plateau.position.set(0, -BRICK * 0.35, 0);
+plateau.receiveShadow = true;
+scene.add(plateau);
 
 const roadCurves = [
   new THREE.CatmullRomCurve3([
