@@ -1,0 +1,21 @@
+# Grok scene scoreboard
+
+Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
+
+| # | Scene | Branch | PR | Fidelity | Polish | Play | Tech | Avg | Rounds | Pass |
+|---:|---|---|---|---:|---:|---:|---:|---:|---:|:---:|
+| 35 | london-toy-train | `grok/london-toy-train` | TBD | 3 | 2 | 4 | 3 | 3.0 | 1 (calibration) | FAIL |
+| 56 | fireflies-synchrony | `grok/fireflies-synchrony` | TBD | 3 | 2 | 4 | 4 | 3.25 | 1 (calibration) | FAIL |
+| 32 | wreck-the-city | `grok/wreck-the-city` | #1 | — | — | — | — | — | — | pending |
+| 34 | manhattan-cutaway | `grok/manhattan-cutaway` | #2 | — | — | — | — | — | — | pending |
+| 36 | london-brick-playset | `grok/london-brick-playset` | — | — | — | — | — | — | — | pending |
+| 37 | thames-loop-island | `grok/thames-loop-island` | — | — | — | — | — | — | — | pending |
+| 38 | rainbow-london | `grok/rainbow-london` | — | — | — | — | — | — | — | pending |
+| 39 | venice-speedboat | `grok/venice-speedboat` | #8 | — | — | — | — | — | — | pending |
+| 40 | giza-sandboard | `grok/giza-sandboard` | — | — | — | — | — | — | — | pending |
+| 41 | amazon-zipline | `grok/amazon-zipline` | — | — | — | — | — | — | — | pending |
+| 45 | starry-night | `grok/starry-night` | — | — | — | — | — | — | — | pending |
+
+_Queue: building #1 → #63 in README order (skip #31, #42 for now)._
+
+Feito por: Grok (Playground 3D)
