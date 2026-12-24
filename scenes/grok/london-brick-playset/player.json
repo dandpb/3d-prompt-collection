@@ -3,8 +3,8 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.preset('hero'); document.body.classList.add('photo'); document.body.classList.remove('show-labels');",
-      "waitMs": 2800
+      "source": "api.preset('hero'); api.setLabels(true); document.body.classList.add('photo'); document.getElementById('traffic').value='0.9';",
+      "waitMs": 3200
     },
     {
       "name": "medium_section",
@@ -16,7 +16,7 @@
       "name": "detail_cut",
       "type": "evaluate",
       "source": "api.preset('westminster');",
-      "waitMs": 2200
+      "waitMs": 2400
     }
   ]
 }

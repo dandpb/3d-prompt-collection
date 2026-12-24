@@ -162,7 +162,10 @@ const COL = {
   green: 0x43a047,
   park: 0x66bb6a,
   road: 0x4a4a4a,
+  plate: 0xbdbdbd,
+  stud: 0x9e9e9e,
   gold: 0xffc107,
+  capsule: 0xffd54f,
   white: 0xf8f8f8,
   glass: 0x90caf9,
   shard: 0x546e7a,
@@ -289,24 +292,20 @@ function buildLondonEye(parent, x, z) {
   const g = new THREE.Group();
   g.position.set(x * BRICK, BRICK * 2, z * BRICK);
   const rimMat = new THREE.MeshStandardMaterial({ color: COL.white, metalness: 0.4, roughness: 0.35 });
-  const podMat = new THREE.MeshStandardMaterial({ color: COL.glass, metalness: 0.2, roughness: 0.3 });
+  const podMat = new THREE.MeshStandardMaterial({ color: COL.capsule, metalness: 0.15, roughness: 0.35 });
   const legMat = new THREE.MeshStandardMaterial({ color: COL.white, metalness: 0.25, roughness: 0.45 });
 
   const wheel = new THREE.Group();
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(10, 0.35, 10, 48), rimMat);
-  rim.rotation.y = Math.PI / 2;
-  wheel.add(rim);
-  const spokes = 16;
+  const spokes = 20;
   for (let i = 0; i < spokes; i++) {
     const ang = (i / spokes) * Math.PI * 2;
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.25, 19, 0.25), legMat);
-    spoke.position.set(0, 0, 0);
-    spoke.rotation.z = ang;
-    spoke.geometry.translate(0, 9.5, 0);
-    wheel.add(spoke);
-    const pod = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, 1), podMat);
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.55, 1.05), podMat);
     pod.position.set(Math.cos(ang) * 10, Math.sin(ang) * 10, 0);
+    pod.castShadow = true;
     wheel.add(pod);
+    const rimBrick = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.75), rimMat);
+    rimBrick.position.set(Math.cos(ang) * 10, Math.sin(ang) * 10, 0);
+    wheel.add(rimBrick);
   }
   g.add(wheel);
 
@@ -381,7 +380,7 @@ function buildShard(pool, ox, oz) {
     const shrink = Math.floor(level / 3);
     const w = 8 - shrink;
     if (w < 2) break;
-    const col = level > 28 ? COL.glass : COL.shard;
+    const col = level > 18 ? COL.glass : COL.shard;
     pool.addBox(ox + shrink, level, oz + shrink, w, 1, w, col);
   }
 }
@@ -406,6 +405,52 @@ function buildBattersea(pool, ox, oz) {
 }
 
 /** @param {BrickPool} pool */
+/** @param {BrickPool} pool */
+function buildPlaysetBase(pool) {
+  const x0 = -58;
+  const z0 = -38;
+  const sx = 116;
+  const sz = 76;
+  pool.addBox(x0, -4, z0, sx, 2, sz, COL.stud);
+  pool.addBox(x0, -2, z0, sx, 1, sz, COL.plate);
+  pool.addBox(x0 + 6, -1, z0 + 6, sx - 12, 1, sz - 12, COL.park);
+  for (let x = x0 + 1; x < x0 + sx - 1; x += 2) {
+    for (const z of [z0 + 1, z0 + sz - 2]) {
+      pool.addBrick(x, 0, z, COL.stud);
+    }
+  }
+  for (let z = z0 + 1; z < z0 + sz - 1; z += 2) {
+    for (const x of [x0 + 1, x0 + sx - 2]) {
+      pool.addBrick(x, 0, z, COL.stud);
+    }
+  }
+  for (let x = x0 + 3; x < x0 + sx - 3; x += 4) {
+    for (let z = z0 + 3; z < z0 + sz - 3; z += 4) {
+      if (Math.abs(z - 0) < 5 && x > -10 && x < 45) continue;
+      pool.addBrick(x, 0, z, COL.stud);
+    }
+  }
+}
+
+/** @param {BrickPool} pool */
+function buildStreetGrid(pool) {
+  const roads = [
+    { x0: -52, z0: 20, sx: 104, sz: 2 },
+    { x0: -52, z0: 24, sx: 104, sz: 2 },
+    { x0: -52, z0: -22, sx: 104, sz: 2 },
+    { x0: -20, z0: -30, sx: 2, sz: 58 },
+    { x0: 22, z0: -30, sx: 2, sz: 58 },
+    { x0: 48, z0: -28, sx: 2, sz: 54 },
+  ];
+  for (const r of roads) {
+    pool.addBox(r.x0, 0, r.z0, r.sx, 1, r.sz, COL.road);
+  }
+  for (let i = -48; i <= 48; i += 9) {
+    pool.addBrick(i, 0, 22, COL.road);
+    pool.addBrick(i, 0, -22, COL.road);
+  }
+}
+
 function buildFillerCity(pool) {
   const blocks = [
     [-8, 8, 6, 5, 8],
@@ -414,6 +459,14 @@ function buildFillerCity(pool) {
     [18, -10, 6, 5, 7],
     [40, 6, 5, 4, 6],
     [-50, 4, 4, 5, 5],
+    [-42, 14, 5, 4, 5],
+    [-38, -8, 6, 3, 6],
+    [24, 12, 4, 5, 5],
+    [44, -6, 5, 4, 4],
+    [-12, 18, 4, 3, 5],
+    [8, -26, 5, 3, 6],
+    [30, 18, 4, 4, 4],
+    [-28, 22, 5, 3, 4],
   ];
   for (const [bx, bz, w, h, d] of blocks) {
     const c = (bx + bz) % 2 === 0 ? COL.brick : COL.cream;
@@ -597,7 +650,7 @@ controls.maxDistance = 160;
 controls.maxPolarAngle = Math.PI * 0.48;
 
 const presets = {
-  hero: { pos: new THREE.Vector3(45, 38, 42), target: new THREE.Vector3(0, 6, 0) },
+  hero: { pos: new THREE.Vector3(54, 46, 50), target: new THREE.Vector3(0, 5, 0) },
   westminster: { pos: new THREE.Vector3(-8, 18, 22), target: new THREE.Vector3(-16, 10, 5) },
   river: { pos: new THREE.Vector3(12, 22, 28), target: new THREE.Vector3(5, 2, 0) },
   skyline: { pos: new THREE.Vector3(38, 26, -22), target: new THREE.Vector3(18, 12, -2) },
@@ -630,7 +683,8 @@ scene.add(sun);
 const animRoot = new THREE.Group();
 scene.add(animRoot);
 const pool = new BrickPool();
-pool.addBox(-70, -2, -35, 150, 1, 70, COL.park);
+buildPlaysetBase(pool);
+buildStreetGrid(pool);
 buildThamesBanks(pool);
 buildWestminster(pool, -52, 6);
 buildBuckingham(pool, -58, 26);
@@ -848,6 +902,11 @@ window.__london = {
   resetHero: () => applyPreset("hero"),
   landmarks: ["westminster", "londonEye", "towerBridge", "stPauls", "shard", "buckingham", "battersea"],
   preset: applyPreset,
+  setLabels: (on) => {
+    state.labels = !!on;
+    labelEl.checked = state.labels;
+    document.body.classList.toggle("show-labels", state.labels);
+  },
   get trafficDensity() { return state.traffic; },
   get boatsEnabled() { return state.boatsEnabled; },
   bridgeLift: () => state.bridgeLift,
