@@ -15,7 +15,7 @@
       margin: 0;
       height: 100%;
       overflow: hidden;
-      background: #87ceeb;
+      background: #ffd2a0;
       color: var(--ink);
       font-family: "Avenir Next", "Segoe UI", sans-serif;
     }
@@ -118,6 +118,7 @@
       display: none;
     }
     body.show-labels .landmark-label { display: block; }
+    body.photo #hud, body.photo #madeby { opacity: 0; pointer-events: none; }
   </style>
   <script type="importmap">
   {
@@ -791,6 +792,7 @@ function updateLabels() {
 
 const clock = new THREE.Clock();
 let ready = false;
+let frameCount = 0;
 
 function animate() {
   requestAnimationFrame(animate);
@@ -837,6 +839,8 @@ function animate() {
   controls.update();
   updateLabels();
   renderer.render(scene, camera);
+  frameCount++;
+  if (!ready && frameCount > 4) ready = true;
 }
 
 window.addEventListener("resize", () => {
@@ -847,7 +851,6 @@ window.addEventListener("resize", () => {
 });
 
 animate();
-ready = true;
 
 function checksum() {
   let h = pool.count();
@@ -856,7 +859,10 @@ function checksum() {
 }
 
 window.__london = {
-  ready,
+  ready: () => ready,
+  frameCount: () => frameCount,
+  goalReached: () => ready && frameCount > 30,
+  resetHero: () => applyPreset("hero"),
   landmarks: ["westminster", "londonEye", "towerBridge", "stPauls", "shard", "buckingham", "battersea"],
   preset: applyPreset,
   get trafficDensity() { return state.traffic; },
