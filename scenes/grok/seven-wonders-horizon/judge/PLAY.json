@@ -10,11 +10,11 @@
   },
   "fps": {
     "samples": [
-      10,
-      11,
-      12
+      5,
+      5,
+      6
     ],
-    "median": 11
+    "median": 5
   },
   "goalReached": true,
   "hookState": {
@@ -39,19 +39,15 @@
   },
   "screenshots": [
     {
-      "label": "wide_establishing",
-      "path": "/agent/repos/seven-wonders-horizon/scenes/grok/seven-wonders-horizon/judge/01_wide_establishing.png"
+      "label": "wide_deck",
+      "path": "/tmp/arena-seven-wonders-b/scenes/grok/seven-wonders-horizon/judge/01_wide_deck.png"
     },
     {
-      "label": "medium_section",
-      "path": "/agent/repos/seven-wonders-horizon/scenes/grok/seven-wonders-horizon/judge/02_medium_section.png"
-    },
-    {
-      "label": "detail_cut",
-      "path": "/agent/repos/seven-wonders-horizon/scenes/grok/seven-wonders-horizon/judge/03_detail_cut.png"
+      "label": "wide_aerial",
+      "path": "/tmp/arena-seven-wonders-b/scenes/grok/seven-wonders-horizon/judge/02_wide_aerial.png"
     }
   ],
-  "video": "/agent/repos/seven-wonders-horizon/scenes/grok/seven-wonders-horizon/judge/play.webm",
+  "video": "/tmp/arena-seven-wonders-b/scenes/grok/seven-wonders-horizon/judge/play.webm",
   "consoleErrors": [],
   "consoleWarnings": [],
   "consoleLineCount": 0
