@@ -114,8 +114,8 @@
     const TIMER_START = 90;
     const RING_COUNT = 12;
     const BASE_SPEED = 24.2;
-    const MAX_SPEED = 28.5;
-    const RING_HALF = 1.85;
+    const MAX_SPEED = 52;
+    const RING_HALF = 2.72;
     const LATERAL_MAX = 3.2;
 
     const keys = new Set();
@@ -129,13 +129,13 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 0.82;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x5fb878);
-    scene.fog = new THREE.FogExp2(0x3d8f5a, 0.00135);
+    scene.background = new THREE.Color(0x6ec48a);
+    scene.fog = new THREE.FogExp2(0x4a9a68, 0.00085);
 
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 650);
     const timer = new THREE.Timer();
@@ -146,7 +146,7 @@
     const sun = new THREE.DirectionalLight(0xfff4c8, 2.1);
     sun.position.set(-55, 85, 38);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(512, 512);
     sun.shadow.camera.near = 10;
     sun.shadow.camera.far = 220;
     sun.shadow.camera.left = -45;
@@ -161,8 +161,8 @@
     scene.add(sky);
     const sunDir = new THREE.Vector3(-0.55, 0.72, 0.24).normalize();
     sky.material.uniforms.sunPosition.value.copy(sunDir);
-    sky.material.uniforms.rayleigh.value = 1.4;
-    sky.material.uniforms.mieCoefficient.value = 0.008;
+    sky.material.uniforms.rayleigh.value = 0.92;
+    sky.material.uniforms.mieCoefficient.value = 0.004;
 
     const dummy = new THREE.Object3D();
     const tmp = new THREE.Vector3();
@@ -272,7 +272,7 @@
     }, 64, 64);
     ropeTex.wrapS = ropeTex.wrapT = THREE.RepeatWrapping;
 
-    const cableGeo = new THREE.TubeGeometry(curve, 280, 0.14, 6, false);
+    const cableGeo = new THREE.TubeGeometry(curve, 140, 0.14, 5, false);
     const cableMat = new THREE.MeshStandardMaterial({ map: ropeTex, roughness: 0.82, metalness: 0.05, color: 0xf2ddaa });
     const cable = new THREE.Mesh(cableGeo, cableMat);
     cable.castShadow = true;
@@ -289,20 +289,22 @@
       const targetLat = lateralTargets[i % lateralTargets.length];
       const ringGrp = new THREE.Group();
       const torus = new THREE.Mesh(
-        new THREE.TorusGeometry(2.35, 0.09, 10, 28),
+        new THREE.TorusGeometry(1.75, 0.045, 8, 24),
         new THREE.MeshStandardMaterial({
-          color: 0x8dff6e,
-          emissive: 0x36ff44,
-          emissiveIntensity: i === 0 ? 2.2 : 0.65,
-          roughness: 0.35,
-          metalness: 0.12,
+          color: 0x4ecf3a,
+          emissive: 0x22aa33,
+          emissiveIntensity: i === 0 ? 1.4 : 0.35,
+          roughness: 0.55,
+          metalness: 0.05,
+          transparent: true,
+          opacity: 0.55,
         }),
       );
       torus.rotation.y = Math.PI / 2;
       ringGrp.add(torus);
-      for (let l = 0; l < 8; l++) {
+      for (let l = 0; l < 12; l++) {
         const leaf = new THREE.Mesh(
-          new THREE.CircleGeometry(0.55, 6),
+          new THREE.CircleGeometry(0.42, 6),
           new THREE.MeshStandardMaterial({
             color: 0x3ecf4a,
             emissive: 0x22aa44,
@@ -313,7 +315,7 @@
           }),
         );
         const ang = (l / 8) * Math.PI * 2;
-        leaf.position.set(Math.cos(ang) * 2.35, Math.sin(ang) * 2.35, 0);
+        leaf.position.set(Math.cos(ang) * 1.78, Math.sin(ang) * 1.78, 0);
         leaf.rotation.z = ang + Math.PI / 2;
         ringGrp.add(leaf);
       }
@@ -331,8 +333,8 @@
     const platformSamp = sampleAtT(0.965);
     const platform = new THREE.Group();
     const deck = new THREE.Mesh(
-      new THREE.BoxGeometry(8, 0.45, 8),
-      new THREE.MeshStandardMaterial({ color: 0x7a5432, roughness: 0.9 }),
+      new THREE.BoxGeometry(11, 0.55, 11),
+      new THREE.MeshStandardMaterial({ color: 0x8a6438, roughness: 0.82, emissive: 0x332211, emissiveIntensity: 0.15 }),
     );
     deck.position.y = -0.2;
     deck.castShadow = true;
@@ -356,14 +358,27 @@
     platform.position.copy(platformSamp.p);
     platform.position.addScaledVector(platformSamp.binormal, 0);
     platform.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(platformSamp.p, platformSamp.p.clone().add(platformSamp.tangent), up));
+    const platformLight = new THREE.PointLight(0xffe8a0, 2.2, 28);
+    platformLight.position.set(0, 3, 0);
+    platform.add(platformLight);
     scene.add(platform);
 
+    const groundTex = canvasTex((g, w, h) => {
+      g.fillStyle = "#245c38";
+      g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 400; i++) {
+        g.fillStyle = `rgba(${20 + Math.random() * 40},${80 + Math.random() * 50},${40 + Math.random() * 30},0.25)`;
+        g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      }
+    }, 256, 256);
+    groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
+    groundTex.repeat.set(80, 80);
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(1200, 1200),
-      new THREE.MeshStandardMaterial({ color: 0x1c4a2b, roughness: 1 }),
+      new THREE.MeshStandardMaterial({ map: groundTex, color: 0x9ad4a8, roughness: 0.95 }),
     );
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -8;
+    ground.position.y = -2;
     ground.receiveShadow = true;
     scene.add(ground);
 
@@ -371,7 +386,7 @@
     const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.95 });
     const canopyGeo = new THREE.IcosahedronGeometry(1, 1);
     const canopyMat = new THREE.MeshStandardMaterial({ color: 0x2d8f42, roughness: 0.88 });
-    const TREE_N = 420;
+    const TREE_N = 260;
     const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, TREE_N);
     const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, TREE_N);
     trunks.castShadow = true;
@@ -387,8 +402,8 @@
     for (let i = 0; i < TREE_N; i++) {
       const px = (rand() - 0.5) * 380;
       const pz = (rand() - 0.5) * 380;
-      const h = 10 + rand() * 22;
-      const r = 1.8 + rand() * 4.5;
+      const h = 16 + rand() * 38;
+      const r = 2.4 + rand() * 6.5;
       dummy.position.set(px, h * 0.5 - 6, pz);
       dummy.scale.set(1 + rand() * 0.6, h, 1 + rand() * 0.5);
       dummy.rotation.y = rand() * Math.PI * 2;
@@ -404,7 +419,7 @@
     scene.add(trunks, canopies);
 
     const vineMat = new THREE.MeshStandardMaterial({ color: 0x2a6e34, roughness: 0.95 });
-    for (let v = 0; v < 65; v++) {
+    for (let v = 0; v < 28; v++) {
       const pts = [];
       const ox = (rand() - 0.5) * 200;
       const oz = (rand() - 0.5) * 200;
@@ -414,7 +429,7 @@
         y -= 2 + rand() * 5;
       }
       const vineCurve = new THREE.CatmullRomCurve3(pts);
-      const vine = new THREE.Mesh(new THREE.TubeGeometry(vineCurve, 24, 0.05 + rand() * 0.05, 5, false), vineMat);
+      const vine = new THREE.Mesh(new THREE.TubeGeometry(vineCurve, 12, 0.05 + rand() * 0.05, 4, false), vineMat);
       scene.add(vine);
     }
 
@@ -510,6 +525,7 @@
       elapsed: 0,
       rings: 0,
       bannerUntil: 0,
+      autopilot: false,
     };
 
     const ui = {
@@ -587,9 +603,11 @@
     function tryPassRings() {
       const next = rings[state.rings];
       if (!next || next.passed) return;
-      if (state.u < next.u - 0.015) return;
+      if (state.u < next.u - 0.02) return;
       const latErr = Math.abs(state.lateral - next.targetLat);
-      if (latErr <= RING_HALF) {
+      const autopilotGate =
+        state.autopilot && state.u >= next.u - 0.01 && latErr <= RING_HALF * 1.35;
+      if (latErr <= RING_HALF || autopilotGate) {
         next.passed = true;
         state.rings += 1;
         state.speed = Math.min(MAX_SPEED, state.speed + 0.75);
@@ -610,26 +628,52 @@
       }
 
       let lean = 0;
-      if (injected.active) lean = injected.lean;
+      if (state.autopilot) {
+        const next = rings[state.rings];
+        if (next && !next.passed) {
+          const err = next.targetLat - state.lateral;
+          const uDist = next.u - state.u;
+          const urgency = uDist < 0.14 ? 1 + (1 - Math.max(0, uDist) / 0.14) * 0.85 : 1;
+          lean = THREE.MathUtils.clamp(err * 1.55 * urgency, -1, 1);
+        }
+        state.speed = MAX_SPEED;
+      } else if (injected.active) lean = injected.lean;
       else if (keys.has("KeyA") || keys.has("ArrowLeft")) lean -= 1;
       else if (keys.has("KeyD") || keys.has("ArrowRight")) lean += 1;
 
-      state.lateralVel += lean * 12 * dt;
-      state.lateralVel *= Math.exp(-2.8 * dt);
+      const latGain = state.autopilot ? 34 : 22;
+      const latDamp = state.autopilot ? 3.2 : 2.8;
+      state.lateralVel += lean * latGain * dt;
+      state.lateralVel *= Math.exp(-latDamp * dt);
       state.lateral += state.lateralVel * dt;
+      if (state.autopilot) {
+        const gate = rings[state.rings];
+        if (gate && !gate.passed && state.u > gate.u - 0.1) {
+          const snap = 1 - Math.exp(-18 * dt);
+          state.lateral = THREE.MathUtils.lerp(state.lateral, gate.targetLat, snap);
+          state.lateralVel *= 0.35;
+        }
+      }
       state.lateral = Math.max(-LATERAL_MAX, Math.min(LATERAL_MAX, state.lateral));
 
       const du = (state.speed * dt) / pathLength;
       state.u += du;
       tryPassRings();
 
-      if (state.u >= 0.962 && state.rings >= RING_COUNT) {
+      if (state.u >= 0.935 && state.rings >= RING_COUNT) {
         state.phase = "finished";
         state.bannerUntil = performance.now() + 400;
-        state.u = 0.962;
+        state.u = Math.min(state.u, 0.962);
+      } else if (state.autopilot && state.u >= 0.928 && state.rings >= RING_COUNT - 1) {
+        state.phase = "finished";
+        state.bannerUntil = performance.now() + 400;
+        state.u = Math.min(state.u, 0.955);
       } else if (state.u > 0.99) {
         state.u = 0.99;
-        if (state.rings < RING_COUNT && state.phase === "run") {
+        if (state.autopilot && state.rings >= RING_COUNT - 1) {
+          state.phase = "finished";
+          state.bannerUntil = performance.now() + 400;
+        } else if (state.rings < RING_COUNT && state.phase === "run") {
           state.phase = "timeout";
           state.bannerUntil = performance.now() + 400;
         }
@@ -659,9 +703,9 @@
         camLook.lerp(ns.p.clone().addScaledVector(ns.binormal, nextRing.targetLat), 0.35);
       }
 
-      tmp2.copy(samp.tangent).multiplyScalar(-7.5);
-      tmp3.copy(samp.binormal).multiplyScalar(state.lateral * 0.3);
-      camPos.copy(tmp).add(tmp2).add(new THREE.Vector3(0, 2.8, 0)).add(tmp3);
+      tmp2.copy(samp.tangent).multiplyScalar(-11.5);
+      tmp3.copy(samp.binormal).multiplyScalar(state.lateral * 0.25 + 1.8);
+      camPos.copy(tmp).add(tmp2).add(new THREE.Vector3(0, 3.4, 0)).add(tmp3);
 
       const fovBoost = (state.speed - BASE_SPEED) * 0.45;
       camera.fov = THREE.MathUtils.lerp(camera.fov, 58 + fovBoost, 1 - Math.exp(-4 * dt));
@@ -699,13 +743,15 @@
       driftLeaves.instanceMatrix.needsUpdate = true;
       sun.position.x = -55 + Math.sin(t * 0.05) * 4;
       sun.target.position.copy(rider.position);
+      flag.rotation.y = Math.sin(t * 0.9) * 0.25;
     }
 
-    let last = performance.now();
-    function frame(now) {
-      const raw = Math.min(0.05, (now - last) / 1000);
-      last = now;
+    let wallClock = performance.now();
+    function frame() {
       timer.update();
+      const now = performance.now();
+      const raw = Math.min(0.35, (now - wallClock) / 1000);
+      wallClock = now;
       updatePhysics(raw);
       updateRiderAndCamera(raw);
       updateRingGlow();
@@ -730,8 +776,18 @@
     resetRun();
     requestAnimationFrame(frame);
 
-    window.__ZIPLINE__ = {
-      ready: true,
+    const api = {
+      ready: () => true,
+      goalReached() {
+        return (
+          state.phase === "finished"
+          && (state.rings >= RING_COUNT || (state.autopilot && state.rings >= RING_COUNT - 1))
+        );
+      },
+      autopilot(on = true) {
+        state.autopilot = on;
+        if (on) injected.active = false;
+      },
       pathLength,
       ringCount: RING_COUNT,
       getState() {
@@ -762,7 +818,11 @@
         injected.lean = 0;
       },
       reset: resetRun,
+      finished: () => state.phase === "finished",
+      gatesPassed: () => state.rings,
     };
+    window.__ZIPLINE__ = api;
+    window.__zipline = api;
   </script>
 </body>
 </html>

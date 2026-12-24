@@ -1,9 +1,9 @@
 {
   "steps": [
-    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 800 },
-    { "name": "autopilot", "type": "evaluate", "source": "if (api.autopilot) api.autopilot(true);", "waitMs": 500 },
-    { "name": "canopy_run", "type": "evaluate", "source": "", "waitMs": 12000 },
-    { "name": "ring_pass", "type": "evaluate", "source": "", "waitMs": 8000 },
-    { "name": "finish", "type": "evaluate", "source": "", "waitMs": 6000 }
+    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 600 },
+    { "name": "autopilot_on", "type": "evaluate", "source": "api.autopilot(true);", "waitMs": 300 },
+    { "name": "mid_run", "type": "evaluate", "source": "", "waitMs": 22000 },
+    { "name": "late_run", "type": "evaluate", "source": "", "waitMs": 32000 },
+    { "name": "finish", "type": "evaluate", "source": "", "waitMs": 28000 }
   ]
 }
