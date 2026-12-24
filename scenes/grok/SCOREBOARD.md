@@ -13,7 +13,7 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | 38 | rainbow-london | `grok/rainbow-london` | — | — | — | — | — | — | — | pending |
 | 39 | venice-speedboat | `grok/venice-speedboat` | #8 | — | — | — | — | — | — | pending |
 | 40 | giza-sandboard | `grok/giza-sandboard` | TBD | 3 | 1 | 4 | 4 | 3.0 | 1 → repolish | FAIL |
-| 41 | amazon-zipline | `grok/amazon-zipline` | TBD | 5 | 3 | 5 | 4 | 4.25 | 1 → repolish | FAIL |
+| 41 | amazon-zipline | `grok/amazon-zipline` | [#9](https://github.com/dandpb/3d-prompt-collection/pull/9) | 8 | 8 | 8.5 | 7.5 | 8.0 | 3 | PASS |
 | 42 | ride-the-firework | `grok/ride-the-firework` | [#15](https://github.com/dandpb/3d-prompt-collection/pull/15) | 8 | 8.5 | 8.5 | 7.5 | 8.125 | 2 | PASS |
 | 45 | starry-night | `grok/starry-night` | TBD | 2 | 2 | 2 | 5 | 2.75 | 1 → repolish | FAIL |
 
