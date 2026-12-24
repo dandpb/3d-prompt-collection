@@ -138,12 +138,15 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.localClippingEnabled = true;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.88;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xb8d4f0);
-scene.fog = new THREE.Fog(0xb8d4f0, 80, 140);
+scene.fog = new THREE.Fog(0xa8c8e8, 55, 165);
 
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 200);
 camera.position.set(-38, 21, 10);
@@ -467,6 +470,52 @@ buildShafts();
 buildWaterTower();
 buildStreet();
 
+function buildSkyline() {
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x9aa8b8,
+    roughness: 0.92,
+    metalness: 0.04,
+  });
+  const count = 220;
+  const mesh = new THREE.InstancedMesh(geo, mat, count);
+  const m = new THREE.Matrix4();
+  const col = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    const x = -48 - Math.random() * 55;
+    const z = -58 + Math.random() * 116;
+    const h = 18 + Math.random() * 95;
+    const w = 3.5 + Math.random() * 11;
+    m.makeScale(w, h, w * (0.55 + Math.random() * 0.45));
+    m.setPosition(x, h * 0.5 - 2, z);
+    mesh.setMatrixAt(i, m);
+    col.setHSL(0.56, 0.14, 0.42 + Math.random() * 0.22);
+    mesh.setColorAt(i, col);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+}
+
+function buildShellMass() {
+  const shell = new THREE.Mesh(
+    new THREE.BoxGeometry(2.4, 58, 46),
+    makeMat(0x8c5a48, { rough: 0.88 }),
+  );
+  shell.position.set(15.8, 28, 1);
+  shell.castShadow = shell.receiveShadow = true;
+  world.add(shell);
+  const glassCap = new THREE.Mesh(
+    new THREE.BoxGeometry(2.1, 8, 44),
+    makeMat(0x78a8c8, { metal: 0.45, rough: 0.2, transparent: true, opacity: 0.35 }),
+  );
+  glassCap.position.set(15.6, 52, 1);
+  world.add(glassCap);
+}
+
+buildSkyline();
+buildShellMass();
+
 let readyFlag = false;
 
 function applyTimeOfDay() {
@@ -474,10 +523,13 @@ function applyTimeOfDay() {
   const sunH = THREE.MathUtils.lerp(8, 55, t);
   const sunCol = new THREE.Color().setHSL(0.08 + t * 0.04, 0.35, 0.62 + (1 - t) * 0.2);
   sun.color.copy(sunCol);
-  sun.intensity = THREE.MathUtils.lerp(0.55, 1.4, Math.sin(t * Math.PI));
+  const night = t < 0.32;
+  sun.intensity = night ? 0.42 : THREE.MathUtils.lerp(0.65, 1.35, Math.sin(t * Math.PI));
   sun.position.y = sunH;
-  scene.background.setHSL(0.58, 0.35, THREE.MathUtils.lerp(0.45, 0.78, t));
+  scene.background.setHSL(0.58, 0.32, THREE.MathUtils.lerp(night ? 0.18 : 0.45, 0.78, t));
   scene.fog.color.copy(scene.background);
+  scene.fog.near = night ? 40 : 55;
+  renderer.toneMappingExposure = night ? 1.05 : 0.88;
 }
 
 function applySectionDepth() {
@@ -591,6 +643,7 @@ window.__manhattanCutaway = {
     const steps = Math.max(1, Math.floor(ms / 16));
     for (let i = 0; i < steps; i++) tick(1 / 60);
   },
+  goalReached: () => readyFlag && checksum() > 0 && floorPlans.length > 8,
 };
 
 document.getElementById("timeSlider").addEventListener("input", (e) => {
