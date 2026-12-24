@@ -432,54 +432,190 @@ function buildBattersea(pool, ox, oz) {
   }
 }
 
-const RAINBOW_LAYOUT = Number(new URLSearchParams(location.search).get("wideLayout")) || 3;
+const CITY_FRAME = { x0: -62, z0: -38, sx: 124, sz: 76 };
 
-/** Continuous oval plateau + saturated district plates + embedded Thames bed. */
-/** @param {BrickPool} pool */
-function buildCompactOvalCity(pool) {
-  for (let x = -58; x <= 58; x += 1) {
-    for (let z = -42; z <= 42; z += 1) {
-      const nx = x / (RAINBOW_LAYOUT === 2 ? 50 : 54);
-      const nz = z / (RAINBOW_LAYOUT === 2 ? 36 : 40);
-      if (nx * nx + nz * nz > 1) continue;
-      pool.addBox(x, -1, z, 1, 1, 1, COL.park);
-    }
-  }
-  const plates = [
-    { c: COL.wmBrick, x: -52, z: 6, sx: 24, sz: 20, h: 1 },
-    { c: COL.wmStone, x: -50, z: 8, sx: 18, sz: 14, h: 1 },
-    { c: COL.eyeTeal, x: -38, z: -14, sx: 22, sz: 16, h: 1 },
-    { c: COL.eyeCoral, x: -35, z: -12, sx: 14, sz: 10, h: 1 },
-    { c: COL.cityBlue, x: 2, z: 10, sx: 26, sz: 22, h: 1 },
-    { c: COL.shard, x: 8, z: 14, sx: 16, sz: 12, h: 1 },
-    { c: COL.towerCyan, x: 38, z: -2, sx: 22, sz: 18, h: 1 },
-    { c: COL.batterseaMint, x: -54, z: -22, sx: 20, sz: 16, h: 1 },
-    { c: COL.park, x: -8, z: 24, sx: 18, sz: 12, h: 1 },
-    { c: COL.park, x: 22, z: -22, sx: 16, sz: 12, h: 1 },
-  ];
-  for (const p of plates) {
-    pool.addBox(p.x, 0, p.z, p.sx, p.h, p.sz, p.c);
-  }
-  for (let x = -50; x < 52; x += 2) {
-    const rz = Math.round(thamesZ(x) * (RAINBOW_LAYOUT === 3 ? 1.4 : 1));
-    pool.addBox(x, 0, rz - 1, 2, 1, 6, COL.water);
-    pool.addBox(x, 0, rz + 4, 2, 1, 4, COL.road);
-    pool.addBox(x, 0, rz - 8, 2, 1, 4, COL.road);
-  }
+function lotHash(ix, iz, seed) {
+  const s = Math.sin(seed * 127.1 + ix * 311.7 + iz * 74.7) * 43758.5453;
+  return s - Math.floor(s);
 }
 
 function thamesZ(x) {
-  return Math.sin(x * 0.12) * 2.5;
+  return Math.sin(x * 0.09) * 5 + Math.sin(x * 0.045 + 1.2) * 2.5;
+}
+
+function thamesHalfWidth() {
+  return 6;
+}
+
+/** @param {number} x @param {number} z */
+function isInThamesCorridor(x, z) {
+  return Math.abs(z - thamesZ(x)) < thamesHalfWidth();
+}
+
+/** @param {number} x @param {number} z @param {number} w @param {number} d */
+function blockCrossesThames(x, z, w, d) {
+  for (let dx = 0; dx < w; dx++) {
+    for (let dz = 0; dz < d; dz++) {
+      if (isInThamesCorridor(x + dx, z + dz)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * @param {BrickPool} pool
+ * @param {{ x0: number, z0: number, sx: number, sz: number, maxH?: number }} lot
+ * @param {number[]} palette
+ * @param {number} seed
+ */
+function fillLot(pool, lot, palette, seed) {
+  const maxH = lot.maxH ?? 10;
+  const step = 2;
+  for (let bx = 0; bx < lot.sx - 1; bx += step) {
+    for (let bz = 0; bz < lot.sz - 1; bz += step) {
+      const ix = lot.x0 + bx;
+      const iz = lot.z0 + bz;
+      const bw = step + (lotHash(bx, bz, seed + 1) > 0.65 ? 1 : 0);
+      const bd = step;
+      if (blockCrossesThames(ix, iz, bw, bd)) continue;
+      const pick = lotHash(bx, bz, seed);
+      if (pick < 0.03) continue;
+      const buildingH = 3 + Math.floor(pick * maxH);
+      const ci = Math.floor(pick * 17) % palette.length;
+      const body = palette[ci];
+      const roof = palette[(ci + 1) % palette.length];
+      pool.addBox(ix, 0, iz, bw, buildingH, bd, body);
+      pool.addBox(ix, buildingH, iz, bw, 1, bd, roof);
+    }
+  }
+}
+
+/** @param {BrickPool} pool @param {{ x0: number, z0: number, sx: number, sz: number }} lot @param {number} seed */
+function fillParkLot(pool, lot, seed) {
+  pool.addBox(lot.x0, 0, lot.z0, lot.sx, 1, lot.sz, COL.park);
+  for (let tx = 0; tx < lot.sx; tx += 4) {
+    for (let tz = 0; tz < lot.sz; tz += 4) {
+      if (lotHash(tx, tz, seed) < 0.35) continue;
+      const x = lot.x0 + tx;
+      const z = lot.z0 + tz;
+      if (isInThamesCorridor(x, z)) continue;
+      pool.addBrick(x, 0, z, COL.trunk);
+      pool.addBox(x, 1, z, 1, 2, 1, COL.tree);
+      pool.addBox(x - 1, 2, z, 3, 2, 3, COL.green);
+    }
+  }
+}
+
+/** @param {BrickPool} pool */
+function embedThamesBed(pool) {
+  for (let x = CITY_FRAME.x0; x < CITY_FRAME.x0 + CITY_FRAME.sx; x += 1) {
+    const rz = Math.round(thamesZ(x));
+    const hw = thamesHalfWidth();
+    pool.addBox(x, 0, Math.round(rz - hw), 1, 1, hw * 2, COL.water);
+    pool.addBox(x, 0, Math.round(rz - hw - 4), 1, 1, 3, COL.road);
+    pool.addBox(x, 0, Math.round(rz + hw + 1), 1, 1, 3, COL.road);
+  }
+}
+
+/** @param {BrickPool} pool */
+function buildStreetGrid(pool) {
+  const roads = [
+    { x0: CITY_FRAME.x0, z0: 24, sx: CITY_FRAME.sx, sz: 2 },
+    { x0: CITY_FRAME.x0, z0: 28, sx: CITY_FRAME.sx, sz: 2 },
+    { x0: CITY_FRAME.x0, z0: -26, sx: CITY_FRAME.sx, sz: 2 },
+    { x0: -18, z0: CITY_FRAME.z0, sx: 2, sz: CITY_FRAME.sz },
+    { x0: 20, z0: CITY_FRAME.z0, sx: 2, sz: CITY_FRAME.sz },
+  ];
+  for (const r of roads) {
+    pool.addBox(r.x0, 0, r.z0, r.sx, 1, r.sz, COL.road);
+  }
+}
+
+/** @param {BrickPool} pool */
+function buildRiverBridges(pool) {
+  const bridgeXs = [-32, -12, 8, 28, 46];
+  for (const x of bridgeXs) {
+    const rz = Math.round(thamesZ(x));
+    pool.addBox(x - 2, 1, rz - 8, 4, 1, 16, COL.bridge);
+    pool.addBox(x - 3, 2, rz - 8, 1, 2, 1, COL.bridgeWhite);
+    pool.addBox(x + 2, 2, rz - 8, 1, 2, 1, COL.bridgeWhite);
+    pool.addBox(x - 3, 2, rz + 7, 1, 2, 1, COL.bridgeWhite);
+    pool.addBox(x + 2, 2, rz + 7, 1, 2, 1, COL.bridgeWhite);
+  }
+}
+
+/** Rectangular base + dense district voxel fill (no floating oval). */
+/** @param {BrickPool} pool */
+function buildRectangularRainbowCity(pool) {
+  const { x0, z0, sx, sz } = CITY_FRAME;
+  pool.addBox(x0, -3, z0, sx, 1, sz, COL.stud);
+  pool.addBox(x0, -2, z0, sx, 1, sz, COL.plate);
+  pool.addBox(x0, -1, z0, sx, 1, sz, COL.stone);
+  for (let edgeX = x0; edgeX < x0 + sx; edgeX++) {
+    pool.addBrick(edgeX, 0, z0, COL.stud);
+    pool.addBrick(edgeX, 0, z0 + sz - 1, COL.stud);
+  }
+  for (let edgeZ = z0; edgeZ < z0 + sz; edgeZ++) {
+    pool.addBrick(x0, 0, edgeZ, COL.stud);
+    pool.addBrick(x0 + sx - 1, 0, edgeZ, COL.stud);
+  }
+
+  const lots = [
+    {
+      seed: 38.1,
+      lot: { x0: -54, z0: 10, sx: 30, sz: 22, maxH: 12 },
+      palette: [COL.wmStone, COL.wmBrick, COL.wmCream, COL.gold, COL.roof],
+    },
+    {
+      seed: 38.2,
+      lot: { x0: -50, z0: -30, sx: 34, sz: 20, maxH: 10 },
+      palette: [COL.eyeTeal, COL.eyeCoral, COL.cream, COL.white],
+    },
+    {
+      seed: 38.3,
+      lot: { x0: 4, z0: 8, sx: 46, sz: 24, maxH: 14 },
+      palette: [COL.cityBlue, COL.glass, COL.shard, COL.stone],
+    },
+    {
+      seed: 38.4,
+      lot: { x0: 38, z0: -28, sx: 18, sz: 22, maxH: 11 },
+      palette: [COL.towerCyan, COL.bridge, COL.cityBlue],
+    },
+    {
+      seed: 38.5,
+      lot: { x0: -54, z0: -30, sx: 22, sz: 18, maxH: 11 },
+      palette: [COL.batterseaMint, COL.battersea, COL.batterseaBrick, COL.cream],
+    },
+    {
+      seed: 38.6,
+      lot: { x0: -16, z0: -30, sx: 16, sz: 16, maxH: 8 },
+      palette: [COL.eyeTeal, COL.eyeCoral, COL.brick],
+    },
+    {
+      seed: 38.7,
+      lot: { x0: 22, z0: -30, sx: 14, sz: 16, maxH: 9 },
+      palette: [COL.cityBlue, COL.brick, COL.cream],
+    },
+  ];
+  for (const entry of lots) fillLot(pool, entry.lot, entry.palette, entry.seed);
+
+  fillParkLot(pool, { x0: -6, z0: 26, sx: 20, sz: 8 }, 41);
+  fillParkLot(pool, { x0: 24, z0: 26, sx: 16, sz: 8 }, 42);
+  fillParkLot(pool, { x0: 6, z0: -34, sx: 14, sz: 6 }, 43);
+
+  buildStreetGrid(pool);
+  embedThamesBed(pool);
+  buildRiverBridges(pool);
 }
 
 /** @param {THREE.Scene} scene */
 function makeThames(scene) {
   const ribbonPts = [];
-  for (let x = -48; x <= 48; x += 4) {
+  for (let x = CITY_FRAME.x0; x <= CITY_FRAME.x0 + CITY_FRAME.sx; x += 3) {
     ribbonPts.push(new THREE.Vector3(x * BRICK, BRICK * 0.22, thamesZ(x) * BRICK));
   }
   const curve = new THREE.CatmullRomCurve3(ribbonPts);
-  const geom = new THREE.TubeGeometry(curve, 64, BRICK * 2.8, 8, false);
+  const geom = new THREE.TubeGeometry(curve, 80, BRICK * 4.2, 10, false);
   const mat = new THREE.MeshStandardMaterial({
     color: 0x1e9ae8,
     roughness: 0.08,
@@ -631,8 +767,8 @@ controls.maxPolarAngle = Math.PI * 0.48;
 
 const presets = {
   hero: {
-    pos: new THREE.Vector3(4, 54, 78),
-    target: new THREE.Vector3(0, 4, 0),
+    pos: new THREE.Vector3(6, 52, 82),
+    target: new THREE.Vector3(2, 8, 0),
     fov: 40,
   },
   westminster: { pos: new THREE.Vector3(-6, 26, 34), target: new THREE.Vector3(-20, 12, 10), fov: 48 },
@@ -671,13 +807,13 @@ scene.add(sun);
 const animRoot = new THREE.Group();
 scene.add(animRoot);
 const pool = new BrickPool();
-buildCompactOvalCity(pool);
-buildWestminster(pool, -46, 10);
+buildRectangularRainbowCity(pool);
+buildWestminster(pool, -48, 14);
 buildBuckingham(pool, -50, 26);
-buildBattersea(pool, -54, -20);
-buildStPauls(pool, 10, 14);
-buildShard(pool, 22, 12);
-buildTowerBridgeStatic(pool, 48, 2);
+buildBattersea(pool, -52, -22);
+buildStPauls(pool, 14, 16);
+buildShard(pool, 28, 14);
+buildTowerBridgeStatic(pool, 46, -4);
 pool.build(scene);
 
 const decor = new THREE.Group();
@@ -692,17 +828,10 @@ for (let i = 0; i < 6; i++) {
   decor.add(b);
 }
 
-const eye = buildLondonEye(animRoot, -34, -10);
-const bridge = buildTowerBridgeDecks(animRoot, 48, 2);
+const eye = buildLondonEye(animRoot, -36, -14);
+const bridge = buildTowerBridgeDecks(animRoot, 46, -4);
 makeThames(scene);
 makeSky(scene);
-const plateau = new THREE.Mesh(
-  new THREE.CylinderGeometry(52 * BRICK, 54 * BRICK, BRICK * 0.8, 64),
-  new THREE.MeshStandardMaterial({ color: 0x8bc34a, roughness: 0.85 }),
-);
-plateau.position.set(0, -BRICK * 0.35, 0);
-plateau.receiveShadow = true;
-scene.add(plateau);
 
 const roadCurves = [
   new THREE.CatmullRomCurve3([
