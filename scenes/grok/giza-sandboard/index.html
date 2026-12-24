@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Giza Sandboard Sprint</title>
+  <style>
+    :root {
+      --ink: #2e2410;
+      --gold: #f4c542;
+      --sand: #e8c878;
+      --panel: rgba(255, 248, 230, 0.9);
+      --line: rgba(120, 80, 20, 0.2);
+      --accent: #1aa8a0;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #87ceeb; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #hud {
+      position: fixed; inset: 0; pointer-events: none;
+      font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink);
+    }
+    .panel {
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: 12px; padding: 8px 12px;
+      box-shadow: 0 6px 20px rgba(60, 40, 10, 0.12);
+    }
+  .top-left { position: absolute; top: 14px; left: 14px; min-width: 140px; }
+  .top-left .big { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .top-left .row { font-size: 12px; opacity: 0.82; margin-top: 2px; }
+  .top-right {
+    position: absolute; top: 14px; right: 14px; font-size: 10px; opacity: 0.55;
+  }
+  .bar-wrap {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    pointer-events: auto; display: flex; gap: 8px; align-items: center;
+    flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 20px);
+  }
+  .controls { font-size: 11px; line-height: 1.35; max-width: 260px; }
+  button {
+    appearance: none; border: 0; cursor: pointer; border-radius: 8px;
+    padding: 7px 12px; font-weight: 600; font-size: 11px;
+    background: var(--gold); color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  button:hover { filter: brightness(1.05); }
+  #gatePulse {
+    position: absolute; inset: 0; box-shadow: inset 0 0 0 0 rgba(244, 197, 66, 0);
+    transition: box-shadow 0.15s ease-out; pointer-events: none;
+  }
+  #gatePulse.hit {
+    box-shadow: inset 0 0 60px 8px rgba(100, 220, 140, 0.45);
+  }
+  @media (max-width: 640px) {
+    .controls { display: none; }
+  }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <div class="panel top-left">
+      <div class="big"><span id="time">90.0</span>s</div>
+      <div class="row">Gates <span id="gates">0</span> / <span id="gatesTotal">10</span></div>
+      <div class="row"><span id="speed">0</span> km/h</div>
+    </div>
+    <div class="top-right">made by Grok</div>
+    <div id="gatePulse"></div>
+    <div class="bar-wrap">
+      <div class="panel controls">← → or A D carve · W tuck · R reset</div>
+      <button id="btnReset" type="button">Reset (R)</button>
+    </div>
+  </div>
+  <script type="module">
+import * as THREE from "three";
+
+const GATE_COUNT = 10;
+const TIME_LIMIT = 90;
+const PATH_LEN = 1520;
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+const canvas = document.createElement("canvas");
+document.body.prepend(canvas);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(DPR);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xa8daf5);
+scene.fog = new THREE.FogExp2(0xe8d4a8, 0.0018);
+
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 400);
+
+const sun = new THREE.DirectionalLight(0xfff4d0, 1.55);
+sun.position.set(80, 120, 40);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.near = 10;
+sun.shadow.camera.far = 280;
+const s = 90;
+sun.shadow.camera.left = -s;
+sun.shadow.camera.right = s;
+sun.shadow.camera.top = s;
+sun.shadow.camera.bottom = -s;
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xfff6e0, 0xc4a060, 0.45));
+
+function hash2(x, z) {
+  const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+function noise2(x, z) {
+  const ix = Math.floor(x);
+  const iz = Math.floor(z);
+  const fx = x - ix;
+  const fz = z - iz;
+  const a = hash2(ix, iz);
+  const b = hash2(ix + 1, iz);
+  const c = hash2(ix, iz + 1);
+  const d = hash2(ix + 1, iz + 1);
+  const ux = fx * fx * (3 - 2 * fx);
+  const uz = fz * fz * (3 - 2 * fz);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+function fbm(x, z) {
+  let v = 0;
+  let amp = 1;
+  let f = 0.014;
+  for (let i = 0; i < 4; i++) {
+    v += noise2(x * f, z * f) * amp;
+    amp *= 0.5;
+    f *= 2.1;
+  }
+  return v;
+}
+
+function heightAt(x, z) {
+  const ridge = 42 + z * 0.105;
+  const dune = (fbm(x * 0.5, z * 0.5) - 0.35) * 8;
+  const ripple = Math.sin(x * 0.08 + z * 0.05) * 0.55;
+  return ridge + dune + ripple;
+}
+
+const pathPts = [];
+for (let i = 0; i <= 48; i++) {
+  const t = i / 48;
+  const z = -t * PATH_LEN;
+  const x = Math.sin(t * Math.PI * 2.2) * (45 + t * 25) + Math.sin(t * 8) * 8;
+  const y = heightAt(x, z) + 0.8;
+  pathPts.push(new THREE.Vector3(x, y, z));
+}
+const pathCurve = new THREE.CatmullRomCurve3(pathPts);
+const pathSamples = 800;
+const pathTable = [];
+let accum = 0;
+for (let i = 0; i <= pathSamples; i++) {
+  const u = i / pathSamples;
+  const p = pathCurve.getPointAt(u);
+  if (i > 0) accum += p.distanceTo(pathTable[i - 1].p);
+  pathTable.push({ u, p, dist: accum });
+}
+const totalDist = accum;
+
+function samplePath(dist) {
+  const d = THREE.MathUtils.clamp(dist, 0, totalDist);
+  let lo = 0;
+  let hi = pathTable.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (pathTable[mid].dist < d) lo = mid + 1;
+    else hi = mid;
+  }
+  const i1 = Math.max(1, lo);
+  const a = pathTable[i1 - 1];
+  const b = pathTable[i1];
+  const f = (d - a.dist) / Math.max(0.0001, b.dist - a.dist);
+  const u = THREE.MathUtils.lerp(a.u, b.u, f);
+  const p = pathCurve.getPointAt(u);
+  const tangent = pathCurve.getTangentAt(u).normalize();
+  return { u, p, tangent };
+}
+
+const terrainW = 320;
+const terrainD = PATH_LEN + 120;
+const segW = 96;
+const segD = 192;
+const terrainGeo = new THREE.PlaneGeometry(terrainW, terrainD, segW, segD);
+terrainGeo.rotateX(-Math.PI / 2);
+const pos = terrainGeo.attributes.position;
+const colors = new Float32Array(pos.count * 3);
+const cSun = new THREE.Color(0xf0d080);
+const cLee = new THREE.Color(0xc99848);
+const cCrest = new THREE.Color(0xffe8a8);
+for (let i = 0; i < pos.count; i++) {
+  const x = pos.getX(i);
+  const z = pos.getZ(i);
+  const y = heightAt(x, z);
+  pos.setY(i, y);
+  const yx = heightAt(x + 2, z) - heightAt(x - 2, z);
+  const yz = heightAt(x, z + 2) - heightAt(x, z - 2);
+  const slope = Math.sqrt(yx * yx + yz * yz);
+  const col = cLee.clone().lerp(cCrest, THREE.MathUtils.clamp(slope * 0.15, 0, 1));
+  col.lerp(cSun, THREE.MathUtils.clamp((y + 40) * 0.008, 0, 0.35));
+  colors[i * 3] = col.r;
+  colors[i * 3 + 1] = col.g;
+  colors[i * 3 + 2] = col.b;
+}
+terrainGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+terrainGeo.computeVertexNormals();
+const terrain = new THREE.Mesh(
+  terrainGeo,
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.02 })
+);
+terrain.position.set(0, 0, -PATH_LEN * 0.5 + 20);
+terrain.receiveShadow = true;
+scene.add(terrain);
+
+function makePyramid(x, z, scale) {
+  const g = new THREE.ConeGeometry(scale * 0.9, scale * 1.4, 4);
+  g.rotateY(Math.PI / 4);
+  const m = new THREE.MeshStandardMaterial({ color: 0xd4b870, roughness: 0.85, metalness: 0.05 });
+  const mesh = new THREE.Mesh(g, m);
+  mesh.position.set(x, heightAt(x, z) + scale * 0.2, z);
+  mesh.castShadow = true;
+  const cap = new THREE.Mesh(
+    new THREE.BoxGeometry(scale * 0.22, scale * 0.12, scale * 0.22),
+    new THREE.MeshStandardMaterial({ color: 0xfff2aa, emissive: 0xffd040, emissiveIntensity: 0.35, metalness: 0.6, roughness: 0.25 })
+  );
+  cap.position.y = scale * 0.75;
+  mesh.add(cap);
+  scene.add(mesh);
+}
+makePyramid(-120, -PATH_LEN - 80, 55);
+makePyramid(40, -PATH_LEN - 100, 68);
+makePyramid(150, -PATH_LEN - 60, 42);
+
+const gates = [];
+const gateGroup = new THREE.Group();
+scene.add(gateGroup);
+
+function makeGate(index, u) {
+  const { p, tangent } = samplePath(u * totalDist);
+  const up = new THREE.Vector3(0, 1, 0);
+  const right = new THREE.Vector3().crossVectors(tangent, up).normalize();
+  const w = 11;
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.8 });
+  const bannerMat = new THREE.MeshStandardMaterial({
+    color: 0xe8ffff,
+    emissive: 0x40c8d0,
+    emissiveIntensity: 0.55,
+    side: THREE.DoubleSide,
+  });
+  const g = new THREE.Group();
+  for (const side of [-1, 1]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 7, 6), postMat);
+    post.position.copy(p).add(right.clone().multiplyScalar(side * w));
+    post.position.y += 3.5;
+    post.castShadow = true;
+    g.add(post);
+  }
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(w * 2, 0.35, 0.35), postMat);
+  bar.position.copy(p).add(new THREE.Vector3(0, 7.2, 0));
+  g.add(bar);
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.6, 2.2), bannerMat);
+  banner.position.copy(p).add(new THREE.Vector3(0, 5.2, 0));
+  banner.lookAt(p.clone().add(tangent));
+  g.add(banner);
+  const beacon = new THREE.Mesh(
+    new THREE.RingGeometry(2, 3.2, 24),
+    new THREE.MeshBasicMaterial({ color: 0x40e0d0, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+  );
+  beacon.rotation.x = -Math.PI / 2;
+  beacon.position.copy(p).add(new THREE.Vector3(0, 0.15, 0));
+  g.add(beacon);
+  gateGroup.add(g);
+  gates.push({ index, u, pos: p.clone(), passed: false, beacon, banner });
+}
+
+for (let i = 0; i < GATE_COUNT; i++) {
+  const u = 0.07 + (i / GATE_COUNT) * 0.86;
+  makeGate(i, u);
+}
+
+const oasisU = 0.97;
+const oasisSample = samplePath(oasisU * totalDist);
+const oasis = new THREE.Group();
+const water = new THREE.Mesh(
+  new THREE.CircleGeometry(22, 32),
+  new THREE.MeshStandardMaterial({
+    color: 0x2ec4b0,
+    emissive: 0x1a8070,
+    emissiveIntensity: 0.25,
+    metalness: 0.3,
+    roughness: 0.15,
+    transparent: true,
+    opacity: 0.88,
+  })
+);
+water.rotation.x = -Math.PI / 2;
+water.position.copy(oasisSample.p).add(new THREE.Vector3(0, 0.25, 0));
+oasis.add(water);
+for (let i = 0; i < 7; i++) {
+  const ang = (i / 7) * Math.PI * 2;
+  const px = oasisSample.p.x + Math.cos(ang) * 14;
+  const pz = oasisSample.p.z + Math.sin(ang) * 10;
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.35, 0.5, 5, 6),
+    new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.9 })
+  );
+  trunk.position.set(px, heightAt(px, pz) + 2.5, pz);
+  trunk.castShadow = true;
+  oasis.add(trunk);
+  for (let f = 0; f < 3; f++) {
+    const leaf = new THREE.Mesh(
+      new THREE.ConeGeometry(2.2, 4, 6),
+      new THREE.MeshStandardMaterial({ color: 0x3d9e4a, roughness: 0.85 })
+    );
+    leaf.position.set(px + Math.cos(f * 2) * 0.8, heightAt(px, pz) + 6 + f * 0.4, pz + Math.sin(f * 2) * 0.8);
+    leaf.rotation.z = 0.4 + f * 0.2;
+    oasis.add(leaf);
+  }
+}
+scene.add(oasis);
+
+const board = new THREE.Group();
+const deck = new THREE.Mesh(
+  new THREE.BoxGeometry(1.8, 0.12, 0.55),
+  new THREE.MeshStandardMaterial({ color: 0xcc8830, roughness: 0.55, metalness: 0.1 })
+);
+deck.castShadow = true;
+board.add(deck);
+const rail = new THREE.Mesh(
+  new THREE.BoxGeometry(1.7, 0.06, 0.08),
+  new THREE.MeshStandardMaterial({ color: 0xffe090, emissive: 0xffa020, emissiveIntensity: 0.15 })
+);
+rail.position.set(0, 0.08, -0.2);
+board.add(rail);
+scene.add(board);
+
+const sprayCount = 400;
+const sprayGeo = new THREE.BufferGeometry();
+const sprayPos = new Float32Array(sprayCount * 3);
+const sprayVel = new Float32Array(sprayCount * 3);
+const sprayLife = new Float32Array(sprayCount);
+sprayGeo.setAttribute("position", new THREE.BufferAttribute(sprayPos, 3));
+const spray = new THREE.Points(
+  sprayGeo,
+  new THREE.PointsMaterial({ color: 0xf0d8a0, size: 0.35, transparent: true, opacity: 0.75, depthWrite: false })
+);
+scene.add(spray);
+
+let pathDist = 0;
+let lateral = 0;
+let latVel = 0;
+let speed = 24;
+let headingRoll = 0;
+let timeLeft = TIME_LIMIT;
+let gatesPassed = 0;
+let finished = false;
+let autopilot = false;
+let frameCount = 0;
+let tuck = false;
+let fovPump = 0;
+
+const keys = new Set();
+window.addEventListener("keydown", (e) => {
+  keys.add(e.code);
+  if (e.code === "KeyR") resetRun();
+  if (e.code === "KeyW" || e.code === "ArrowUp") tuck = true;
+});
+window.addEventListener("keyup", (e) => {
+  keys.delete(e.code);
+  if (e.code === "KeyW" || e.code === "ArrowUp") tuck = false;
+});
+
+const elTime = document.getElementById("time");
+const elGates = document.getElementById("gates");
+const elGatesTotal = document.getElementById("gatesTotal");
+const elSpeed = document.getElementById("speed");
+const elPulse = document.getElementById("gatePulse");
+document.getElementById("gatesTotal").textContent = String(GATE_COUNT);
+document.getElementById("btnReset").addEventListener("click", resetRun);
+
+function resetRun() {
+  pathDist = 0;
+  lateral = 0;
+  latVel = 0;
+  speed = 24;
+  timeLeft = TIME_LIMIT;
+  gatesPassed = 0;
+  finished = false;
+  gates.forEach((g) => {
+    g.passed = false;
+    g.beacon.material.opacity = 0.55;
+  });
+  updateGateBeacons();
+}
+
+function updateGateBeacons() {
+  gates.forEach((g, i) => {
+    const active = i === gatesPassed && !g.passed;
+    g.beacon.material.opacity = active ? 0.95 : g.passed ? 0.15 : 0.35;
+    g.beacon.material.color.setHex(active ? 0x40ffcc : g.passed ? 0x888888 : 0x40c8d0);
+    g.banner.material.emissiveIntensity = active ? 0.9 : 0.45;
+  });
+}
+updateGateBeacons();
+
+function emitSpray(origin, dir, amount) {
+  let placed = 0;
+  for (let i = 0; i < sprayCount && placed < amount; i++) {
+    if (sprayLife[i] > 0) continue;
+    sprayLife[i] = 0.35 + Math.random() * 0.25;
+    sprayPos[i * 3] = origin.x + (Math.random() - 0.5) * 0.6;
+    sprayPos[i * 3 + 1] = origin.y + Math.random() * 0.2;
+    sprayPos[i * 3 + 2] = origin.z + (Math.random() - 0.5) * 0.6;
+    sprayVel[i * 3] = dir.x * 4 + (Math.random() - 0.5) * 6;
+    sprayVel[i * 3 + 1] = 2 + Math.random() * 5;
+    sprayVel[i * 3 + 2] = dir.z * 4 + (Math.random() - 0.5) * 6;
+    placed++;
+  }
+}
+
+function gateHitPulse() {
+  elPulse.classList.add("hit");
+  setTimeout(() => elPulse.classList.remove("hit"), 180);
+}
+
+function resetRunHook() {
+  resetRun();
+}
+
+const clock = new THREE.Clock();
+
+function steerInput() {
+  if (autopilot) {
+    const target = gates[Math.min(gatesPassed, GATE_COUNT - 1)];
+    if (!target || finished) return 0;
+    const { p, tangent } = samplePath(pathDist);
+    const up = new THREE.Vector3(0, 1, 0);
+    const right = new THREE.Vector3().crossVectors(tangent, up).normalize();
+    const toGate = target.pos.clone().sub(p);
+    const lateralErr = toGate.dot(right);
+    return THREE.MathUtils.clamp(lateralErr * 0.14, -1, 1);
+  }
+  let s = 0;
+  if (keys.has("ArrowLeft") || keys.has("KeyA")) s -= 1;
+  if (keys.has("ArrowRight") || keys.has("KeyD")) s += 1;
+  return s;
+}
+
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  frameCount++;
+
+  if (!finished) {
+    timeLeft -= dt;
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      finished = true;
+    }
+  }
+
+  const steer = steerInput();
+  const carve = 8.5;
+  latVel += steer * carve * dt;
+  latVel *= 1 - 4.5 * dt;
+  lateral += latVel * dt;
+  lateral = THREE.MathUtils.clamp(lateral, -8, 8);
+
+  const { p, tangent } = samplePath(pathDist);
+  const slope = -tangent.y;
+  const tucking = tuck || autopilot;
+  const drag = 0.22 + (tucking ? -0.06 : 0);
+  const grav = 20 * Math.max(slope, -0.02) + 2.5;
+  speed += (grav - drag * speed * 0.028) * dt;
+  speed = THREE.MathUtils.clamp(speed, 14, tucking ? 52 : 46);
+
+  pathDist += speed * dt;
+  if (pathDist >= totalDist * oasisU - 5) {
+    pathDist = totalDist * oasisU - 5;
+    if (gatesPassed >= GATE_COUNT && !finished) finished = true;
+  }
+
+  const up = new THREE.Vector3(0, 1, 0);
+  const right = new THREE.Vector3().crossVectors(tangent, up).normalize();
+  const worldPos = p.clone().add(right.multiplyScalar(lateral));
+  worldPos.y = heightAt(worldPos.x, worldPos.z) + 0.35;
+
+  const wobble = Math.sin(pathDist * 0.15) * 0.04 * speed * 0.02;
+  headingRoll = THREE.MathUtils.lerp(headingRoll, -latVel * 0.12 + wobble, 0.12);
+
+  board.position.copy(worldPos);
+  const look = worldPos.clone().add(tangent);
+  board.lookAt(look);
+  board.rotateZ(headingRoll);
+
+  if (Math.abs(latVel) > 1.2 && speed > 10) {
+    const sprayDir = right.clone().multiplyScalar(-Math.sign(latVel));
+    emitSpray(worldPos, sprayDir, Math.floor(2 + speed * 0.08));
+  }
+
+  for (let i = 0; i < sprayCount; i++) {
+    if (sprayLife[i] <= 0) {
+      sprayPos[i * 3 + 1] = -999;
+      continue;
+    }
+    sprayLife[i] -= dt;
+    sprayPos[i * 3] += sprayVel[i * 3] * dt;
+    sprayPos[i * 3 + 1] += sprayVel[i * 3 + 1] * dt;
+    sprayPos[i * 3 + 2] += sprayVel[i * 3 + 2] * dt;
+    sprayVel[i * 3 + 1] -= 12 * dt;
+  }
+  sprayGeo.attributes.position.needsUpdate = true;
+
+  const nextGate = gates[gatesPassed];
+  if (nextGate && !nextGate.passed) {
+    const gateDist = nextGate.u * totalDist;
+    if (pathDist >= gateDist - 6 && pathDist <= gateDist + 12 && Math.abs(lateral) < 7.5) {
+      nextGate.passed = true;
+      gatesPassed++;
+      timeLeft = Math.min(TIME_LIMIT, timeLeft + 3);
+      nextGate.banner.material.color.setHex(0x90ff90);
+      nextGate.banner.material.emissive.setHex(0x40ff80);
+      gateHitPulse();
+      emitSpray(worldPos, tangent, 12);
+      updateGateBeacons();
+    }
+  }
+
+  const camLag = 0.09;
+  const camBack = new THREE.Vector3(0, 2.6 + speed * 0.04, 7.5 + speed * 0.06);
+  camBack.applyQuaternion(board.quaternion);
+  const desiredCam = worldPos.clone().add(camBack);
+  camera.position.lerp(desiredCam, camLag);
+  const lookTarget = worldPos.clone().add(tangent.clone().multiplyScalar(6));
+  lookTarget.y += 1;
+  camera.lookAt(lookTarget);
+  fovPump = THREE.MathUtils.lerp(fovPump, 0, 0.15);
+  if (Math.abs(steer) > 0.8 && speed > 22) fovPump = 2;
+  camera.fov = 58 + fovPump;
+  camera.updateProjectionMatrix();
+
+  sun.position.set(worldPos.x + 60, 100, worldPos.z + 50);
+  sun.target.position.copy(worldPos);
+  sun.target.updateMatrixWorld();
+
+  elTime.textContent = timeLeft.toFixed(1);
+  elGates.textContent = String(gatesPassed);
+  elSpeed.textContent = String(Math.round(speed * 3.6));
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+resetRun();
+requestAnimationFrame(tick);
+
+window.__giza = {
+  ready: true,
+  gatesPassed: () => gatesPassed,
+  gatesTotal: () => GATE_COUNT,
+  finished: () => finished && gatesPassed >= GATE_COUNT,
+  timeLeft: () => timeLeft,
+  progress: () => pathDist / totalDist,
+  speed: () => speed,
+  autopilot(enable) {
+    autopilot = !!enable;
+  },
+  frameCount: () => frameCount,
+  reset: resetRunHook,
+};
+  </script>
+</body>
+</html>
