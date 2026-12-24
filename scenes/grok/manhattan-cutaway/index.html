@@ -107,11 +107,11 @@ const movable = {
 };
 
 const presets = {
-  hero: { pos: [-38, 21, 10], target: [6, 14, 0] },
-  platform: { pos: [-28, -5, 6], target: [5, -9, 1] },
-  utilities: { pos: [-30, -3, -12], target: [5, -5, -8] },
-  apts: { pos: [-32, 24, -10], target: [6, 16, -12] },
-  roof: { pos: [-34, 52, 2], target: [7, 45, -10] },
+  hero: { pos: [-32, 38, 34], target: [10, 13, 0] },
+  platform: { pos: [-26, -4, 10], target: [5, -9, 1] },
+  utilities: { pos: [-28, 4, -8], target: [5, -5, -8] },
+  apts: { pos: [-30, 28, -8], target: [7, 16, -10] },
+  roof: { pos: [-34, 56, 6], target: [7, 45, -10] },
 };
 
 function makeMat(color, opts = {}) {
@@ -125,7 +125,7 @@ function makeMat(color, opts = {}) {
   });
 }
 
-const matCut = makeMat(0xd8e8f8, { rough: 0.9 });
+const matCut = makeMat(0xc8e0f8, { rough: 0.82, emissive: 0x1a3050, emissiveIntensity: 0.12 });
 const matBrick = makeMat(0xa85a48);
 const matConcrete = makeMat(0xc9c4bc);
 const matGlass = makeMat(0x88b8d8, { metal: 0.4, rough: 0.15, transparent: true, opacity: 0.45 });
@@ -148,19 +148,19 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xb8d4f0);
 scene.fog = new THREE.Fog(0xa8c8e8, 55, 165);
 
-const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 200);
-camera.position.set(-38, 21, 10);
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 280);
+camera.position.set(-32, 38, 34);
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(6, 14, 0);
+controls.target.set(10, 13, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.minDistance = 18;
-controls.maxDistance = 85;
-controls.minPolarAngle = 0.2;
-controls.maxPolarAngle = Math.PI * 0.49;
-controls.minAzimuthAngle = Math.PI - Math.PI * 0.25;
-controls.maxAzimuthAngle = Math.PI + Math.PI * 0.25;
+controls.maxDistance = 95;
+controls.minPolarAngle = 0.15;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.minAzimuthAngle = -Math.PI * 0.35;
+controls.maxAzimuthAngle = Math.PI * 0.45;
 
 const sun = new THREE.DirectionalLight(0xfff4e0, 1.35);
 sun.position.set(18, 40, 22);
@@ -482,7 +482,7 @@ function buildSkyline() {
   const m = new THREE.Matrix4();
   const col = new THREE.Color();
   for (let i = 0; i < count; i++) {
-    const x = -48 - Math.random() * 55;
+    const x = -58 - Math.random() * 45;
     const z = -58 + Math.random() * 116;
     const h = 18 + Math.random() * 95;
     const w = 3.5 + Math.random() * 11;
@@ -499,17 +499,17 @@ function buildSkyline() {
 
 function buildShellMass() {
   const shell = new THREE.Mesh(
-    new THREE.BoxGeometry(2.4, 58, 46),
+    new THREE.BoxGeometry(0.45, 58, 46),
     makeMat(0x8c5a48, { rough: 0.88 }),
   );
-  shell.position.set(15.8, 28, 1);
+  shell.position.set(14.92, 28, 1);
   shell.castShadow = shell.receiveShadow = true;
   world.add(shell);
   const glassCap = new THREE.Mesh(
-    new THREE.BoxGeometry(2.1, 8, 44),
-    makeMat(0x78a8c8, { metal: 0.45, rough: 0.2, transparent: true, opacity: 0.35 }),
+    new THREE.BoxGeometry(0.35, 9, 44),
+    makeMat(0x78a8c8, { metal: 0.45, rough: 0.2, transparent: true, opacity: 0.42 }),
   );
-  glassCap.position.set(15.6, 52, 1);
+  glassCap.position.set(14.9, 52, 1);
   world.add(glassCap);
 }
 
