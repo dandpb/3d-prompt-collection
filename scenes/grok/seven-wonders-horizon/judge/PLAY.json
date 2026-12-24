@@ -1,0 +1,58 @@
+{
+  "scene": "seven-wonders-horizon",
+  "promptNumber": 3,
+  "promptTitle": "The Seven Wonders - One Horizon",
+  "hook": "__sevenWondersHorizon",
+  "renderer": "headless Chromium + ANGLE SwiftShader",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "fps": {
+    "samples": [
+      10,
+      11,
+      12
+    ],
+    "median": 11
+  },
+  "goalReached": true,
+  "hookState": {
+    "frameCount": "[function]",
+    "goalReached": "[function]",
+    "preset": "[function]",
+    "wonders": [
+      "pharos",
+      "colossus",
+      "pyramid",
+      "gardens",
+      "artemis",
+      "zeus",
+      "mausoleum"
+    ],
+    "pieceCount": "[function]",
+    "checksum": "[function]",
+    "resetWide": "[function]",
+    "setTraffic": "[function]",
+    "setSailby": "[function]",
+    "sampleFps": "[function]"
+  },
+  "screenshots": [
+    {
+      "label": "wide_establishing",
+      "path": "/agent/repos/seven-wonders-horizon/scenes/grok/seven-wonders-horizon/judge/01_wide_establishing.png"
+    },
+    {
+      "label": "medium_section",
+      "path": "/agent/repos/seven-wonders-horizon/scenes/grok/seven-wonders-horizon/judge/02_medium_section.png"
+    },
+    {
+      "label": "detail_cut",
+      "path": "/agent/repos/seven-wonders-horizon/scenes/grok/seven-wonders-horizon/judge/03_detail_cut.png"
+    }
+  ],
+  "video": "/agent/repos/seven-wonders-horizon/scenes/grok/seven-wonders-horizon/judge/play.webm",
+  "consoleErrors": [],
+  "consoleWarnings": [],
+  "consoleLineCount": 0
+}

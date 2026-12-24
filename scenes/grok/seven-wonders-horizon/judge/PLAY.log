@@ -1,0 +1,7 @@
+{"t":0,"event":"navigate","url":"http://127.0.0.1:8886/index.html"}
+{"t":1798154318048,"event":"ready"}
+{"t":1798154322957,"event":"screenshot","label":"wide_establishing"}
+{"t":1798154326492,"event":"screenshot","label":"medium_section"}
+{"t":1798154329570,"event":"screenshot","label":"detail_cut"}
+
+--- console ---
