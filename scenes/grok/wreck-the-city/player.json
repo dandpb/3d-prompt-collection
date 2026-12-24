@@ -1,10 +1,22 @@
 {
   "steps": [
-    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 800 },
-    { "name": "overview", "type": "evaluate", "source": "api.overview && api.overview();", "waitMs": 600 },
-    { "name": "demolish", "type": "evaluate", "source": "if (api.demolish) api.demolish();", "waitMs": 3200 },
-    { "name": "mid_chaos", "type": "evaluate", "source": "", "waitMs": 1200 },
-    { "name": "strike_glass", "type": "evaluate", "source": "if (api.strike) api.strike('glass');", "waitMs": 2000 },
-    { "name": "finish", "type": "evaluate", "source": "", "waitMs": 1500 }
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.restorePristine ? api.restorePristine() : (api.resetCity && api.resetCity()); api.resetCamera && api.resetCamera(); const h=document.getElementById('hud'); if(h) h.style.visibility='hidden';",
+      "waitMs": 2400
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "const h=document.getElementById('hud'); if(h) h.style.visibility=''; api.demolish && api.demolish();",
+      "waitMs": 3200
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.strike && api.strike('glass');",
+      "waitMs": 2200
+    }
   ]
 }

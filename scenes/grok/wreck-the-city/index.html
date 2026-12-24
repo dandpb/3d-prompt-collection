@@ -1399,7 +1399,15 @@ function checksum() {
 }
 
 window.__wreck = {
-  ready: true,
+  ready: () => true,
+  goalReached: () => hud.tons > 0.05,
+  resetHero: () => {
+    restorePristine();
+    resetCamera();
+    mode = "live";
+  },
+  overview: () => resetCamera(),
+  restorePristine,
   debug() {
     return nodes.filter((n) => !n.visible || n.pos.distanceTo(n.restPos) > 0.05 || n.state !== "supported")
       .map((n) => ({ id: n.id, kind: n.kind, mat: n.material, state: n.state, vis: n.visible, y: n.pos.y, restY: n.restPos.y, b: n.buildingId, tons: n.tons }));
