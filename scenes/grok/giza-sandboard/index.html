@@ -93,14 +93,14 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(DPR);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xa8daf5);
-scene.fog = new THREE.FogExp2(0xe8d4a8, 0.0018);
+scene.fog = new THREE.FogExp2(0xe8d4a8, 0.00065);
 
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 400);
 
@@ -117,6 +117,7 @@ sun.shadow.camera.top = s;
 sun.shadow.camera.bottom = -s;
 sun.shadow.bias = -0.0004;
 scene.add(sun);
+scene.add(sun.target);
 scene.add(new THREE.HemisphereLight(0xfff6e0, 0xc4a060, 0.45));
 
 function hash2(x, z) {
@@ -196,6 +197,7 @@ function samplePath(dist) {
 
 const terrainW = 320;
 const terrainD = PATH_LEN + 120;
+const terrainZOffset = -PATH_LEN * 0.5;
 const segW = 96;
 const segD = 192;
 const terrainGeo = new THREE.PlaneGeometry(terrainW, terrainD, segW, segD);
@@ -207,11 +209,12 @@ const cLee = new THREE.Color(0xc99848);
 const cCrest = new THREE.Color(0xffe8a8);
 for (let i = 0; i < pos.count; i++) {
   const x = pos.getX(i);
-  const z = pos.getZ(i);
-  const y = heightAt(x, z);
+  const zLocal = pos.getZ(i);
+  const worldZ = zLocal + terrainZOffset;
+  const y = heightAt(x, worldZ);
   pos.setY(i, y);
-  const yx = heightAt(x + 2, z) - heightAt(x - 2, z);
-  const yz = heightAt(x, z + 2) - heightAt(x, z - 2);
+  const yx = heightAt(x + 2, worldZ) - heightAt(x - 2, worldZ);
+  const yz = heightAt(x, worldZ + 2) - heightAt(x, worldZ - 2);
   const slope = Math.sqrt(yx * yx + yz * yz);
   const col = cLee.clone().lerp(cCrest, THREE.MathUtils.clamp(slope * 0.15, 0, 1));
   col.lerp(cSun, THREE.MathUtils.clamp((y + 40) * 0.008, 0, 0.35));
@@ -223,9 +226,11 @@ terrainGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
 terrainGeo.computeVertexNormals();
 const terrain = new THREE.Mesh(
   terrainGeo,
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.02 })
+  new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.92, metalness: 0.02, side: THREE.DoubleSide,
+  })
 );
-terrain.position.set(0, 0, -PATH_LEN * 0.5 + 20);
+terrain.position.set(0, 0, terrainZOffset);
 terrain.receiveShadow = true;
 scene.add(terrain);
 
@@ -395,6 +400,23 @@ const elPulse = document.getElementById("gatePulse");
 document.getElementById("gatesTotal").textContent = String(GATE_COUNT);
 document.getElementById("btnReset").addEventListener("click", resetRun);
 
+function snapCamera() {
+  const { p, tangent } = samplePath(pathDist);
+  const up = new THREE.Vector3(0, 1, 0);
+  const right = new THREE.Vector3().crossVectors(tangent, up).normalize();
+  const worldPos = p.clone().add(right.multiplyScalar(lateral));
+  worldPos.y = heightAt(worldPos.x, worldPos.z) + 0.35;
+  board.position.copy(worldPos);
+  board.lookAt(worldPos.clone().add(tangent));
+  const camBack = new THREE.Vector3(0, 2.6 + speed * 0.04, 7.5 + speed * 0.06);
+  camBack.applyQuaternion(board.quaternion);
+  camera.position.copy(worldPos).add(camBack);
+  const lookTarget = worldPos.clone().add(tangent.clone().multiplyScalar(6));
+  lookTarget.y += 1;
+  camera.lookAt(lookTarget);
+  camera.updateProjectionMatrix();
+}
+
 function resetRun() {
   pathDist = 0;
   lateral = 0;
@@ -408,6 +430,7 @@ function resetRun() {
     g.beacon.material.opacity = 0.55;
   });
   updateGateBeacons();
+  snapCamera();
 }
 
 function updateGateBeacons() {
@@ -444,7 +467,7 @@ function resetRunHook() {
   resetRun();
 }
 
-const clock = new THREE.Clock();
+let lastFrameMs = performance.now();
 
 function steerInput() {
   if (autopilot) {
@@ -464,7 +487,9 @@ function steerInput() {
 }
 
 function tick() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const now = performance.now();
+  const dt = Math.min(0.35, Math.max(0.001, (now - lastFrameMs) * 0.001));
+  lastFrameMs = now;
   frameCount++;
 
   if (!finished) {
