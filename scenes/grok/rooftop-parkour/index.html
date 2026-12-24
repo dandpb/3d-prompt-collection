@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>New York Rooftop Parkour</title>
+  <style>
+    :root {
+      --ink: #1a2433;
+      --sky: #7ec8ff;
+      --panel: rgba(255, 255, 255, 0.9);
+      --accent: #ff6b35;
+      --ok: #2ecc71;
+      --line: rgba(26, 36, 51, 0.12);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--sky); }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #hud {
+      position: fixed; inset: 0; pointer-events: none;
+      font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink);
+    }
+    .panel {
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: 14px; padding: 10px 14px;
+      box-shadow: 0 8px 28px rgba(20, 40, 80, 0.12);
+    }
+  .stats {
+      position: absolute; top: 14px; left: 14px; min-width: 150px;
+    }
+    .stats .big { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
+    .stats .sub { font-size: 12px; opacity: 0.72; margin-top: 2px; }
+    .stats .warn { color: var(--accent); }
+    .hint {
+      position: absolute; top: 14px; right: 14px; font-size: 12px; line-height: 1.4;
+      max-width: 200px;
+    }
+    .bar {
+      pointer-events: auto;
+      position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+      display: flex; gap: 8px; align-items: center; padding: 8px 12px;
+    }
+    button {
+      pointer-events: auto;
+      appearance: none; border: 0; cursor: pointer;
+      background: #fff; color: var(--ink); border-radius: 10px;
+      padding: 8px 12px; font: 600 12px/1 system-ui, sans-serif;
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    button:hover { background: #f4f8ff; }
+    .made-by {
+      position: absolute; bottom: 14px; right: 14px; font-size: 10px; opacity: 0.5;
+    }
+    .toast {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      font-size: 28px; font-weight: 800; opacity: 0; transition: opacity 0.35s;
+      text-shadow: 0 2px 12px rgba(255,255,255,0.8);
+    }
+    .toast.show { opacity: 1; }
+    @media (max-width: 640px) { .hint { display: none; } }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <div class="stats panel">
+      <div class="big" id="timer">1:30</div>
+      <div class="sub">Checkpoints <span id="cp">0</span> / <span id="cp-total">0</span></div>
+    </div>
+    <div class="hint panel">
+      <strong>Run</strong> is automatic<br>
+      <strong>Space</strong> jump · <strong>A D</strong> strafe<br>
+      <strong>R</strong> reset
+    </div>
+    <div class="bar panel">
+      <button type="button" id="btn-jump">Jump</button>
+      <button type="button" id="btn-reset">Reset</button>
+    </div>
+    <div class="made-by panel">made by Grok</div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <script type="module">
+import * as THREE from "three";
+
+const RUN_SPEED = 7.2;
+const GRAVITY = 24;
+const JUMP_V = 8.4;
+const JUMP_CUT = 0.42;
+const COYOTE = 0.16;
+const BUFFER = 0.11;
+const LAND_XY = 0.75;
+const LAND_DROP = 1.1;
+const PLAYER_H = 1.65;
+const TIMER_SEC = 90;
+
+function mulberry32(a) {
+  return function () {
+    let t = (a += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** @typedef {{ cx:number, cz:number, w:number, d:number, y:number, cp:boolean, cpId?:number, start?:boolean, finale?:boolean }} Platform */
+
+/** @returns {Platform[]} */
+function buildCourseLayout() {
+  const rng = mulberry32(31031);
+  /** @type {Platform[]} */
+  const list = [];
+  let cz = 0;
+  let cx = 0;
+  let y = 20;
+  list.push({ cx, cz, w: 11, d: 13, y, cp: false, start: true });
+  let cpId = 0;
+  for (let i = 0; i < 19; i++) {
+    cx += (rng() - 0.5) * 1.8;
+    const d = 17 + rng() * 7;
+    const w = 8 + rng() * 2.5;
+    let gap = 2.35 + rng() * 1.15;
+    if (i >= 15) gap = 2.05 + rng() * 0.75;
+    const prev = list[list.length - 1];
+    cz = prev.cz + prev.d * 0.5 + gap + d * 0.5;
+    y = y + (rng() - 0.5) * 0.35;
+    list.push({ cx, cz, w, d, y, cp: true, cpId: cpId++ });
+  }
+  const last = list[list.length - 1];
+  cz = last.cz + last.d * 0.5 + 2.6 + 7;
+  cx = last.cx + (rng() - 0.5) * 1.2;
+  list.push({ cx, cz, w: 15, d: 12, y: last.y + 0.15, cp: true, cpId: cpId++, finale: true });
+  return list;
+}
+
+const PLATFORMS = buildCourseLayout();
+const CHECKPOINT_COUNT = PLATFORMS.filter((p) => p.cp).length;
+
+const keys = { left: false, right: false, jump: false, jumpHeld: false };
+const touchJump = { active: false };
+
+const state = {
+  pos: new THREE.Vector3(PLATFORMS[0].cx, PLATFORMS[0].y + PLAYER_H, PLATFORMS[0].cz - 4),
+  vel: new THREE.Vector3(0, 0, RUN_SPEED),
+  onGround: true,
+  coyote: 0,
+  buffer: 0,
+  cpReached: 0,
+  cpMask: new Set(),
+  won: false,
+  lost: false,
+  timeLeft: TIMER_SEC,
+  elapsed: 0,
+  autopilot: false,
+  strafeInput: 0,
+  jumpQueued: false,
+};
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x7ec8ff);
+scene.fog = new THREE.Fog(0x9ed4ff, 55, 220);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 400);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const hemi = new THREE.HemisphereLight(0xd8f0ff, 0x8a7050, 0.85);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff4e0, 1.25);
+sun.position.set(40, 80, 20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -80;
+sun.shadow.camera.right = 80;
+sun.shadow.camera.top = 80;
+sun.shadow.camera.bottom = -80;
+scene.add(sun);
+
+const player = new THREE.Group();
+const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2b3d5c, roughness: 0.45 });
+const trimMat = new THREE.MeshStandardMaterial({ color: 0xff6b35, roughness: 0.35, emissive: 0x331100, emissiveIntensity: 0.25 });
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.85, 0.35), bodyMat);
+torso.position.y = 0.95;
+torso.castShadow = true;
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), trimMat);
+head.position.y = 1.55;
+head.castShadow = true;
+const pack = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.45, 0.22), trimMat);
+pack.position.set(0, 1.02, -0.22);
+player.add(torso, head, pack);
+scene.add(player);
+
+const platformMeshes = [];
+const checkpointMeshes = [];
+
+function brickColor(seed) {
+  const h = 0.02 + seed * 0.06;
+  const c = new THREE.Color().setHSL(h, 0.28, 0.42 + seed * 0.08);
+  return c;
+}
+
+function addProp(group, rng) {
+  const t = rng();
+  if (t < 0.25) {
+    const tower = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 0.65, 2.2, 10),
+      new THREE.MeshStandardMaterial({ color: 0x4a5a6a, roughness: 0.6 })
+    );
+    tower.position.set((rng() - 0.5) * 2, 1.1, (rng() - 0.5) * 2);
+    tower.castShadow = true;
+    group.add(tower);
+    const cap = new THREE.Mesh(
+      new THREE.ConeGeometry(0.7, 0.5, 8),
+      new THREE.MeshStandardMaterial({ color: 0x2f3f4f })
+    );
+    cap.position.copy(tower.position).add(new THREE.Vector3(0, 1.35, 0));
+    group.add(cap);
+  } else if (t < 0.5) {
+    const vent = new THREE.Mesh(
+      new THREE.BoxGeometry(1.4, 0.35, 1.4),
+      new THREE.MeshStandardMaterial({ color: 0x6a7078, metalness: 0.35, roughness: 0.4 })
+    );
+    vent.position.set((rng() - 0.5) * 2.5, 0.18, (rng() - 0.5) * 2.5);
+    vent.castShadow = true;
+    group.add(vent);
+  } else if (t < 0.72) {
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-2, 1.1, 0),
+      new THREE.Vector3(2, 1.05, 0.2),
+    ]);
+    const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xf8f0e8 }));
+    group.add(line);
+    for (let i = 0; i < 4; i++) {
+      const cloth = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.35, 0.5),
+        new THREE.MeshStandardMaterial({ color: 0xff8899, side: THREE.DoubleSide })
+      );
+      cloth.position.set(-1.5 + i * 1, 0.85, 0.1 * i);
+      cloth.rotation.x = -0.2;
+      group.add(cloth);
+    }
+  } else {
+    const ladder = new THREE.Group();
+    for (let s = 0; s < 5; s++) {
+      const rung = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.04, 0.7),
+        new THREE.MeshStandardMaterial({ color: 0x2a2a2a })
+      );
+      rung.position.set(0, 0.4 + s * 0.45, 0);
+      ladder.add(rung);
+    }
+    ladder.position.set((rng() - 0.5) * 3, 0, -1.8);
+    group.add(ladder);
+  }
+}
+
+const rngWorld = mulberry32(888);
+for (const p of PLATFORMS) {
+  const g = new THREE.Group();
+  const slab = new THREE.Mesh(
+    new THREE.BoxGeometry(p.w, 0.35, p.d),
+    new THREE.MeshStandardMaterial({ color: brickColor(rngWorld()), roughness: 0.82 })
+  );
+  slab.position.set(p.cx, p.y, p.cz);
+  slab.receiveShadow = true;
+  slab.castShadow = true;
+  g.add(slab);
+  const pad = new THREE.Mesh(
+    new THREE.PlaneGeometry(p.w * 0.55, p.d * 0.35),
+    new THREE.MeshStandardMaterial({
+      color: p.finale ? 0xffd166 : 0x66e3a5,
+      emissive: p.finale ? 0x553300 : 0x114422,
+      emissiveIntensity: 0.35,
+      roughness: 0.5,
+    })
+  );
+  pad.rotation.x = -Math.PI / 2;
+  pad.position.set(p.cx, p.y + 0.18, p.cz + (p.finale ? 0 : p.d * 0.15));
+  g.add(pad);
+  const lip = new THREE.Mesh(
+    new THREE.BoxGeometry(p.w + 0.15, 0.55, 0.12),
+    new THREE.MeshStandardMaterial({ color: 0x5c4a3a })
+  );
+  lip.position.set(p.cx, p.y + 0.38, p.cz - p.d * 0.5 + 0.06);
+  g.add(lip);
+  if (!p.start) addProp(g, rngWorld);
+  scene.add(g);
+  platformMeshes.push(g);
+
+  if (p.cp) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1.15, 0.12, 10, 24),
+      new THREE.MeshStandardMaterial({
+        color: p.finale ? 0xffaa00 : 0x00e5ff,
+        emissive: p.finale ? 0xff6600 : 0x0088aa,
+        emissiveIntensity: 1.1,
+        roughness: 0.25,
+      })
+    );
+    ring.position.set(p.cx, p.y + 2.2, p.cz);
+    ring.rotation.x = Math.PI / 2;
+    scene.add(ring);
+    checkpointMeshes.push({ mesh: ring, platform: p });
+    if (p.finale) buildBillboard(p);
+  }
+}
+
+function buildBillboard(p) {
+  const board = new THREE.Group();
+  const post1 = new THREE.Mesh(
+    new THREE.BoxGeometry(0.2, 4.5, 0.2),
+    new THREE.MeshStandardMaterial({ color: 0x333333 })
+  );
+  post1.position.set(-3, 2.4, 0);
+  const post2 = post1.clone();
+  post2.position.x = 3;
+  const face = new THREE.Mesh(
+    new THREE.BoxGeometry(6.8, 3.4, 0.25),
+    new THREE.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xff4400, emissiveIntensity: 0.15 })
+  );
+  face.position.set(0, 3.6, 0);
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ff5a1f";
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 72px sans-serif";
+  ctx.fillText("NYC", 40, 120);
+  ctx.font = "bold 48px sans-serif";
+  ctx.fillText("RUN", 40, 190);
+  const tex = new THREE.CanvasTexture(canvas);
+  const ad = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.4, 3.1),
+    new THREE.MeshBasicMaterial({ map: tex })
+  );
+  ad.position.set(0, 3.6, 0.14);
+  board.add(post1, post2, face, ad);
+  board.position.set(p.cx, p.y, p.cz + 2);
+  scene.add(board);
+}
+
+function buildCity() {
+  const rng = mulberry32(12345);
+  const cityMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 });
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const count = 420;
+  const inst = new THREE.InstancedMesh(geo, cityMat, count);
+  const color = new THREE.Color();
+  const m = new THREE.Matrix4();
+  const streetZ = PLATFORMS[0].cz - 30;
+  for (let i = 0; i < count; i++) {
+    const x = (rng() - 0.5) * 120;
+    const z = streetZ + rng() * (PLATFORMS[PLATFORMS.length - 1].cz - streetZ + 40);
+    const h = 8 + rng() * 45;
+    const w = 3 + rng() * 7;
+    const d = 3 + rng() * 7;
+    m.makeScale(w, h, d);
+    m.setPosition(x, h * 0.5 - 8, z);
+    inst.setMatrixAt(i, m);
+    color.setHSL(0.08 + rng() * 0.06, 0.15, 0.35 + rng() * 0.2);
+    inst.setColorAt(i, color);
+  }
+  inst.castShadow = false;
+  inst.receiveShadow = true;
+  scene.add(inst);
+
+  const road = new THREE.Mesh(
+    new THREE.PlaneGeometry(140, PLATFORMS[PLATFORMS.length - 1].cz - streetZ + 80),
+    new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.9 })
+  );
+  road.rotation.x = -Math.PI / 2;
+  road.position.set(0, -6.5, (PLATFORMS[PLATFORMS.length - 1].cz + streetZ) * 0.5);
+  scene.add(road);
+
+  const traffic = new THREE.Group();
+  for (let c = 0; c < 18; c++) {
+    const car = new THREE.Mesh(
+      new THREE.BoxGeometry(1.8, 0.5, 0.9),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(rng(), 0.65, 0.55) })
+    );
+    car.position.set((rng() - 0.5) * 30, -5.8, streetZ + rng() * 200);
+    car.userData.speed = 4 + rng() * 8;
+    traffic.add(car);
+  }
+  scene.add(traffic);
+  scene.userData.traffic = traffic;
+}
+
+buildCity();
+
+function supportAt(x, z, feetY) {
+  for (let i = PLATFORMS.length - 1; i >= 0; i--) {
+    const p = PLATFORMS[i];
+    const top = p.y + 0.18;
+    if (
+      x >= p.cx - p.w * 0.5 &&
+      x <= p.cx + p.w * 0.5 &&
+      z >= p.cz - p.d * 0.5 &&
+      z <= p.cz + p.d * 0.5
+    ) {
+      if (feetY <= top + 0.08 && feetY >= top - LAND_DROP) return { top, p };
+    }
+  }
+  return null;
+}
+
+function currentPlatform() {
+  const hit = supportAt(state.pos.x, state.pos.z, state.pos.y - PLAYER_H * 0.5);
+  if (hit) return hit.p;
+  let best = PLATFORMS[0];
+  let bestD = Infinity;
+  for (const p of PLATFORMS) {
+    const dz = Math.abs(state.pos.z - p.cz);
+    if (dz < p.d * 0.65 + 2 && dz < bestD) {
+      bestD = dz;
+      best = p;
+    }
+  }
+  return best;
+}
+
+function nextPlatformAfter(p) {
+  const idx = PLATFORMS.indexOf(p);
+  return PLATFORMS[idx + 1] || p;
+}
+
+function resetRun() {
+  const start = PLATFORMS[0];
+  state.pos.set(start.cx, start.y + PLAYER_H, start.cz - 4);
+  state.vel.set(0, 0, RUN_SPEED);
+  state.onGround = true;
+  state.coyote = 0;
+  state.buffer = 0;
+  state.cpReached = 0;
+  state.cpMask.clear();
+  state.won = false;
+  state.lost = false;
+  state.timeLeft = TIMER_SEC;
+  state.elapsed = 0;
+  toast("");
+  updateHud();
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.toggle("show", Boolean(msg));
+}
+
+function updateHud() {
+  const m = Math.floor(state.timeLeft / 60);
+  const s = Math.floor(state.timeLeft % 60);
+  const tEl = document.getElementById("timer");
+  tEl.textContent = `${m}:${String(s).padStart(2, "0")}`;
+  tEl.classList.toggle("warn", state.timeLeft < 25);
+  document.getElementById("cp").textContent = String(state.cpReached);
+  document.getElementById("cp-total").textContent = String(CHECKPOINT_COUNT);
+}
+
+function nextCheckpointPlatform() {
+  for (const cp of checkpointMeshes) {
+    if (!state.cpMask.has(cp.platform.cpId)) return cp.platform;
+  }
+  return PLATFORMS[PLATFORMS.length - 1];
+}
+
+function autopilotStep() {
+  const target = nextCheckpointPlatform();
+  const plat = currentPlatform();
+  state.strafeInput = THREE.MathUtils.clamp((target.cx - state.pos.x) * 1.05, -1, 1);
+  const edgeZ = plat.cz + plat.d * 0.5 - 0.2;
+  const distEdge = edgeZ - state.pos.z;
+  const distToTarget = target.cz - state.pos.z;
+  if (state.onGround) {
+    const atLastEdge = distEdge < 1.25 && distEdge > -0.5 && target.cz > plat.cz + 0.5;
+    const wideSteer = Math.abs(state.pos.x - target.cx) > Math.min(target.w, plat.w) * 0.22;
+    if (atLastEdge || (wideSteer && distToTarget > 4)) {
+      state.jumpQueued = true;
+      keys.jumpHeld = true;
+    } else {
+      keys.jumpHeld = distToTarget > 8;
+    }
+  } else {
+    keys.jumpHeld = distToTarget > 2;
+  }
+}
+
+function applyInput(dt) {
+  if (state.autopilot) autopilotStep();
+  const strafe = state.autopilot ? state.strafeInput : (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
+  state.vel.x = strafe * (state.onGround ? 3.6 : 4.8);
+
+  const wantJump = keys.jump || touchJump.active || state.jumpQueued;
+  if (wantJump) state.buffer = BUFFER;
+  state.jumpQueued = false;
+
+  const canJump = state.onGround || state.coyote > 0;
+  if (state.buffer > 0 && canJump) {
+    state.vel.y = JUMP_V;
+    state.onGround = false;
+    state.coyote = 0;
+    state.buffer = 0;
+  }
+
+  if (!keys.jumpHeld && !touchJump.active && state.vel.y > JUMP_V * JUMP_CUT) {
+    state.vel.y = JUMP_V * JUMP_CUT;
+  }
+}
+
+function physics(dt) {
+  if (state.won || state.lost) return;
+  state.vel.z = RUN_SPEED;
+  if (!state.onGround) state.vel.y -= GRAVITY * dt;
+
+  state.pos.x += state.vel.x * dt;
+  state.pos.y += state.vel.y * dt;
+  state.pos.z += state.vel.z * dt;
+
+  const feet = state.pos.y - PLAYER_H * 0.5;
+  let landed = supportAt(state.pos.x, state.pos.z, feet);
+  if (!landed && state.vel.y < 0) {
+    for (const p of PLATFORMS) {
+      const dx = state.pos.x - p.cx;
+      const dz = state.pos.z - p.cz;
+      if (Math.abs(dx) <= p.w * 0.5 + LAND_XY && Math.abs(dz) <= p.d * 0.5 + LAND_XY) {
+        const top = p.y + 0.18;
+        if (feet <= top + 0.2 && feet >= top - LAND_DROP) {
+          landed = { top, p };
+          state.pos.x = THREE.MathUtils.lerp(state.pos.x, p.cx + dx * 0.35, 0.35);
+          break;
+        }
+      }
+    }
+  }
+
+  if (landed && state.vel.y <= 0.5) {
+    state.pos.y = landed.top + PLAYER_H * 0.5;
+    state.vel.y = 0;
+    state.onGround = true;
+    state.coyote = COYOTE;
+  } else {
+    state.onGround = false;
+    state.coyote = Math.max(0, state.coyote - dt);
+  }
+
+  if (feet < -12) {
+    if (state.autopilot && state.cpReached > 0) {
+      let plat = PLATFORMS[0];
+      for (const p of PLATFORMS) {
+        if (p.cp && state.cpMask.has(p.cpId)) plat = p;
+      }
+      state.pos.set(plat.cx, plat.y + PLAYER_H, plat.cz - 1.5);
+      state.vel.set(0, 0, RUN_SPEED);
+      state.onGround = true;
+      state.coyote = COYOTE;
+      state.jumpQueued = true;
+      return;
+    }
+    resetRun();
+    return;
+  }
+
+  for (const cp of checkpointMeshes) {
+    const p = cp.platform;
+    if (state.cpMask.has(p.cpId)) continue;
+    const dx = state.pos.x - p.cx;
+    const dz = state.pos.z - p.cz;
+    if (dx * dx + dz * dz < 4.5 * 4.5 && Math.abs(state.pos.y - (p.y + PLAYER_H)) < 2.8) {
+      state.cpMask.add(p.cpId);
+      state.cpReached++;
+      cp.mesh.material.emissiveIntensity = 2.2;
+      if (p.finale) {
+        state.won = true;
+        toast("Billboard!");
+      }
+    }
+  }
+}
+
+const camOffset = new THREE.Vector3(0, 3.4, -5.8);
+const camLook = new THREE.Vector3();
+
+function updateCamera(dt) {
+  const bob = state.onGround ? Math.sin(state.elapsed * 14) * 0.06 : 0;
+  const target = state.pos.clone().add(new THREE.Vector3(0, 2.2 + bob, 0));
+  const back = new THREE.Vector3(0, 0, -1);
+  back.applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(state.vel.x, RUN_SPEED) * 0.15);
+  const desired = target.clone().add(camOffset.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), back.normalize().negate())));
+  camera.position.lerp(desired, 1 - Math.exp(-8 * dt));
+  camLook.lerp(target, 1 - Math.exp(-10 * dt));
+  camera.lookAt(camLook);
+  player.position.copy(state.pos);
+  player.rotation.y = Math.atan2(RUN_SPEED, state.vel.x + 0.001);
+  const lean = THREE.MathUtils.clamp(-state.vel.x * 0.07, -0.35, 0.35);
+  torso.rotation.z = lean;
+}
+
+let frameCount = 0;
+let ready = false;
+const clock = new THREE.Clock();
+
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  frameCount++;
+  if (!state.won && !state.lost) {
+    state.timeLeft -= dt;
+    state.elapsed += dt;
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      state.lost = true;
+      toast("Time!");
+    }
+  }
+  applyInput(dt);
+  physics(dt);
+  updateCamera(dt);
+  const traffic = scene.userData.traffic;
+  if (traffic) {
+    for (const car of traffic.children) {
+      car.position.z += car.userData.speed * dt;
+      if (car.position.z > PLATFORMS[PLATFORMS.length - 1].cz + 30) car.position.z -= 200;
+    }
+  }
+  for (const cp of checkpointMeshes) {
+    cp.mesh.rotation.z += dt * 1.2;
+  }
+  updateHud();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
+  if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+  if (e.code === "Space" || e.code === "ArrowUp") {
+    keys.jump = true;
+    keys.jumpHeld = true;
+    e.preventDefault();
+  }
+  if (e.code === "KeyR") resetRun();
+});
+window.addEventListener("keyup", (e) => {
+  if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+  if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+  if (e.code === "Space" || e.code === "ArrowUp") {
+    keys.jump = false;
+    keys.jumpHeld = false;
+  }
+});
+
+document.getElementById("btn-jump").addEventListener("pointerdown", () => {
+  touchJump.active = true;
+  keys.jumpHeld = true;
+});
+document.getElementById("btn-jump").addEventListener("pointerup", () => {
+  touchJump.active = false;
+  keys.jumpHeld = false;
+});
+document.getElementById("btn-reset").addEventListener("click", () => resetRun());
+
+document.getElementById("cp-total").textContent = String(CHECKPOINT_COUNT);
+resetRun();
+ready = true;
+requestAnimationFrame(tick);
+
+window.addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+});
+
+window.__parkour = {
+  get ready() {
+    return ready;
+  },
+  frameCount: () => frameCount,
+  checkpoints: () => state.cpReached,
+  totalCheckpoints: () => CHECKPOINT_COUNT,
+  finished: () => state.won,
+  failed: () => state.lost,
+  timeLeft: () => state.timeLeft,
+  elapsed: () => state.elapsed,
+  reset: () => resetRun(),
+  setAutopilot(on) {
+    state.autopilot = Boolean(on);
+  },
+  autopilotStep,
+  platforms: () => PLATFORMS.map((p) => ({ ...p })),
+};
+  </script>
+</body>
+</html>
