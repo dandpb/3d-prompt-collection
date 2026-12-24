@@ -10,11 +10,11 @@
   },
   "fps": {
     "samples": [
-      1,
-      1,
-      2
+      3,
+      3,
+      5
     ],
-    "median": 1
+    "median": 3
   },
   "goalReached": true,
   "hookState": {
@@ -31,18 +31,18 @@
   "screenshots": [
     {
       "label": "wide_establishing",
-      "path": "/agent/repos/billion-piece-manhattan/scenes/grok/billion-piece-manhattan/judge/01_wide_establishing.png"
+      "path": "/tmp/arena-manhattan-a/scenes/grok/billion-piece-manhattan/judge/01_wide_establishing.png"
     },
     {
       "label": "medium_section",
-      "path": "/agent/repos/billion-piece-manhattan/scenes/grok/billion-piece-manhattan/judge/02_medium_section.png"
+      "path": "/tmp/arena-manhattan-a/scenes/grok/billion-piece-manhattan/judge/02_medium_section.png"
     },
     {
       "label": "detail_cut",
-      "path": "/agent/repos/billion-piece-manhattan/scenes/grok/billion-piece-manhattan/judge/03_detail_cut.png"
+      "path": "/tmp/arena-manhattan-a/scenes/grok/billion-piece-manhattan/judge/03_detail_cut.png"
     }
   ],
-  "video": "/agent/repos/billion-piece-manhattan/scenes/grok/billion-piece-manhattan/judge/play.webm",
+  "video": "/tmp/arena-manhattan-a/scenes/grok/billion-piece-manhattan/judge/play.webm",
   "consoleErrors": [],
   "consoleWarnings": [
     {

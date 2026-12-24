@@ -3,7 +3,7 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.preset('wide'); document.body.classList.add('photo'); document.getElementById('traffic').value='0.85';",
+      "source": "api.preset('wide'); document.body.classList.add('photo');",
       "waitMs": 3200
     },
     {

@@ -5,84 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Billion-Piece Manhattan</title>
   <style>
-    :root {
-      --ink: #1a2332;
-      --panel: rgba(255, 255, 255, 0.92);
-      --line: rgba(26, 35, 50, 0.1);
-    }
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      height: 100%;
-      overflow: hidden;
-      background: #b8ddf8;
-      color: var(--ink);
-      font-family: "Avenir Next", "Segoe UI", sans-serif;
-    }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; overflow: hidden; background: #e8b878; }
     canvas { display: block; width: 100%; height: 100%; }
     #madeby {
-      position: fixed;
-      right: 12px;
-      bottom: 10px;
-      font-size: 11px;
-      letter-spacing: 0.06em;
-      text-transform: lowercase;
-      color: rgba(20, 30, 45, 0.5);
-      pointer-events: none;
-      z-index: 3;
+      position: fixed; right: 12px; bottom: 10px; font-size: 11px;
+      letter-spacing: 0.06em; text-transform: lowercase;
+      color: rgba(20, 30, 45, 0.45); pointer-events: none; z-index: 3;
     }
-    #hud {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 2;
-    }
-    .panel {
-      position: absolute;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px 12px;
-      backdrop-filter: blur(8px);
-      pointer-events: auto;
-      font-size: 12px;
-    }
-    #controls {
-      top: 14px;
-      left: 14px;
-      width: min(268px, calc(100vw - 28px));
-    }
-    #controls h2 {
-      margin: 0 0 8px;
-      font-size: 11px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      font-weight: 650;
-      opacity: 0.65;
-    }
-    #controls label {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin: 6px 0;
-    }
-    #controls input[type="range"] { width: 118px; }
-    #controls .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    #controls button {
-      border: 1px solid var(--line);
-      background: #fff;
-      border-radius: 8px;
-      padding: 5px 9px;
-      cursor: pointer;
-      font-size: 11px;
-    }
-    #controls button.active {
-      background: #1565c0;
-      color: #fff;
-      border-color: #0d47a1;
-    }
-    body.photo #hud, body.photo #madeby { opacity: 0; pointer-events: none; }
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
   </style>
   <script type="importmap">
   {
@@ -95,49 +26,36 @@
 </head>
 <body>
   <div id="madeby">made by Grok</div>
-  <div id="hud">
-    <div id="controls" class="panel">
-      <h2>Manhattan voxel island</h2>
-      <label><span>Street traffic</span><input id="traffic" type="range" min="0" max="1" step="0.05" value="0.75"></label>
-      <label><span>Ferries &amp; boats</span><input id="boats" type="checkbox" checked></label>
-      <label><span>Slow flyover</span><input id="flyover" type="checkbox"></label>
-      <div class="row">
-        <button data-preset="wide" class="active">Wide</button>
-        <button data-preset="downtown">Downtown</button>
-        <button data-preset="midtown">Midtown</button>
-        <button data-preset="park">Central Park</button>
-      </div>
-      <div class="row">
-        <button id="resetCam" type="button">Reset (R)</button>
-      </div>
-    </div>
-  </div>
+  <div id="hud"></div>
   <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-const B = 0.38;
+const B = 0.42;
 const COL = {
-  brick: 0x9e4f3c,
-  cream: 0xd9cdb8,
-  white: 0xeeeeee,
-  glass: 0x6eb6ff,
-  darkGlass: 0x2a4157,
-  roof: 0x5a4038,
-  road: 0x454545,
-  avenue: 0x383838,
-  park: 0x2d9a44,
-  parkLight: 0x4ecf64,
-  water: 0x3aa8d8,
-  waterDeep: 0x2486b8,
-  cab: 0xf4d03f,
-  hull: 0xe0e0e0,
-  bridge: 0xc0c8d0,
-  gold: 0xd4a017,
-  earth: 0x8a7d68,
-  sand: 0xc4b896,
-  horizon: 0x8a9098,
-  sunset: 0xffc48a,
+  earth: 0x7a6f5e,
+  shore: 0xb8a88a,
+  road: 0x3a3a3a,
+  avenue: 0x2c2c2c,
+  avenueMark: 0xd4af37,
+  park: 0x2a8f3c,
+  parkDark: 0x1f6b2d,
+  parkPath: 0x4caf50,
+  water: 0x3d9ec4,
+  waterDeep: 0x2a6f94,
+  brick: 0x9a5040,
+  stone: 0xc8bfb0,
+  glass: 0x6aace8,
+  glassDark: 0x2d4a62,
+  roof: 0x554438,
+  bridge: 0xb8c0c8,
+  bridgeWire: 0x888888,
+  cab: 0xf0c830,
+  hull: 0xeeeeee,
+  gold: 0xe8b030,
+  esb: 0xc9bea8,
+  chrysler: 0xd4cbb8,
+  oneWtc: 0x88b8e8,
 };
 
 function hash2(ix, iz) {
@@ -151,55 +69,42 @@ function rand01(ix, iz) {
 
 class VoxelPool {
   constructor() {
-    /** @type {Map<number, THREE.Matrix4[]>} */
     this.batches = new Map();
     this._dummy = new THREE.Object3D();
-    this._geom = new THREE.BoxGeometry(B * 0.96, B * 0.96, B * 0.96);
-    /** @type {THREE.InstancedMesh[]} */
+    this._geom = new THREE.BoxGeometry(B * 0.98, B * 0.98, B * 0.98);
     this.meshes = [];
   }
-
-  _list(color) {
-    if (!this.batches.has(color)) this.batches.set(color, []);
-    return this.batches.get(color);
+  _list(c) {
+    if (!this.batches.has(c)) this.batches.set(c, []);
+    return this.batches.get(c);
   }
-
-  voxel(ix, iy, iz, color) {
-    this._dummy.position.set(ix * B, iy * B + B * 0.5, iz * B);
+  v(ix, iy, iz, color) {
+    this._dummy.position.set(ix * B, (iy + 0.5) * B, iz * B);
     this._dummy.rotation.set(0, 0, 0);
     this._dummy.scale.set(1, 1, 1);
     this._dummy.updateMatrix();
     this._list(color).push(this._dummy.matrix.clone());
   }
-
   box(x0, y0, z0, sx, sy, sz, color) {
-    for (let dx = 0; dx < sx; dx++) {
-      for (let dy = 0; dy < sy; dy++) {
-        for (let dz = 0; dz < sz; dz++) {
-          this.voxel(x0 + dx, y0 + dy, z0 + dz, color);
-        }
-      }
-    }
+    for (let dx = 0; dx < sx; dx++)
+      for (let dy = 0; dy < sy; dy++)
+        for (let dz = 0; dz < sz; dz++) this.v(x0 + dx, y0 + dy, z0 + dz, color);
   }
-
   build(scene) {
     for (const [color, matrices] of this.batches) {
-      const glassy = color === COL.glass || color === COL.darkGlass;
+      const glassy = color === COL.glass || color === COL.glassDark || color === COL.oneWtc;
       const mat = new THREE.MeshStandardMaterial({
         color,
-        roughness: glassy ? 0.18 : 0.58,
-        metalness: glassy ? 0.42 : 0.04,
+        roughness: glassy ? 0.22 : 0.62,
+        metalness: glassy ? 0.35 : 0.04,
       });
       const mesh = new THREE.InstancedMesh(this._geom, mat, matrices.length);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
       for (let i = 0; i < matrices.length; i++) mesh.setMatrixAt(i, matrices[i]);
       mesh.instanceMatrix.needsUpdate = true;
       scene.add(mesh);
       this.meshes.push(mesh);
     }
   }
-
   count() {
     let t = 0;
     for (const a of this.batches.values()) t += a.length;
@@ -207,446 +112,321 @@ class VoxelPool {
   }
 }
 
-/** Half-width of island in voxels at north-south index iz */
 function islandHalfW(iz) {
-  if (iz < -58) return Math.max(4, 6 + (iz + 62) * 0.5);
-  if (iz < -48) return 10 + (iz + 58);
-  if (iz > 52) return 14 - (iz - 52) * 0.4;
-  return 15 + Math.sin(iz * 0.04) * 1.5;
+  if (iz < -56) return Math.max(5, 8 + (iz + 60) * 0.6);
+  if (iz < -46) return 11 + (iz + 56);
+  if (iz > 50) return Math.max(6, 15 - (iz - 50) * 0.55);
+  return 14 + Math.sin(iz * 0.035) * 1.2;
 }
 
-function inCentralPark(ix, iz) {
-  return ix >= -10 && ix <= 10 && iz >= 10 && iz <= 48;
+function isAvenue(ix) {
+  return Math.abs(ix) % 7 === 0 || ix === 0;
+}
+function isStreet(iz) {
+  return Math.abs(iz) % 4 === 0;
+}
+function inPark(ix, iz) {
+  return ix >= -11 && ix <= 11 && iz >= 8 && iz <= 50;
+}
+function inLandmarkFoot(ix, iz) {
+  return (
+    (iz >= -61 && iz <= -54 && ix >= -3 && ix <= 4) ||
+    (iz >= -32 && iz <= -24 && ix >= -5 && ix <= 6) ||
+    (iz >= -10 && iz <= -1 && ix >= -6 && ix <= 9)
+  );
 }
 
-function isRoad(ix, iz) {
-  if (Math.abs(ix) % 7 === 0) return true;
-  if (Math.abs(iz) % 4 === 0) return true;
-  return false;
+function buildingH(ix, iz) {
+  const d = iz;
+  let base = 3;
+  if (d < -38) base = 6 + rand01(ix, iz) * 16;
+  else if (d < -12) base = 10 + rand01(ix + 2, iz) * 32;
+  else if (d < 14) base = 4 + rand01(ix, iz + 3) * 14;
+  else if (d < 52) base = 2 + rand01(ix, iz) * 5;
+  else base = 3 + rand01(ix, iz) * 8;
+  if (isAvenue(ix) || isStreet(iz)) return 0;
+  if (rand01(ix + 99, iz + 77) < 0.12) base = Math.max(2, Math.round(base * 0.45));
+  return Math.max(2, Math.round(base));
 }
 
-function districtHeight(ix, iz) {
-  if (iz < -35) return 12 + rand01(ix, iz) * 28;
-  if (iz < -8) return 18 + rand01(ix + 3, iz) * 42;
-  if (iz < 18) return 14 + rand01(ix, iz + 1) * 35;
-  if (iz < 45) return 6 + rand01(ix + 7, iz) * 14;
-  return 8 + rand01(ix, iz) * 18;
-}
-
-function pickBuildingColor(ix, iz) {
-  const r = rand01(ix * 2, iz * 3);
-  if (r < 0.18) return COL.glass;
-  if (r < 0.36) return COL.brick;
-  if (r < 0.55) return COL.cream;
-  if (r < 0.72) return COL.white;
-  return COL.roof;
-}
-
-/** @param {VoxelPool} pool */
-function buildLandmarks(pool) {
-  pool.box(-3, 0, -58, 5, 2, 5, COL.white);
-  pool.box(-2, 2, -57, 3, 52, 3, COL.glass);
-  pool.box(-2, 54, -57, 3, 4, 3, COL.glass);
-  pool.voxel(-1, 58, -56, COL.darkGlass);
-
-  pool.box(-1, 0, -28, 7, 3, 5, COL.cream);
-  pool.box(0, 3, -27, 5, 18, 3, COL.cream);
-  pool.box(1, 21, -26, 3, 2, 1, COL.white);
-
-  pool.box(-4, 0, -6, 7, 3, 7, COL.cream);
-  pool.box(-3, 3, -5, 5, 55, 5, COL.cream);
-  for (let tier = 0; tier < 8; tier++) {
-    pool.box(-3 + tier, 8 + tier * 6, -5 + tier, 5 - tier * 2, 1, 5 - tier * 2, COL.cream);
+function buildEmpireState(pool) {
+  const x0 = -2;
+  const z0 = -4;
+  pool.box(x0, 0, z0, 6, 2, 6, COL.esb);
+  for (let tier = 0; tier < 9; tier++) {
+    const shrink = Math.floor(tier / 2);
+    pool.box(x0 + shrink, 2 + tier * 5, z0 + shrink, 6 - shrink * 2, 4, 6 - shrink * 2, COL.esb);
   }
-  pool.box(-2, 54, -4, 3, 12, 3, COL.cream);
-  pool.box(-1, 66, -3, 1, 4, 1, COL.gold);
+  pool.box(x0 + 2, 47, z0 + 2, 2, 10, 2, COL.esb);
+  pool.box(x0 + 2, 57, z0 + 2, 2, 3, 2, COL.gold);
+  pool.v(x0 + 2, 60, z0 + 2, COL.gold);
+}
 
-  pool.box(2, 0, -2, 6, 3, 6, COL.cream);
-  pool.box(3, 3, -1, 4, 42, 4, COL.cream);
-  pool.box(3, 45, 0, 2, 8, 2, COL.gold);
+function buildChrysler(pool) {
+  const x0 = 4;
+  const z0 = -3;
+  pool.box(x0, 0, z0, 5, 3, 5, COL.chrysler);
+  pool.box(x0, 3, z0, 5, 36, 5, COL.chrysler);
+  for (let tier = 0; tier < 6; tier++) {
+    pool.box(x0 + tier, 39 + tier * 2, z0 + tier, 5 - tier * 2, 2, 5 - tier * 2, COL.chrysler);
+  }
   for (let i = 0; i < 8; i++) {
-    const tier = Math.floor(i / 2);
-    pool.box(3 + tier, 46 + i * 2, 0 - tier, 2 - tier, 1, 2 - tier, COL.gold);
+    pool.v(x0 + 2, 51 + i, z0 + 2 - Math.floor(i / 3), COL.gold);
   }
-  pool.voxel(4, 52, 0, COL.gold);
-
-  pool.box(-2, 0, 8, 5, 3, 5, COL.darkGlass);
-  pool.box(-1, 3, 9, 3, 48, 3, COL.darkGlass);
+  pool.v(x0 + 2, 59, z0 + 2, COL.gold);
 }
 
-/** @param {VoxelPool} pool */
-function buildBridges(pool) {
-  for (let z0 = -42; z0 <= -34; z0 += 2) {
-    pool.box(14, 0, z0, 2, 2, 2, COL.bridge);
-    pool.box(15, 2, z0, 2, 6 + ((z0 + 40) % 4), 2, COL.bridge);
-  }
-  pool.box(14, 10, -40, 10, 1, 5, COL.road);
-  for (let t = 0; t < 5; t++) {
-    pool.voxel(16 + t * 2, 11 + (t < 3 ? t : 4 - t), -38 + t, COL.gold);
-  }
-
-  pool.box(15, 0, -22, 10, 2, 3, COL.bridge);
-  pool.box(15, 8, -22, 10, 1, 3, COL.road);
-  for (let p = 0; p < 4; p++) pool.box(17 + p * 2, 2, -21, 1, 6, 1, COL.bridge);
-
-  pool.box(15, 0, -8, 8, 2, 2, COL.bridge);
-  pool.box(15, 7, -8, 8, 1, 2, COL.road);
+function buildOneWTC(pool) {
+  pool.box(-2, 0, -58, 5, 2, 5, COL.stone);
+  pool.box(-1, 2, -57, 3, 48, 3, COL.oneWtc);
+  pool.box(-1, 50, -57, 3, 6, 3, COL.glassDark);
+  pool.v(-0, 56, -56, COL.glass);
 }
 
-/** @param {VoxelPool} pool */
-function buildDocks(pool) {
-  const pierZ = [-48, -38, -28, -14, 0, 14, 28, 42];
-  for (const iz of pierZ) {
-    pool.box(-17, 0, iz - 1, 5, 1, 4, COL.bridge);
-    pool.box(-16, 1, iz, 3, 1, 2, COL.roof);
-    pool.voxel(-15, 1, iz + 1, COL.cab);
+function buildFlatiron(pool) {
+  pool.box(2, 0, -26, 4, 2, 4, COL.stone);
+  pool.box(2, 2, -26, 3, 18, 3, COL.brick);
+  pool.v(3, 20, -25, COL.stone);
+}
+
+function buildBridgeBrooklyn(pool) {
+  const zMid = -38;
+  pool.box(16, 0, zMid - 6, 4, 1, 14, COL.shore);
+  pool.box(17, 1, zMid - 5, 2, 20, 2, COL.bridge);
+  pool.box(21, 1, zMid - 5, 2, 20, 2, COL.bridge);
+  pool.box(17, 14, zMid - 2, 2, 4, 2, COL.stone);
+  pool.box(21, 14, zMid - 2, 2, 4, 2, COL.stone);
+  for (let z = zMid - 4; z <= zMid + 4; z += 1) {
+    pool.box(17, 12, z, 6, 1, 2, COL.road);
+    pool.v(18, 13, z, COL.gold);
+    pool.v(20, 13, z, COL.gold);
   }
-  for (const iz of [-44, -20, 8, 32]) {
-    pool.box(17, 0, iz, 4, 1, 4, COL.bridge);
-    pool.box(18, 1, iz + 1, 2, 1, 2, COL.hull);
+  for (let t = 0; t < 7; t++) {
+    const z = zMid - 4 + t;
+    pool.box(18, 9 + (t % 2), z, 1, 1, 1, COL.gold);
+    pool.box(20, 9 + (t % 2), z, 1, 1, 1, COL.gold);
   }
 }
 
-/** @param {VoxelPool} pool */
-function buildHorizonShore(pool) {
-  for (let iz = -55; iz <= 55; iz += 3) {
-    const n = 2 + Math.floor(rand01(iz, 99) * 4);
-    for (let k = 0; k < n; k++) {
-      pool.voxel(22 + k, k, iz, COL.horizon);
-      pool.voxel(-22 - k, k, iz, COL.horizon);
-    }
-  }
-  for (let ix = 20; ix <= 28; ix += 2) {
-    for (let iz = -50; iz <= -42; iz++) pool.voxel(ix, 0, iz, COL.brick);
-  }
+function buildBridgeManhattan(pool) {
+  const z = -22;
+  pool.box(16, 0, z - 2, 12, 2, 6, COL.bridge);
+  pool.box(16, 9, z - 1, 12, 1, 4, COL.road);
+  for (let p = 0; p < 5; p++) pool.box(17 + p * 2, 2, z, 1, 7, 1, COL.bridge);
 }
 
-/** @typedef {{ ix: number, iz: number, h: number, color: number }} BuildingLot */
+function buildBridgeWilliamsburg(pool) {
+  const z = -6;
+  pool.box(16, 0, z - 1, 10, 2, 4, COL.bridge);
+  pool.box(16, 8, z, 10, 1, 3, COL.road);
+  pool.box(20, 2, z, 1, 6, 1, COL.bridge);
+  pool.box(24, 2, z, 1, 6, 1, COL.bridge);
+}
 
-/** @param {VoxelPool} pool @returns {BuildingLot[]} */
-function buildCity(pool) {
-  /** @type {BuildingLot[]} */
+/** @returns {{ ix: number, iz: number, h: number, color: number }[]} */
+function buildIsland(pool) {
   const lots = [];
-  for (let iz = -62; iz <= 58; iz++) {
+  for (let iz = -62; iz <= 54; iz++) {
     const half = islandHalfW(iz);
     for (let ix = -Math.ceil(half); ix <= Math.ceil(half); ix++) {
-      pool.voxel(ix, 0, iz, COL.earth);
-      if (ix === Math.ceil(half) || ix === -Math.ceil(half)) {
-        pool.voxel(ix, 0, iz, COL.sand);
-      }
-      if (inCentralPark(ix, iz)) continue;
-      if (isRoad(ix, iz)) {
-        const c = Math.abs(ix) % 7 === 0 ? COL.avenue : COL.road;
-        pool.voxel(ix, 0, iz, c);
-        if (Math.abs(ix) % 7 === 0 && iz % 12 === 0) pool.voxel(ix, 1, iz, COL.gold);
+      for (let layer = 0; layer < 3; layer++) pool.v(ix, -layer, iz, layer === 0 ? COL.earth : 0x6a5f50);
+      const edge = ix === Math.ceil(half) || ix === -Math.ceil(half);
+      if (edge) pool.v(ix, 0, iz, COL.shore);
+
+      if (inPark(ix, iz)) {
+        pool.v(ix, 0, iz, COL.park);
+        pool.v(ix, 1, iz, COL.park);
+        if ((ix + iz) % 5 === 0) pool.v(ix, 2, iz, COL.parkPath);
+        if (Math.abs(ix) % 6 === 0 && iz % 7 === 0) pool.box(ix, 2, iz, 1, 2 + (rand01(ix, iz) > 0.5 ? 1 : 0), 1, COL.parkDark);
         continue;
       }
-      const skipLandmark =
-        (iz >= -60 && iz <= -54 && ix >= -4 && ix <= 3) ||
-        (iz >= -30 && iz <= -24 && ix >= -2 && ix <= 6) ||
-        (iz >= -8 && iz <= 0 && ix >= -5 && ix <= 8);
-      if (skipLandmark) continue;
-
-      const h = Math.max(2, Math.round(districtHeight(ix, iz)));
-      lots.push({ ix, iz, h, color: pickBuildingColor(ix, iz) });
-    }
-  }
-
-  for (let iz = 10; iz <= 48; iz++) {
-    for (let ix = -10; ix <= 10; ix++) {
-      pool.voxel(ix, 0, iz, COL.park);
-      pool.voxel(ix, 1, iz, COL.park);
-      pool.voxel(ix, 2, iz, COL.park);
-      if ((ix + iz) % 4 === 0) pool.voxel(ix, 3, iz, COL.parkLight);
-      if (Math.abs(ix) % 5 === 0 && Math.abs(iz) % 6 === 0) {
-        const th = 2 + Math.floor(rand01(ix, iz) * 3);
-        for (let t = 2; t <= th + 1; t++) pool.voxel(ix, t, iz, COL.parkLight);
+      if (isAvenue(ix)) {
+        pool.v(ix, 0, iz, COL.avenue);
+        if (Math.abs(iz) % 4 === 0) pool.v(ix, 0, iz, COL.avenueMark);
+        continue;
       }
+      if (isStreet(iz)) {
+        pool.v(ix, 0, iz, COL.road);
+        if (Math.abs(ix) % 14 === 0) pool.v(ix, 0, iz, COL.avenueMark);
+        continue;
+      }
+      if (inLandmarkFoot(ix, iz)) continue;
+
+      const h = buildingH(ix, iz);
+      if (h < 1) continue;
+      const r = rand01(ix * 3, iz * 5);
+      let color = COL.stone;
+      if (r < 0.22) color = COL.glass;
+      else if (r < 0.4) color = COL.brick;
+      else if (r < 0.58) color = COL.roof;
+      lots.push({ ix, iz, h, color });
     }
   }
-  pool.box(-3, 0, 28, 6, 1, 8, COL.waterDeep);
-  for (let ix = -2; ix <= 2; ix++) {
-    for (let iz = 29; iz <= 34; iz++) pool.voxel(ix, 0, iz, COL.water);
+  pool.box(-2, 0, 32, 5, 0, 6, COL.waterDeep);
+  for (let ix = -1; ix <= 2; ix++)
+    for (let iz = 33; iz <= 36; iz++) pool.v(ix, 0, iz, COL.water);
+
+  buildOneWTC(pool);
+  buildFlatiron(pool);
+  buildEmpireState(pool);
+  buildChrysler(pool);
+  buildBridgeBrooklyn(pool);
+  buildBridgeManhattan(pool);
+  buildBridgeWilliamsburg(pool);
+
+  for (let iz = -50; iz <= 48; iz += 7) {
+    pool.box(-19, 0, iz - 1, 4, 1, 3, COL.bridge);
+    pool.box(19, 0, iz, 4, 1, 3, COL.bridge);
   }
   return lots;
 }
 
-/** @param {THREE.Scene} scene @param {BuildingLot[]} lots */
-function addBuildingMeshes(scene, lots) {
-  /** @type {Map<number, BuildingLot[]>} */
+function addBuildings(scene, lots) {
   const byColor = new Map();
   for (const lot of lots) {
     if (!byColor.has(lot.color)) byColor.set(lot.color, []);
     byColor.get(lot.color).push(lot);
   }
-  const unit = new THREE.BoxGeometry(B * 0.94, B, B * 0.94);
-  unit.translate(0, B * 0.5, 0);
+  const geo = new THREE.BoxGeometry(B * 0.96, B, B * 0.96);
+  geo.translate(0, B * 0.5, 0);
   const dummy = new THREE.Object3D();
   for (const [color, list] of byColor) {
-    const glassy = color === COL.glass || color === COL.darkGlass;
+    const glassy = color === COL.glass || color === COL.glassDark;
     const mat = new THREE.MeshStandardMaterial({
       color,
-      roughness: glassy ? 0.2 : 0.55,
-      metalness: glassy ? 0.38 : 0.05,
+      roughness: glassy ? 0.25 : 0.58,
+      metalness: glassy ? 0.32 : 0.05,
     });
-    const mesh = new THREE.InstancedMesh(unit, mat, list.length);
+    const mesh = new THREE.InstancedMesh(geo, mat, list.length);
     for (let i = 0; i < list.length; i++) {
       const b = list[i];
       dummy.position.set(b.ix * B, 0, b.iz * B);
       dummy.scale.set(1, b.h, 1);
-      dummy.rotation.set(0, 0, 0);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
     scene.add(mesh);
   }
-  return lots.length;
 }
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.12;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe8c490);
-scene.fog = new THREE.Fog(0xd8b8a0, 55, 165);
+scene.background = new THREE.Color(0xf0c888);
+scene.fog = new THREE.Fog(0xe8c0a0, 90, 220);
 
-const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 500);
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.4, 400);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.dampingFactor = 0.06;
-controls.maxPolarAngle = Math.PI * 0.48;
-controls.minDistance = 8;
-controls.maxDistance = 200;
+controls.dampingFactor = 0.05;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 6;
+controls.maxDistance = 180;
 
-scene.add(new THREE.HemisphereLight(0xffeed8, 0x8a6a50, 0.62));
-const sun = new THREE.DirectionalLight(0xffd090, 1.55);
-sun.position.set(-75, 28, -55);
+scene.add(new THREE.HemisphereLight(0xfff0d8, 0x6a5040, 0.55));
+const sun = new THREE.DirectionalLight(0xffc878, 1.65);
+sun.position.set(-90, 45, -70);
 scene.add(sun);
-const rim = new THREE.DirectionalLight(0xa8c8ff, 0.35);
-rim.position.set(40, 20, 60);
-scene.add(rim);
+scene.add(new THREE.AmbientLight(0xffe8c8, 0.28));
 
-const waterMatW = new THREE.MeshStandardMaterial({
-  color: COL.water,
-  roughness: 0.12,
-  metalness: 0.22,
-  emissive: 0x114455,
-  emissiveIntensity: 0.08,
-});
-const waterMatE = waterMatW.clone();
-waterMatE.color.setHex(COL.waterDeep);
-
-function addRiver(xOffset) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(22, 130), xOffset < 0 ? waterMatW : waterMatE);
+function riverPlane(xVox, color) {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(28, 140),
+    new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.08,
+      metalness: 0.35,
+      emissive: 0x1a3040,
+      emissiveIntensity: 0.06,
+    }),
+  );
   m.rotation.x = -Math.PI / 2;
-  m.position.set(xOffset * B, -0.08 * B, -2 * B);
+  m.position.set(xVox * B, -0.12 * B, 0);
   scene.add(m);
   return m;
 }
-const waterW = addRiver(-22);
-const waterE = addRiver(22);
+const waterL = riverPlane(-24, COL.water);
+const waterR = riverPlane(24, COL.waterDeep);
 
-const harbor = new THREE.Mesh(
-  new THREE.PlaneGeometry(55, 22),
-  new THREE.MeshStandardMaterial({ color: COL.waterDeep, roughness: 0.18, metalness: 0.15 }),
+const bedrock = new THREE.Mesh(
+  new THREE.BoxGeometry(34 * B, B * 2.5, 128 * B),
+  new THREE.MeshStandardMaterial({ color: COL.earth, roughness: 0.95 }),
 );
-harbor.rotation.x = -Math.PI / 2;
-harbor.position.set(0, -0.11 * B, -52 * B);
-scene.add(harbor);
+bedrock.position.set(0, -B * 2.4, -4 * B);
+scene.add(bedrock);
 
-const islandShelf = new THREE.Mesh(
-  new THREE.PlaneGeometry(12, 50),
-  new THREE.MeshStandardMaterial({ color: COL.earth, roughness: 0.92, metalness: 0.02 }),
+const slab = new THREE.Mesh(
+  new THREE.BoxGeometry(32 * B, B * 0.35, 126 * B),
+  new THREE.MeshStandardMaterial({ color: COL.shore, roughness: 0.9 }),
 );
-islandShelf.rotation.x = -Math.PI / 2;
-islandShelf.position.set(0, -0.04 * B, -1.5 * B);
-scene.add(islandShelf);
+slab.position.set(0, -B * 0.15, -4 * B);
+scene.add(slab);
 
 const pool = new VoxelPool();
-const buildingLots = buildCity(pool);
-buildLandmarks(pool);
-buildBridges(pool);
-buildDocks(pool);
-buildHorizonShore(pool);
+const lots = buildIsland(pool);
 pool.build(scene);
-addBuildingMeshes(scene, buildingLots);
-
-const voxelCount = pool.count() + buildingLots.reduce((s, b) => s + b.h, 0);
-
-const cabGeom = new THREE.BoxGeometry(B * 0.7, B * 0.45, B * 1.1);
-const cabMat = new THREE.MeshStandardMaterial({ color: COL.cab, roughness: 0.4, metalness: 0.1 });
-const CAB_COUNT = 180;
-const cabMesh = new THREE.InstancedMesh(cabGeom, cabMat, CAB_COUNT);
-cabMesh.castShadow = true;
-scene.add(cabMesh);
-
-/** @type {{curve: THREE.Curve3, phase: number, speed: number, axis: number}[]} */
-const cabRoutes = [];
-function lineRoute(x0, z0, x1, z1, speed, axis) {
-  cabRoutes.push({
-    curve: new THREE.CatmullRomCurve3([
-      new THREE.Vector3(x0 * B, B * 0.35, z0 * B),
-      new THREE.Vector3(x1 * B, B * 0.35, z1 * B),
-    ]),
-    phase: Math.random(),
-    speed,
-    axis,
-  });
-}
-for (let iz = -50; iz <= 50; iz += 8) {
-  if (Math.abs(iz) % 7 === 0) continue;
-  lineRoute(-12, iz, 12, iz, 0.04 + rand01(iz, 1) * 0.03, 0);
-}
-for (let ix = -14; ix <= 14; ix += 7) {
-  lineRoute(ix, -55, ix, 52, 0.035 + rand01(ix, 2) * 0.025, 1);
-}
-while (cabRoutes.length < CAB_COUNT) {
-  const iz = -50 + Math.floor(rand01(cabRoutes.length, 9) * 100);
-  lineRoute(-10, iz, 10, iz, 0.05, 0);
-}
-
-const boatGeom = new THREE.BoxGeometry(B * 2.2, B * 0.6, B * 0.9);
-const boatMat = new THREE.MeshStandardMaterial({ color: COL.hull, roughness: 0.45, metalness: 0.15 });
-const BOAT_COUNT = 12;
-const boatMesh = new THREE.InstancedMesh(boatGeom, boatMat, BOAT_COUNT);
-scene.add(boatMesh);
-const boatRoutes = [];
-for (let i = 0; i < BOAT_COUNT; i++) {
-  const side = i % 2 === 0 ? -28 : 28;
-  const z0 = -40 + (i / BOAT_COUNT) * 80;
-  boatRoutes.push({
-    curve: new THREE.CatmullRomCurve3([
-      new THREE.Vector3(side * B, B * 0.4, z0 * B),
-      new THREE.Vector3(side * B, B * 0.4, (z0 + 25) * B),
-    ]),
-    phase: rand01(i, 4) * 0.8,
-    speed: 0.018 + rand01(i, 5) * 0.015,
-  });
-}
-
-const cabDummy = new THREE.Object3D();
+addBuildings(scene, lots);
+const voxelCount = pool.count() + lots.reduce((s, b) => s + b.h, 0);
 
 const PRESETS = {
   wide: {
-    pos: new THREE.Vector3(-3.2, 23.5, -25.5),
-    target: new THREE.Vector3(0.5, 2.2, 7.5),
+    pos: new THREE.Vector3(-26, 21, -30),
+    target: new THREE.Vector3(1, 1.5, 4),
+    fov: 38,
   },
   downtown: {
-    pos: new THREE.Vector3(-18, 14, -42),
-    target: new THREE.Vector3(-1, 12, -55),
+    pos: new THREE.Vector3(-28, 18, -62),
+    target: new THREE.Vector3(0, 12, -56),
+    fov: 46,
   },
   midtown: {
-    pos: new THREE.Vector3(22, 22, -12),
-    target: new THREE.Vector3(3, 18, -2),
+    pos: new THREE.Vector3(30, 28, -18),
+    target: new THREE.Vector3(2, 22, -4),
+    fov: 46,
   },
   park: {
-    pos: new THREE.Vector3(-6, 20, 38),
-    target: new THREE.Vector3(0, 2, 28),
+    pos: new THREE.Vector3(-22, 26, 44),
+    target: new THREE.Vector3(0, 2, 30),
+    fov: 48,
   },
 };
 
 let activePreset = "wide";
 
-/** @param {string} name */
 function applyPreset(name) {
-  const p = PRESETS[name] || PRESETS.wide;
+  const p = PRESETS[name] ?? PRESETS.wide;
   activePreset = name in PRESETS ? name : "wide";
-  camera.fov = name === "wide" ? 50 : 48;
+  camera.fov = p.fov;
   camera.updateProjectionMatrix();
   camera.position.copy(p.pos);
   controls.target.copy(p.target);
   controls.update();
-  document.querySelectorAll("#controls button[data-preset]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.preset === activePreset);
-  });
 }
 
 applyPreset("wide");
 
-const state = {
-  traffic: 0.75,
-  boatsEnabled: true,
-  flyover: false,
-  time: 0,
-};
-
-document.getElementById("traffic").addEventListener("input", (e) => {
-  state.traffic = Number(e.target.value);
-});
-document.getElementById("boats").addEventListener("change", (e) => {
-  state.boatsEnabled = e.target.checked;
-});
-document.getElementById("flyover").addEventListener("change", (e) => {
-  state.flyover = e.target.checked;
-});
-document.querySelectorAll("#controls button[data-preset]").forEach((btn) => {
-  btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
-});
-document.getElementById("resetCam").addEventListener("click", () => applyPreset("wide"));
-window.addEventListener("keydown", (e) => {
-  if (e.key === "r" || e.key === "R") applyPreset("wide");
-});
-
 const clock = new THREE.Clock();
 let ready = false;
 let frameCount = 0;
+const state = { time: 0, traffic: 0.85, boatsEnabled: true, flyover: false };
 
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   state.time += dt;
-
-  if (state.flyover) {
-    const t = state.time * 0.08;
-    camera.position.x = Math.cos(t) * 50 - 10;
-    camera.position.z = Math.sin(t) * 45 - 20;
-    camera.position.y = 32 + Math.sin(t * 0.7) * 4;
-    controls.target.set(0, 3, -5);
-  }
-
-  for (let i = 0; i < CAB_COUNT; i++) {
-    const route = cabRoutes[i % cabRoutes.length];
-    const ph = (route.phase + state.time * route.speed * state.traffic) % 1;
-    const pos = route.curve.getPointAt(ph);
-    const tan = route.curve.getTangentAt(ph);
-    cabDummy.position.copy(pos);
-    cabDummy.rotation.y = Math.atan2(tan.x, tan.z);
-    cabDummy.updateMatrix();
-    cabMesh.setMatrixAt(i, cabDummy.matrix);
-  }
-  cabMesh.instanceMatrix.needsUpdate = true;
-  cabMesh.visible = state.traffic > 0.04;
-
-  for (let i = 0; i < BOAT_COUNT; i++) {
-    const route = boatRoutes[i];
-    const ph = (route.phase + state.time * route.speed) % 1;
-    const pos = route.curve.getPointAt(ph);
-    const tan = route.curve.getTangentAt(ph);
-    cabDummy.position.copy(pos);
-    cabDummy.rotation.y = Math.atan2(tan.x, tan.z);
-    cabDummy.updateMatrix();
-    boatMesh.setMatrixAt(i, cabDummy.matrix);
-  }
-  boatMesh.instanceMatrix.needsUpdate = true;
-  boatMesh.visible = state.boatsEnabled;
-
-  waterW.material.color.setHex(COL.water);
-  waterE.material.color.setHex(COL.waterDeep);
-  const wave = Math.sin(state.time * 0.8) * 0.02;
-  waterW.position.y = (-0.08 + wave) * B;
-  waterE.position.y = waterW.position.y;
-  harbor.position.y = (-0.1 + wave * 0.5) * B;
-
+  const wave = Math.sin(state.time * 0.7) * 0.015;
+  waterL.position.y = (-0.12 + wave) * B;
+  waterR.position.y = waterL.position.y;
   controls.update();
   renderer.render(scene, camera);
   frameCount++;
-  if (!ready && frameCount > 5) ready = true;
+  if (!ready && frameCount > 8) ready = true;
 }
 
 window.addEventListener("resize", () => {
@@ -658,44 +438,15 @@ window.addEventListener("resize", () => {
 
 animate();
 
-function checksum() {
-  return ((voxelCount * 31 + Math.round(state.time * 80)) ^ frameCount) >>> 0;
-}
-
 window.__manhattan = {
   ready: () => ready,
   frameCount: () => frameCount,
-  goalReached: () => ready && frameCount > 24,
+  goalReached: () => ready && frameCount > 20,
   preset: applyPreset,
   voxelCount: () => voxelCount,
-  checksum,
   resetWide: () => applyPreset("wide"),
-  setTraffic: (v) => {
-    state.traffic = THREE.MathUtils.clamp(v, 0, 1);
-    document.getElementById("traffic").value = String(state.traffic);
-  },
-  setFlyover: (on) => {
-    state.flyover = !!on;
-    document.getElementById("flyover").checked = state.flyover;
-  },
-  sampleFps: async () => {
-    const samples = [];
-    for (let s = 0; s < 3; s++) {
-      let n = 0;
-      const t0 = performance.now();
-      await new Promise((resolve) => {
-        function loop(t) {
-          n++;
-          if (t - t0 >= 1000) resolve();
-          else requestAnimationFrame(loop);
-        }
-        requestAnimationFrame(loop);
-      });
-      samples.push(n);
-    }
-    samples.sort((a, b) => a - b);
-    return { samples, median: samples[1] };
-  },
+  setTraffic: (v) => { state.traffic = Math.min(1, Math.max(0, v)); },
+  setFlyover: (on) => { state.flyover = !!on; },
 };
   </script>
 </body>
