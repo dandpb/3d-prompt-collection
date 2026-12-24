@@ -574,7 +574,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xb3e5fc, 120, 280);
+scene.background = new THREE.Color(0x8ec9f5);
+scene.fog = new THREE.Fog(0xb8dff8, 85, 170);
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 500);
 const controls = new OrbitControls(camera, renderer.domElement);
