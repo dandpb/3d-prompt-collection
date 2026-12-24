@@ -1,0 +1,22 @@
+{
+  "steps": [
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.reset(); document.getElementById('hud').style.visibility='hidden';",
+      "waitMs": 2800
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.getElementById('hud').style.visibility=''; api.reset(); api.boost(true);",
+      "waitMs": 500
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.tick(3); api.steer(0.12);",
+      "waitMs": 1600
+    }
+  ]
+}

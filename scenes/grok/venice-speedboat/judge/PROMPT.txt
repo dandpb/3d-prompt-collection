@@ -1,0 +1,7 @@
+Build a bright Three.js speedboat game through Venice-style canals. The player starts already steering a small boat down a narrow canal toward the first glowing bridge gate.
+
+Do not create a title screen, menu, level select, onboarding overlay, or press-start state.
+
+Single idea: steer through bridge gates to the finish dock before the timer ends. Make the canal feel rich and readable, with arched bridges, striped poles, gondolas beside the route, laundry lines, sunlit walls, water reflections, wake trails, and one clear path forward.
+
+Include timer, gate count, reset, compact controls, and a chase camera. Make it colorful, elegant, quick, and instantly playable.

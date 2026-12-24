@@ -1,0 +1,54 @@
+{
+  "scene": "venice-speedboat",
+  "promptNumber": 39,
+  "promptTitle": "Venice Canal Speedboat Run",
+  "hook": "__veniceSpeedboat",
+  "renderer": "headless Chromium + ANGLE SwiftShader",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "fps": {
+    "samples": [
+      9,
+      9,
+      9
+    ],
+    "median": 9
+  },
+  "goalReached": true,
+  "hookState": {
+    "goalReached": "[function]",
+    "resetHero": "[function]",
+    "reset": "[function]",
+    "steer": "[function]",
+    "boost": "[function]",
+    "state": "[function]",
+    "setBoat": "[function]",
+    "tick": "[function]",
+    "gatesRemaining": "[function]"
+  },
+  "screenshots": [
+    {
+      "label": "wide_establishing",
+      "path": "/agent/repos/wt-venice-speedboat/scenes/grok/venice-speedboat/judge/01_wide_establishing.png"
+    },
+    {
+      "label": "medium_section",
+      "path": "/agent/repos/wt-venice-speedboat/scenes/grok/venice-speedboat/judge/02_medium_section.png"
+    },
+    {
+      "label": "detail_cut",
+      "path": "/agent/repos/wt-venice-speedboat/scenes/grok/venice-speedboat/judge/03_detail_cut.png"
+    }
+  ],
+  "video": "/agent/repos/wt-venice-speedboat/scenes/grok/venice-speedboat/judge/play.webm",
+  "consoleErrors": [],
+  "consoleWarnings": [
+    {
+      "type": "warning",
+      "text": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    }
+  ],
+  "consoleLineCount": 1
+}

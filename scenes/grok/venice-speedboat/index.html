@@ -61,6 +61,7 @@
       font-size: 10px; opacity: 0.5; letter-spacing: 0.04em;
       background: rgba(255,255,255,0.55); padding: 4px 8px; border-radius: 8px;
     }
+    body.photo #hud, body.photo .made-by { opacity: 0; pointer-events: none; }
   </style>
   <script type="importmap">
   {
@@ -114,9 +115,15 @@ const FINISH_Z = 400;
 const canvas = document.createElement("canvas");
 document.body.prepend(canvas);
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  alpha: false,
+  preserveDrawingBuffer: true,
+});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(C.sky, 1);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -502,6 +509,10 @@ function resetRun() {
   });
   showBanner("", false);
   syncHud();
+  boat.position.set(boatState.x, 0.12, boatState.z);
+  boat.rotation.y = boatState.yaw;
+  snapCamera();
+  renderer.render(scene, camera);
 }
 
 let wakeSpawn = 0;
@@ -623,6 +634,12 @@ function updateCamera(dt) {
   camera.lookAt(lookTarget);
 }
 
+function snapCamera() {
+  updateCamera(1);
+  camera.position.copy(camDesired);
+  camera.lookAt(camLook);
+}
+
 const keys = new Set();
 window.addEventListener("keydown", (e) => {
   keys.add(e.code);
@@ -664,6 +681,7 @@ function animate() {
   if (!readyFlag) readyFlag = true;
 }
 
+resetRun();
 animate();
 syncHud();
 
@@ -675,6 +693,8 @@ window.addEventListener("resize", () => {
 
 window.__veniceSpeedboat = {
   ready: () => readyFlag,
+  goalReached: () => readyFlag && gatesPassed >= 1,
+  resetHero: () => resetRun(),
   reset: () => resetRun(),
   steer: (v) => { steerInput = Math.max(-1, Math.min(1, v)); },
   boost: (on) => { boosting = on; },
