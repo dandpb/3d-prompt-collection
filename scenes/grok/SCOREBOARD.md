@@ -5,7 +5,7 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | # | Scene | Branch | PR | Fidelity | Polish | Play | Tech | Avg | Rounds | Pass |
 |---:|---|---|---|---:|---:|---:|---:|---:|---:|:---:|
 | 35 | london-toy-train | `grok/london-toy-train` | TBD | 3 | 2 | 4 | 3 | 3.0 | 1 (calibration) | FAIL |
-| 56 | fireflies-synchrony | `grok/fireflies-synchrony` | TBD | 3 | 2 | 4 | 4 | 3.25 | 1 (calibration) | FAIL |
+| 56 | fireflies-synchrony | `grok/fireflies-synchrony` | TBD | 3 | 2 | 4 | 4 | 3.25 | 1 → repolish | FAIL |
 | 32 | wreck-the-city | `grok/wreck-the-city` | [#1](https://github.com/dandpb/3d-prompt-collection/pull/1) | 4 | 3 | 5 | 5 | 4.25 | 1 → repolish | FAIL |
 | 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 2 | 1 | 2 | 3 | 2.0 | 1 → repolish | FAIL |
 | 36 | london-brick-playset | `grok/london-brick-playset` | — | — | — | — | — | — | — | pending |
@@ -18,7 +18,7 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 
 | — | player+judge harness | `grok/player-agent` | [#12](https://github.com/dandpb/3d-prompt-collection/pull/12) | — | — | — | — | — | — | tools |
 
-**In flight:** #1–#4 builds; repolish #32 #34 #35 #40 #45.
+**In flight:** #1–#4 builds; repolish #32 #34 #35 #40 #45 #56.
 
 _Queue: #1 → #63 README order (skip #31, #42). Step 3 re-polish for batch #32–#45, #56 pending._
 
