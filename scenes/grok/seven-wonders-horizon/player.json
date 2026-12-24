@@ -1,22 +1,16 @@
 {
   "steps": [
     {
-      "name": "wide_establishing",
+      "name": "wide_deck",
       "type": "evaluate",
       "source": "api.preset('wide'); document.body.classList.add('photo');",
-      "waitMs": 3200
+      "waitMs": 4200
     },
     {
-      "name": "medium_section",
+      "name": "wide_aerial",
       "type": "evaluate",
-      "source": "api.preset('pharos'); document.body.classList.remove('photo');",
-      "waitMs": 2800
-    },
-    {
-      "name": "detail_cut",
-      "type": "evaluate",
-      "source": "api.preset('pyramid'); document.body.classList.add('photo');",
-      "waitMs": 2400
+      "source": "api.preset('aerial'); document.body.classList.add('photo');",
+      "waitMs": 4200
     }
   ]
 }

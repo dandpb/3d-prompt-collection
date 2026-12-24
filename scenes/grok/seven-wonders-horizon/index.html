@@ -115,13 +115,13 @@ const COL = {
 };
 
 const W = {
-  pharos: { x: -340, z: 5 },
-  colossus: { x: -220, z: 12 },
-  pyramid: { x: -60, z: 55 },
-  gardens: { x: 60, z: 18 },
-  artemis: { x: 170, z: 14 },
-  zeus: { x: 270, z: 22 },
-  mausoleum: { x: 390, z: 20 },
+  pharos: { x: -362, z: -6 },
+  colossus: { x: -252, z: -28 },
+  pyramid: { x: -72, z: 48 },
+  gardens: { x: 58, z: 14 },
+  artemis: { x: 168, z: 10 },
+  zeus: { x: 272, z: 16 },
+  mausoleum: { x: 392, z: 14 },
 };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -135,7 +135,7 @@ renderer.toneMappingExposure = 1.05;
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xb8dcf0, 180, 520);
+scene.fog = new THREE.Fog(0xc5e4f6, 420, 780);
 
 function makeSky() {
   const c = document.createElement("canvas");
@@ -192,6 +192,28 @@ const matWood = new THREE.MeshStandardMaterial({ color: COL.wood, roughness: 0.8
 const matRoof = new THREE.MeshStandardMaterial({ color: COL.roof, roughness: 0.7 });
 const matPaint = new THREE.MeshStandardMaterial({ color: COL.ochre, roughness: 0.6 });
 
+function friezeMaterial() {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 32;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#f4f0e8";
+  ctx.fillRect(0, 0, 256, 32);
+  const bands = ["#c4953a", "#2a6a9a", "#a03030", "#c4953a", "#2a6a9a"];
+  for (let i = 0; i < bands.length; i++) {
+    ctx.fillStyle = bands[i];
+    ctx.fillRect(i * 52, 8, 48, 16);
+    ctx.strokeStyle = "rgba(0,0,0,0.15)";
+    ctx.strokeRect(i * 52, 8, 48, 16);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.05 });
+}
+const matFrieze = friezeMaterial();
+
 function seeded(seed) {
   let s = seed >>> 0;
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -246,11 +268,22 @@ water.rotation.x = -Math.PI / 2;
 water.position.set(20, -0.35, -120);
 world.add(water);
 
-/* Coastal road */
+/* Coastal road + caravan */
 const road = new THREE.Mesh(new THREE.BoxGeometry(820, 0.15, 4), matSand);
 road.position.set(30, 0.35, 22);
 road.receiveShadow = true;
 world.add(road);
+for (let cv = 0; cv < 14; cv++) {
+  const cx = -320 + cv * 52;
+  if (cv % 3 === 0) {
+    addBox(3.5, 2.2, 5, cx, 0.35, 22, matWood);
+    addCylinder(0.2, 0.35, 1.6, cx - 2.2, 0.35, 24, matPaint, 6);
+    addCylinder(0.2, 0.35, 1.6, cx + 2.2, 0.35, 24, matPaint, 6);
+  } else {
+    addBox(2.2, 2.8, 4.5, cx, 0.35, 21.5, matBronze);
+    addBox(1.2, 1.5, 1.2, cx, 2.2, 23, matPaint);
+  }
+}
 
 function addBox(w, h, d, x, y, z, mat, parent = world, cast = true) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -273,45 +306,64 @@ function addCylinder(rT, rB, h, x, y, z, mat, seg = 12, parent = world) {
 /* --- Pharos --- */
 const pharosGrp = new THREE.Group();
 pharosGrp.position.set(W.pharos.x, 0, W.pharos.z);
+pharosGrp.scale.setScalar(1.35);
 world.add(pharosGrp);
-const mole = addBox(18, 1.2, 55, 0, 0, -22, matLimestone, pharosGrp);
-addBox(22, 35, 22, 0, 1, 8, matLimestone, pharosGrp);
-addBox(16, 28, 16, 0, 36, 8, matLimestone, pharosGrp);
-addBox(10, 22, 10, 0, 64, 8, matLimestone, pharosGrp);
-const pharosFire = new THREE.PointLight(0xffaa44, 2.5, 45);
-pharosFire.position.set(0, 78, 8);
+const mole = addBox(20, 1.4, 62, 0, 0, -26, matLimestone, pharosGrp);
+addBox(0.8, 2, 62, 9, 0.7, -26, matFrieze, pharosGrp);
+addBox(26, 42, 26, 0, 1, 6, matLimestone, pharosGrp);
+addBox(0.6, 38, 26, 0, 3, 19, matFrieze, pharosGrp);
+addBox(19, 34, 19, 0, 43, 6, matLimestone, pharosGrp);
+addBox(12, 28, 12, 0, 77, 6, matLimestone, pharosGrp);
+const pharosFire = new THREE.PointLight(0xffaa44, 3.2, 70);
+pharosFire.position.set(0, 96, 6);
 pharosGrp.add(pharosFire);
-const fireMesh = addBox(3, 2, 3, 0, 77, 8, matGold, pharosGrp);
-const mirrorFlash = addBox(1.5, 1.5, 0.2, 0, 76, 12, matGold, pharosGrp);
+const fireMesh = addBox(3.5, 2.5, 3.5, 0, 94, 6, matGold, pharosGrp);
+const mirrorFlash = new THREE.Mesh(
+  new THREE.BoxGeometry(2.2, 2.2, 0.15),
+  new THREE.MeshStandardMaterial({
+    color: COL.gold, roughness: 0.1, metalness: 0.95, emissive: 0xffcc66, emissiveIntensity: 0.4,
+  }),
+);
+mirrorFlash.position.set(0, 93, 10);
+pharosGrp.add(mirrorFlash);
 for (let i = 0; i < 4; i++) {
   const a = (i / 4) * Math.PI * 2;
-  addCylinder(0.6, 0.8, 4, Math.cos(a) * 9, 1, 8 + Math.sin(a) * 9, matMarble, 8, pharosGrp);
+  addCylinder(0.7, 0.95, 5, Math.cos(a) * 11, 1, 6 + Math.sin(a) * 11, matMarble, 8, pharosGrp);
 }
+for (let s = 0; s < 6; s++) {
+  const smoke = addBox(1.2, 3 + s * 2.5, 1.2, 1.5, 95 + s * 3, 5, new THREE.MeshStandardMaterial({
+    color: 0xdddddd, transparent: true, opacity: 0.35 - s * 0.04,
+  }), pharosGrp, false);
+  smoke.userData.smoke = s;
+}
+addBox(14, 6, 22, 12, 2, -18, matLimestone, pharosGrp);
+addBox(12, 5, 18, -14, 2, -16, matLimestone, pharosGrp);
 
-/* --- Colossus --- */
+/* --- Colossus (beside harbor mouth, on pedestal — not straddling) --- */
 const colGrp = new THREE.Group();
 colGrp.position.set(W.colossus.x, 0, W.colossus.z);
 world.add(colGrp);
-addBox(12, 4, 12, 0, 0, 0, matLimestone, colGrp);
-const legL = addBox(2.5, 14, 2.5, -2, 4, 0, matBronze, colGrp);
-const legR = addBox(2.5, 14, 2.5, 2, 4, 0, matBronze, colGrp);
-addBox(6, 8, 3, 0, 18, 0, matBronze, colGrp);
-addBox(3, 3, 3, -5, 20, 0, matBronze, colGrp);
-addBox(3, 3, 3, 5, 20, 0, matBronze, colGrp);
-const colHead = addBox(3.5, 3.5, 3.5, 0, 26, 0, matBronze, colGrp);
-for (let r = 0; r < 8; r++) {
-  const ray = addBox(0.4, 3, 0.4, 0, 28.5, 0, matGold, colGrp);
-  ray.rotation.z = (r / 8) * Math.PI * 2;
-  ray.position.x = Math.cos(ray.rotation.z) * 2.2;
-  ray.position.z = Math.sin(ray.rotation.z) * 2.2;
+addBox(18, 6, 18, 0, 0, 2, matLimestone, colGrp);
+addBox(16, 1.2, 16, 0, 6.2, 2, matFrieze, colGrp);
+const legL = addBox(2.8, 18, 2.8, -1.4, 7, 2, matBronze, colGrp);
+const legR = addBox(2.8, 18, 2.8, 1.4, 7, 2, matBronze, colGrp);
+addBox(7, 10, 3.5, 0, 25, 2, matBronze, colGrp);
+addBox(3.5, 3.5, 3, -6.5, 27, 2, matBronze, colGrp);
+addBox(3.5, 3.5, 3, 6.5, 27, 2, matBronze, colGrp);
+addBox(4, 4, 4, 0, 34, 2, matBronze, colGrp);
+for (let r = 0; r < 10; r++) {
+  const ang = (r / 10) * Math.PI * 2;
+  const ray = addBox(0.45, 4.5, 0.45, Math.cos(ang) * 2.8, 37, 2 + Math.sin(ang) * 2.8, matGold, colGrp);
 }
+addBox(10, 4, 8, 0, 3, -12, matLimestone, colGrp);
+addBox(10, 1, 8, 0, 5.2, -12, matFrieze, colGrp);
 
 /* --- Great Pyramid --- */
 const pyrGrp = new THREE.Group();
 pyrGrp.position.set(W.pyramid.x, 0, W.pyramid.z);
 world.add(pyrGrp);
-const pyrH = 95;
-const pyrGeo = new THREE.ConeGeometry(52, pyrH, 4, 1);
+const pyrH = 118;
+const pyrGeo = new THREE.ConeGeometry(62, pyrH, 4, 1);
 const pyr = new THREE.Mesh(pyrGeo, new THREE.MeshStandardMaterial({
   color: 0xf8f4ec, roughness: 0.2, metalness: 0.08,
 }));
@@ -431,11 +483,13 @@ world.add(treeTopMesh);
 /* Ships */
 const shipGeo = new THREE.BoxGeometry(2.5, 1.2, 6);
 const sailGeo = new THREE.PlaneGeometry(4, 5);
+const oarGeo = new THREE.BoxGeometry(0.08, 0.08, 3.2);
 const shipHullMat = new THREE.MeshStandardMaterial({ color: COL.wood });
 const sailMat = new THREE.MeshStandardMaterial({ color: 0xf8f4e8, side: THREE.DoubleSide });
 const SHIP_N = 55;
 const shipHull = new THREE.InstancedMesh(shipGeo, shipHullMat, SHIP_N);
 const shipSail = new THREE.InstancedMesh(sailGeo, sailMat, SHIP_N);
+const shipOar = new THREE.InstancedMesh(oarGeo, shipHullMat, SHIP_N * 2);
 /** @type {{ x: number, z: number, vx: number, vz: number, phase: number }[]} */
 const shipData = [];
 for (let i = 0; i < SHIP_N; i++) {
@@ -449,6 +503,32 @@ for (let i = 0; i < SHIP_N; i++) {
 }
 world.add(shipHull);
 world.add(shipSail);
+world.add(shipOar);
+
+function heroShip(x, z, yaw) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.3, z);
+  g.rotation.y = yaw;
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(4, 1.5, 11), shipHullMat);
+  hull.position.y = 0.5;
+  hull.castShadow = true;
+  g.add(hull);
+  const sail = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 7), sailMat);
+  sail.position.set(0, 5.5, 0.5);
+  g.add(sail);
+  for (const side of [-1, 1]) {
+    for (let o = 0; o < 7; o++) {
+      const oar = new THREE.Mesh(oarGeo, shipHullMat);
+      oar.position.set(side * 3.2, 0.7, -4 + o * 1.3);
+      oar.rotation.y = side * 0.35;
+      g.add(oar);
+    }
+  }
+  world.add(g);
+}
+heroShip(-403, -105, 0.15);
+heroShip(-380, -92, -0.05);
+heroShip(-365, -118, 0.22);
 
 const crowdDummy = new THREE.Object3D();
 const crowdGeo = new THREE.CapsuleGeometry(0.25, 0.6, 2, 5);
@@ -487,17 +567,22 @@ scene.add(gullMesh);
 
 const PRESETS = {
   wide: {
-    pos: new THREE.Vector3(-395, 26, -88),
-    target: new THREE.Vector3(120, 42, 22),
+    pos: new THREE.Vector3(-408, 5.4, -112),
+    target: new THREE.Vector3(110, 24, 8),
+    fov: 56,
   },
-  pharos: { pos: new THREE.Vector3(-300, 18, -35), target: new THREE.Vector3(W.pharos.x, 45, W.pharos.z) },
-  colossus: { pos: new THREE.Vector3(-180, 25, -25), target: new THREE.Vector3(W.colossus.x, 28, W.colossus.z) },
-  pyramid: { pos: new THREE.Vector3(-20, 45, -40), target: new THREE.Vector3(W.pyramid.x, 55, W.pyramid.z) },
-  gardens: { pos: new THREE.Vector3(20, 28, -20), target: new THREE.Vector3(W.gardens.x, 30, W.gardens.z) },
-  artemis: { pos: new THREE.Vector3(120, 22, -30), target: new THREE.Vector3(W.artemis.x, 14, W.artemis.z) },
-  zeus: { pos: new THREE.Vector3(230, 18, -28), target: new THREE.Vector3(W.zeus.x, 12, W.zeus.z - 5) },
-  mausoleum: { pos: new THREE.Vector3(320, 28, -35), target: new THREE.Vector3(W.mausoleum.x, 32, W.mausoleum.z) },
-  aerial: { pos: new THREE.Vector3(30, 130, -60), target: new THREE.Vector3(30, 20, 30) },
+  pharos: { pos: new THREE.Vector3(-300, 18, -35), target: new THREE.Vector3(W.pharos.x, 50, W.pharos.z), fov: 48 },
+  colossus: { pos: new THREE.Vector3(-180, 25, -25), target: new THREE.Vector3(W.colossus.x, 32, W.colossus.z), fov: 48 },
+  pyramid: { pos: new THREE.Vector3(-20, 45, -40), target: new THREE.Vector3(W.pyramid.x, 65, W.pyramid.z), fov: 48 },
+  gardens: { pos: new THREE.Vector3(20, 28, -20), target: new THREE.Vector3(W.gardens.x, 30, W.gardens.z), fov: 48 },
+  artemis: { pos: new THREE.Vector3(120, 22, -30), target: new THREE.Vector3(W.artemis.x, 14, W.artemis.z), fov: 48 },
+  zeus: { pos: new THREE.Vector3(230, 18, -28), target: new THREE.Vector3(W.zeus.x, 12, W.zeus.z - 5), fov: 48 },
+  mausoleum: { pos: new THREE.Vector3(320, 28, -35), target: new THREE.Vector3(W.mausoleum.x, 32, W.mausoleum.z), fov: 48 },
+  aerial: {
+    pos: new THREE.Vector3(5, 185, -68),
+    target: new THREE.Vector3(8, 6, 22),
+    fov: 38,
+  },
 };
 
 let activePreset = "wide";
@@ -506,6 +591,10 @@ function applyPreset(name) {
   const p = PRESETS[name];
   if (!p) return false;
   activePreset = name;
+  if (p.fov) {
+    camera.fov = p.fov;
+    camera.updateProjectionMatrix();
+  }
   camera.position.copy(p.pos);
   controls.target.copy(p.target);
   controls.update();
@@ -567,7 +656,12 @@ function animate() {
 
   pharosFire.intensity = 2 + Math.sin(state.time * 4) * 0.8;
   fireMesh.scale.y = 0.8 + Math.sin(state.time * 6) * 0.25;
-  mirrorFlash.material.emissiveIntensity = 0.3 + Math.max(0, Math.sin(state.time * 0.7)) ** 8 * 2;
+  mirrorFlash.material.emissiveIntensity = 0.35 + Math.max(0, Math.sin(state.time * 0.7)) ** 8 * 2.8;
+  pharosGrp.children.forEach((ch) => {
+    if (ch.userData.smoke !== undefined) {
+      ch.position.y = 95 + ch.userData.smoke * 3 + Math.sin(state.time * 0.8 + ch.userData.smoke) * 0.6;
+    }
+  });
   matBronze.emissiveIntensity = 0.18 + Math.sin(state.time * 0.5) * 0.08;
 
   zeusDoorL.rotation.y = 0.55;
@@ -590,11 +684,19 @@ function animate() {
     crowdDummy.rotation.y = yaw + 0.1;
     crowdDummy.updateMatrix();
     shipSail.setMatrixAt(i, crowdDummy.matrix);
+    for (const side of [-1, 1]) {
+      crowdDummy.position.set(s.x + side * 1.8, bob + 0.6, s.z);
+      crowdDummy.rotation.y = yaw;
+      crowdDummy.updateMatrix();
+      shipOar.setMatrixAt(i * 2 + (side === 1 ? 1 : 0), crowdDummy.matrix);
+    }
   }
   shipHull.instanceMatrix.needsUpdate = true;
   shipSail.instanceMatrix.needsUpdate = true;
+  shipOar.instanceMatrix.needsUpdate = true;
   shipHull.visible = dens > 0.05;
   shipSail.visible = dens > 0.05;
+  shipOar.visible = dens > 0.05;
 
   for (let i = 0; i < CROWD_N; i++) {
     const c = crowdData[i];
