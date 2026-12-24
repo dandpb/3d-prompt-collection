@@ -10,9 +10,9 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | 32 | wreck-the-city | `grok/wreck-the-city` | [#1](https://github.com/dandpb/3d-prompt-collection/pull/1) | 8 | 8 | 8.5 | 8 | 8.125 | 2 | PASS |
 | 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 8 | 7.5 | 8 | 8 | 7.875 | 6 (cal.) | PASS |
 | 36 | london-brick-playset | `grok/london-brick-playset` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | 1 (cal.) | PASS |
-| 37 | thames-loop-island | `grok/thames-loop-island` | — | — | — | — | — | — | — | pending |
-| 38 | rainbow-london | `grok/rainbow-london` | — | — | — | — | — | — | — | pending |
-| 39 | venice-speedboat | `grok/venice-speedboat` | #8 | — | — | — | — | — | — | pending |
+| 37 | thames-loop-island | `grok/thames-loop-island` | TBD | 8.5 | 8 | 8 | 8 | 8.125 | 1 (cal.) | PASS |
+| 38 | rainbow-london | `grok/rainbow-london` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | 1 (cal.) | PASS |
+| 39 | venice-speedboat | `grok/venice-speedboat` | #8 | 8 | 8 | 8.5 | 7.5 | 8.0 | 1 (cal.) | PASS |
 | 40 | giza-sandboard | `grok/giza-sandboard` | TBD | 8 | 8 | 8 | 8 | 8.0 | 6 (cal.) | **closed** (approved by Playground 3D review) |
 | 41 | amazon-zipline | `grok/amazon-zipline` | [#9](https://github.com/dandpb/3d-prompt-collection/pull/9) | 8 | 8 | 8.5 | 7.5 | 8.0 | 3 | PASS |
 | 42 | ride-the-firework | `grok/ride-the-firework` | [#15](https://github.com/dandpb/3d-prompt-collection/pull/15) | 8 | 8.5 | 8.5 | 7.5 | 8.125 | 2 | PASS |
