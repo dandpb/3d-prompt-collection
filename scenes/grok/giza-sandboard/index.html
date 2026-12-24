@@ -100,8 +100,25 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xa8daf5);
-scene.fog = new THREE.FogExp2(0xe8d4a8, 0.00065);
+scene.background = new THREE.Color(0xf0d8a0);
+scene.fog = new THREE.Fog(0xf4e4c8, 120, 520);
+
+function buildSkyDome() {
+  const geo = new THREE.SphereGeometry(520, 32, 16);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      top: { value: new THREE.Color(0x5aa8e8) },
+      mid: { value: new THREE.Color(0xf8ecc8) },
+    },
+    vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec3 vP; uniform vec3 top,mid; void main(){
+      float h=normalize(vP).y; vec3 c=mix(mid,top,smoothstep(0.15,0.85,h)); gl_FragColor=vec4(c,1.);}`,
+  });
+  scene.add(new THREE.Mesh(geo, mat));
+}
+buildSkyDome();
 
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 400);
 
@@ -250,9 +267,9 @@ function makePyramid(x, z, scale) {
   mesh.add(cap);
   scene.add(mesh);
 }
-makePyramid(-120, -PATH_LEN * 0.38, 58);
-makePyramid(40, -PATH_LEN * 0.42, 72);
-makePyramid(150, -PATH_LEN * 0.36, 48);
+makePyramid(-95, -360, 105);
+makePyramid(35, -395, 118);
+makePyramid(130, -335, 92);
 
 const gates = [];
 const gateGroup = new THREE.Group();
@@ -576,8 +593,8 @@ function tick() {
   }
 
   if (overviewMode) {
-    camera.position.set(-25, 92, 145);
-    camera.lookAt(15, 28, -320);
+    camera.position.set(48, 72, 98);
+    camera.lookAt(12, 36, -355);
     camera.fov = 50;
     camera.updateProjectionMatrix();
   } else {
