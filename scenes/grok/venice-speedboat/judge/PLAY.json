@@ -10,11 +10,11 @@
   },
   "fps": {
     "samples": [
-      9,
-      14,
-      20
+      3,
+      4,
+      4
     ],
-    "median": 14
+    "median": 4
   },
   "goalReached": true,
   "hookState": {

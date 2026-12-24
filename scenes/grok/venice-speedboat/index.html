@@ -146,7 +146,7 @@ function makeSunsetSky() {
   scene.background = tex;
 }
 makeSunsetSky();
-scene.fog = new THREE.FogExp2(0xb8ddd4, 0.028);
+scene.fog = new THREE.Fog(0xd4e8e4, 55, 130);
 
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.4, 700);
 
@@ -233,10 +233,10 @@ function box(w, h, d, color, parent, px = 0, py = 0, pz = 0) {
 const waterUniforms = { uTime: { value: 0 } };
 const waterMat = new THREE.MeshStandardMaterial({
   color: 0x2a9d8f,
-  roughness: 0.12,
-  metalness: 0.22,
-  emissive: new THREE.Color(0x0d4a44),
-  emissiveIntensity: 0.15,
+  roughness: 0.06,
+  metalness: 0.42,
+  emissive: new THREE.Color(0x1a6b60),
+  emissiveIntensity: 0.22,
 });
 const waterGeo = new THREE.PlaneGeometry(14, 130, 2, 48);
 waterGeo.rotateX(-Math.PI / 2);
@@ -250,31 +250,57 @@ const gates = [];
 const cityGroup = new THREE.Group();
 scene.add(cityGroup);
 
+const palazzoTex = new Map();
+function palazzoFacadeMaterial(variant) {
+  const v = variant % 4;
+  if (!palazzoTex.has(v)) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    const bases = ["#e8c9a8", "#f3e5d0", "#c56b4e", "#d4a056"];
+    ctx.fillStyle = bases[v];
+    ctx.fillRect(0, 0, 128, 256);
+    for (let row = 0; row < 12; row++) {
+      ctx.fillStyle = "rgba(0,0,0,0.08)";
+      ctx.fillRect(0, row * 21, 128, 2);
+      for (let col = 0; col < 3; col++) {
+        const x0 = 10 + col * 38;
+        const y0 = 6 + row * 21;
+        ctx.fillStyle = "#6a8fc0";
+        ctx.beginPath();
+        ctx.arc(x0 + 10, y0 + 10, 9, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = "#2e7d4a";
+        ctx.fillRect(x0 + 4, y0 + 10, 12, 8);
+        if (row % 3 === 1) {
+          ctx.fillStyle = "rgba(207,198,188,0.9)";
+          ctx.fillRect(x0 - 2, y0 + 14, 28, 4);
+        }
+      }
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    palazzoTex.set(v, tex);
+  }
+  return new THREE.MeshStandardMaterial({
+    map: palazzoTex.get(v),
+    roughness: 0.72,
+    metalness: 0.05,
+  });
+}
+
 function palazzoWall(x, z, faceIn, rng) {
-  const palette = [C.plaster, C.plasterWarm, C.terracotta, C.ochre][Math.floor(rng() * 4)];
   const h = 11 + rng() * 5;
   const grp = new THREE.Group();
   grp.position.set(x, 0, z);
   grp.rotation.y = faceIn > 0 ? -Math.PI / 2 : Math.PI / 2;
-  box(4.2, h, 5.5, palette, grp);
-  box(4, 0.9, 5.7, C.roof, grp, 0, h, 0);
-  const rows = Math.floor(h / 3.2);
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < 2; col++) {
-      const wy = 2.2 + row * 3.1;
-      const wx = -1.2 + col * 2.4;
-      const arch = new THREE.Mesh(
-        new THREE.TorusGeometry(0.55, 0.08, 6, 10, Math.PI),
-        m(0x6a8fc0),
-      );
-      arch.position.set(wx, wy, 2.85);
-      arch.rotation.x = Math.PI / 2;
-      grp.add(arch);
-      if (row === rows - 2 && col === 1) {
-        box(2.8, 0.35, 1.2, C.stone, grp, 0, wy + 1.2, 2.5);
-      }
-    }
-  }
+  const facade = palazzoFacadeMaterial(Math.floor(rng() * 40 + z));
+  const body = new THREE.Mesh(new THREE.BoxGeometry(4.4, h, 5.6), facade);
+  body.position.y = h * 0.5;
+  body.castShadow = body.receiveShadow = true;
+  grp.add(body);
+  box(4.2, 0.9, 5.8, C.roof, grp, 0, h, 0);
   cityGroup.add(grp);
 }
 
@@ -394,14 +420,16 @@ function buildStoneBridge(z) {
 
 function buildCity() {
   const rng = seeded(39);
+  gondola(cityGroup, -4.5, 12, Math.PI / 2);
+  gondola(cityGroup, 4.8, 22, -Math.PI / 2);
+  gondola(cityGroup, -3.2, 31, Math.PI / 2);
+  mooringPole(-6.5, 10);
+  mooringPole(6.5, 14);
+  mooringPole(-6.2, 28);
   for (let z = -4; z < 105; z += 3.2) {
     palazzoWall(-8.2, z, 1, rng);
     palazzoWall(8.2, z, -1, rng);
-    if (Math.floor(z) % 16 === 0) {
-      gondola(cityGroup, -3 + rng() * 2, z + 1.5, Math.PI / 2);
-      gondola(cityGroup, 3.5, z + 3, -Math.PI / 2);
-    }
-    if (Math.floor(z) % 20 === 4) {
+    if (Math.floor(z) % 20 === 4 && z > 35) {
       mooringPole(-6.2, z);
       mooringPole(6.2, z + 2);
     }
@@ -411,7 +439,7 @@ function buildCity() {
   }
   buildStoneBridge(VENICE_LAYOUT === 2 ? 48 : 40);
 
-  const gateZs = [68, 115, 175, 235, 295, 355];
+  const gateZs = [88, 130, 190, 250, 310, 370];
   gateZs.forEach((gz, i) => {
     const sample = nearestSample(0, gz);
     buildBridgeGate(gz, sample.x, i);
@@ -693,6 +721,9 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   waterUniforms.uTime.value += dt;
+  const shimmer = 0.18 + Math.sin(waterUniforms.uTime.value * 2.1) * 0.08;
+  waterMat.emissiveIntensity = shimmer;
+  waterMat.metalness = 0.38 + Math.sin(waterUniforms.uTime.value * 1.7) * 0.06;
   boosting = keys.has("ShiftLeft") || keys.has("ShiftRight");
 
   gates.forEach((g) => {
@@ -763,9 +794,9 @@ window.__veniceSpeedboat = {
         camera.lookAt(0, 2, 46);
         camera.fov = 58;
       } else {
-        camera.position.set(0, 13, -7);
-        camera.lookAt(0, 1.6, 52);
-        camera.fov = 60;
+        camera.position.set(0, 12, -6);
+        camera.lookAt(0, 2, 44);
+        camera.fov = 58;
       }
       camera.updateProjectionMatrix();
     } else {
