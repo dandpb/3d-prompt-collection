@@ -1,10 +1,22 @@
 {
   "steps": [
-    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 900 },
-    { "name": "hero_village", "type": "evaluate", "source": "if (api.preset) api.preset('village');", "waitMs": 1400 },
-    { "name": "swirl", "type": "evaluate", "source": "if (api.preset) api.preset('swirl');", "waitMs": 2200 },
-    { "name": "cypress", "type": "evaluate", "source": "if (api.preset) api.preset('cypress');", "waitMs": 1600 },
-    { "name": "brush_flow", "type": "evaluate", "source": "if (api.advance) api.advance(2000);", "waitMs": 400 },
-    { "name": "finish", "type": "evaluate", "source": "", "waitMs": 600 }
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.resetView(); document.body.classList.add('photo');",
+      "waitMs": 1200
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); api.flyIntoSky(4);",
+      "waitMs": 1400
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.orbit(0.35, 0.08);",
+      "waitMs": 1200
+    }
   ]
 }
