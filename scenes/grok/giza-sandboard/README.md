@@ -4,7 +4,7 @@
 - **Prompt:** #40 Giza Pyramid Sandboard Sprint
 - **Data:** 2026-12-24
 - **Versão:** v1
-- **Fluxo pstack:** `/sharpen` (manual — SPEC.md nesta pasta)
+- **Fluxo pstack:** `/sharpen` (SPEC.md) + **architect** (ARCHITECTURE.md)
 
 ---
 
@@ -35,3 +35,5 @@ npm install && npm run prove
 ```
 
 Serves the folder, runs headless Chromium with autopilot to the oasis, writes artifacts to `/opt/cursor/artifacts`.
+
+Design notes: `ARCHITECTURE.md` (Shape A vs B) and `SPEC.md` (sharpened feel).
