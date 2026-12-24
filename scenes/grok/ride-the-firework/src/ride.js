@@ -31,7 +31,8 @@ export function ridePose(cycleTime, burstAge, fall) {
   };
 
   if (cycleTime < TUBE_HOLD) {
-    pose.pitch = 0.72;
+    pose.pitch = 0.58;
+    pose.roll = Math.sin(cycleTime * 9) * 0.008;
     return pose;
   }
 
@@ -80,16 +81,28 @@ export function ridePose(cycleTime, burstAge, fall) {
 export class Mortar {
   constructor(scene) {
     this.group = new THREE.Group();
-    const steel = new THREE.MeshStandardMaterial({
+    this.steel = new THREE.MeshStandardMaterial({
       color: 0x1c2228,
-      roughness: 0.48,
-      metalness: 0.72,
+      roughness: 0.42,
+      metalness: 0.78,
       side: THREE.BackSide,
-      emissive: 0x2a1c10,
-      emissiveIntensity: 0.55,
+      emissive: 0x3a2818,
+      emissiveIntensity: 0.72,
     });
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.7, 4.2, 28, 1, true), steel);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.7, 4.2, 28, 1, true), this.steel);
     tube.position.y = 1.5;
+    this.lipGlow = new THREE.Mesh(
+      new THREE.TorusGeometry(1.62, 0.09, 8, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0xffc890,
+        transparent: true,
+        opacity: 0.35,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.lipGlow.rotation.x = Math.PI / 2;
+    this.lipGlow.position.y = 3.45;
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(1.55, 28),
       new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.9, metalness: 0.2 }),
@@ -101,7 +114,7 @@ export class Mortar {
       new THREE.MeshBasicMaterial({ color: 0xffb24a }),
     );
     this.fuse.position.set(0.15, 1.55, -1.15);
-    this.fuse.scale.setScalar(2.4);
+    this.fuse.scale.setScalar(1.65);
     this.fuseGlow = new THREE.PointLight(0xffb15a, 3.2, 6, 2);
     this.fuseGlow.position.copy(this.fuse.position);
     this.fire = new THREE.Mesh(
@@ -116,7 +129,7 @@ export class Mortar {
     );
     this.fire.rotation.x = -Math.PI / 2;
     this.fire.position.y = -0.5;
-    this.group.add(tube, floor, this.fuse, this.fuseGlow, this.fire);
+    this.group.add(tube, floor, this.lipGlow, this.fuse, this.fuseGlow, this.fire);
     this.group.position.set(0, GROUND_Y, 0);
     scene.add(this.group);
 
@@ -130,6 +143,9 @@ export class Mortar {
   update(cycleTime, glow) {
     const fusePulse = 0.55 + 0.45 * Math.sin(cycleTime * 14);
     this.fuse.material.color.setRGB(1, 0.55 * fusePulse, 0.12 * fusePulse);
+    this.steel.emissiveIntensity = 0.62 + fusePulse * 0.38;
+    const inTube = cycleTime < 1.05;
+    this.lipGlow.material.opacity = inTube ? 0.28 + fusePulse * 0.22 + glow * 0.08 : 0.12 + glow * 0.06;
     const launching = cycleTime > TUBE_HOLD && cycleTime < TUBE_HOLD + LAUNCH + 0.5;
     const u = launching ? Math.min(1, (cycleTime - TUBE_HOLD) / 0.18) : 0;
     this.fire.material.opacity = launching ? 0.85 * (1 - Math.max(0, cycleTime - TUBE_HOLD - LAUNCH) / 0.5) : 0;

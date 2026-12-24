@@ -141,7 +141,7 @@ function burstLight() {
     const t = state.simTime - state.burstStart[i];
     if (t < 0 || t > 14) continue;
     const embers = t > IGNITE ? 0.95 * Math.exp(-(t - IGNITE) / 2.4) * Math.min(1, (t - IGNITE) * 5) : 0;
-    const pop = 2.6 * Math.exp(-t / 0.12) + 0.6 * Math.exp(-t / 0.7);
+    const pop = 3.1 * Math.exp(-t / 0.12) + 0.75 * Math.exp(-t / 0.7);
     tmpColor.copy(GLOW[state.burstName[i]]).multiplyScalar(embers + pop);
     glow.add(tmpColor);
   }
@@ -189,7 +189,7 @@ function renderScene() {
   const height = renderer.domElement.height;
   pool.pixScale.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / height;
   city.update(state.simTime, height, light, origin, shockRadius(t), shockStrength(t));
-  grade.uniforms.uFlash.value = state.armed ? flashStrength(t) * 0.72 : 0;
+  grade.uniforms.uFlash.value = state.armed ? flashStrength(t) * 0.86 : 0;
   projected.copy(origin).project(camera);
   if (projected.z < 1) grade.uniforms.uFlashPos.value.set(projected.x * 0.5 + 0.5, projected.y * 0.5 + 0.5);
   else grade.uniforms.uFlashPos.value.set(0.5, 0.5);

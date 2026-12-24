@@ -33,8 +33,8 @@ const DOT_VERT = /* glsl */ `
     float want = aDot.x * uHeight * 0.75 / -mv.z;
     float px = max(want, 1.7);
     float twinkle = 0.88 + 0.12 * sin(uTime * 2.3 + position.x * 7.0 + position.z * 3.0);
-    vColor = color * twinkle * clamp(want / px, 0.55, 1.0) * (1.0 + dot(uGlow, vec3(1.6)))
-             + uGlow * 0.28 + vec3(1.0, 0.8, 0.55) * shockBand(position) * 1.4;
+    vColor = color * twinkle * clamp(want / px, 0.55, 1.0) * (1.0 + dot(uGlow, vec3(1.75)))
+             + uGlow * 0.36 + vec3(1.0, 0.8, 0.55) * shockBand(position) * 1.4;
     vStretch = aDot.y;
     gl_PointSize = px * aDot.y;
     gl_Position = projectionMatrix * mv;
@@ -89,7 +89,7 @@ const SURFACE_FRAG = /* glsl */ `
     vec3 toLight = uOrigin - vWorld;
     float d = length(toLight);
     float lit = max(dot(normalize(vNormalW), toLight / d), 0.0) * 5200.0 / (d * d + 800.0);
-    vec3 col = uBase + uGlow * lit * 0.11;
+    vec3 col = uBase + uGlow * lit * 0.14;
     if (uWater > 0.5) {
       float ripple = sin(vWorld.x * 0.55 + sin(vWorld.z * 0.21 + uTime) * 2.0)
                    * sin(vWorld.z * 0.9 - uTime * 1.4 + sin(vWorld.x * 0.13) * 3.0);
