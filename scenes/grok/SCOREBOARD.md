@@ -14,11 +14,11 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | 39 | venice-speedboat | `grok/venice-speedboat` | #8 | — | — | — | — | — | — | pending |
 | 40 | giza-sandboard | `grok/giza-sandboard` | — | — | — | — | — | — | — | pending |
 | 41 | amazon-zipline | `grok/amazon-zipline` | — | — | — | — | — | — | — | pending |
-| 45 | starry-night | `grok/starry-night` | — | — | — | — | — | — | — | pending |
+| 45 | starry-night | `grok/starry-night` | TBD | 2 | 2 | 2 | 5 | 2.75 | 1 → repolish | FAIL |
 
 | — | player+judge harness | `grok/player-agent` | [#12](https://github.com/dandpb/3d-prompt-collection/pull/12) | — | — | — | — | — | — | tools |
 
-**In flight:** #1–#4 new builds; #32 `wreck-the-city` re-polish loop (worker bc-5b4225b8).
+**In flight:** #1–#4 new builds; #32 wreck + #34 cutaway re-polish loops.
 
 _Queue: #1 → #63 README order (skip #31, #42). Step 3 re-polish for batch #32–#45, #56 pending._
 
