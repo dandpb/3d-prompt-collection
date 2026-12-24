@@ -129,13 +129,13 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.82;
+    renderer.toneMappingExposure = 0.66;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x6ec48a);
-    scene.fog = new THREE.FogExp2(0x4a9a68, 0.00085);
+    scene.background = null;
+    scene.fog = new THREE.FogExp2(0x3f7f5c, 0.00105);
 
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 650);
     const timer = new THREE.Timer();
@@ -143,7 +143,7 @@
 
     const hemi = new THREE.HemisphereLight(0xcfffdb, 0x1f5c32, 0.85);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff4c8, 2.1);
+    const sun = new THREE.DirectionalLight(0xfff0c8, 1.55);
     sun.position.set(-55, 85, 38);
     sun.castShadow = true;
     sun.shadow.mapSize.set(512, 512);
@@ -382,10 +382,30 @@
     ground.receiveShadow = true;
     scene.add(ground);
 
+    const river = new THREE.Mesh(
+      new THREE.PlaneGeometry(420, 70),
+      new THREE.MeshStandardMaterial({
+        color: 0x1f4a68,
+        roughness: 0.15,
+        metalness: 0.35,
+        emissive: 0x0a2030,
+        emissiveIntensity: 0.35,
+      }),
+    );
+    river.rotation.x = -Math.PI / 2;
+    river.position.set(-20, -8, 110);
+    scene.add(river);
+
     const trunkGeo = new THREE.CylinderGeometry(0.35, 0.55, 1, 7);
     const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.95 });
     const canopyGeo = new THREE.IcosahedronGeometry(1, 1);
-    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x2d8f42, roughness: 0.88 });
+    const canopyMat = new THREE.MeshStandardMaterial({
+      map: leafTex,
+      color: 0x69c67a,
+      roughness: 0.92,
+      emissive: 0x14381f,
+      emissiveIntensity: 0.22,
+    });
     const TREE_N = 260;
     const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, TREE_N);
     const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, TREE_N);
