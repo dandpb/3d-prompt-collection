@@ -16,6 +16,10 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | 41 | amazon-zipline | `grok/amazon-zipline` | — | — | — | — | — | — | — | pending |
 | 45 | starry-night | `grok/starry-night` | — | — | — | — | — | — | — | pending |
 
-_Queue: building #1 → #63 in README order (skip #31, #42 for now)._
+| — | player+judge harness | `grok/player-agent` | [#12](https://github.com/dandpb/3d-prompt-collection/pull/12) | — | — | — | — | — | — | tools |
+
+**In flight:** #1 `billion-piece-manhattan`, #2 `ancient-rome-voxel`, #3 `seven-wonders-horizon` (parallel builders).
+
+_Queue: #1 → #63 README order (skip #31, #42). Step 3 re-polish for batch #32–#45, #56 pending._
 
 Feito por: Grok (Playground 3D)
