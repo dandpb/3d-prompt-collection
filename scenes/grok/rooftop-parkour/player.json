@@ -3,20 +3,20 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.reset(); api.setAutopilot(false);",
-      "waitMs": 2200
+      "source": "api.reset(); api.setAutopilot(false); api.preset('wide'); document.body.classList.add('photo');",
+      "waitMs": 3200
     },
     {
       "name": "medium_section",
       "type": "evaluate",
-      "source": "api.setAutopilot(true);",
-      "waitMs": 14000
+      "source": "document.body.classList.remove('photo'); api.preset('chase'); api.setAutopilot(true);",
+      "waitMs": 12000
     },
     {
       "name": "detail_cut",
       "type": "evaluate",
       "source": "",
-      "waitMs": 10000
+      "waitMs": 8000
     }
   ]
 }
