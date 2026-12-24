@@ -4,11 +4,11 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 
 | # | Scene | Branch | PR | Fidelity | Polish | Play | Tech | Avg | Rounds | Pass |
 |---:|---|---|---|---:|---:|---:|---:|---:|---:|:---:|
-| 35 | london-toy-train | `grok/london-toy-train` | TBD | 3 | 2 | 4 | 3 | 3.0 | 1 (calibration) | FAIL |
+| 35 | london-toy-train | `grok/london-toy-train` | TBD | 8 | 8 | 8.5 | 8 | 8.125 | 2 | PASS |
 | 56 | fireflies-synchrony | `grok/fireflies-synchrony` | TBD | 3 | 2 | 4 | 4 | 3.25 | 1 → repolish | FAIL |
 | 31 | rooftop-parkour | `grok/rooftop-parkour` | [#14](https://github.com/dandpb/3d-prompt-collection/pull/14) | 8 | 8 | 8.5 | 7.5 | 8.0 | 2 | PASS |
 | 32 | wreck-the-city | `grok/wreck-the-city` | [#1](https://github.com/dandpb/3d-prompt-collection/pull/1) | 8 | 8 | 8.5 | 8 | 8.125 | 2 | PASS |
-| 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 8 | 8 | 8 | 8 | 8.0 | 3 | PASS |
+| 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 8.5 | 7.5 | 8 | 8.5 | 8.125 | 5 | PASS |
 | 36 | london-brick-playset | `grok/london-brick-playset` | — | — | — | — | — | — | — | pending |
 | 37 | thames-loop-island | `grok/thames-loop-island` | — | — | — | — | — | — | — | pending |
 | 38 | rainbow-london | `grok/rainbow-london` | — | — | — | — | — | — | — | pending |
