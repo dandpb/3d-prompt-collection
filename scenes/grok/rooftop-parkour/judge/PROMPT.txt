@@ -1,0 +1,7 @@
+Create a bright Three.js rooftop parkour game above a stylized New York street canyon. The player starts already running toward the first glowing rooftop ledge.
+
+Do not create a title screen, menu, level select, onboarding overlay, or press-start state.
+
+Single idea: jump from ledge to ledge through rooftop checkpoints to reach the final billboard before the timer ends. Build a lively but contained skyline route with water towers, fire escapes, rooftop vents, billboards, clotheslines, distant traffic, window grids, and clear landing markers.
+
+Include timer, checkpoint count, reset, compact controls, and a close third-person camera. Make it bright, kinetic, legible, and playable immediately.

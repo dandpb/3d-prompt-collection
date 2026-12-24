@@ -1,0 +1,53 @@
+{
+  "scene": "rooftop-parkour",
+  "promptNumber": 31,
+  "promptTitle": "New York Rooftop Parkour",
+  "hook": "__parkour",
+  "renderer": "headless Chromium + ANGLE SwiftShader",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "fps": {
+    "samples": [
+      4,
+      5,
+      6
+    ],
+    "median": 5
+  },
+  "goalReached": false,
+  "hookState": {
+    "resetHero": "[function]",
+    "frameCount": "[function]",
+    "checkpoints": "[function]",
+    "totalCheckpoints": "[function]",
+    "finished": "[function]",
+    "failed": "[function]",
+    "timeLeft": "[function]",
+    "elapsed": "[function]",
+    "reset": "[function]",
+    "setAutopilot": "[function]",
+    "autopilotStep": "[function]",
+    "platforms": "[function]",
+    "goalReached": "[function]"
+  },
+  "screenshots": [
+    {
+      "label": "wide_establishing",
+      "path": "/agent/repos/wt-rooftop-parkour/scenes/grok/rooftop-parkour/judge/01_wide_establishing.png"
+    },
+    {
+      "label": "medium_section",
+      "path": "/agent/repos/wt-rooftop-parkour/scenes/grok/rooftop-parkour/judge/02_medium_section.png"
+    },
+    {
+      "label": "detail_cut",
+      "path": "/agent/repos/wt-rooftop-parkour/scenes/grok/rooftop-parkour/judge/03_detail_cut.png"
+    }
+  ],
+  "video": "/agent/repos/wt-rooftop-parkour/scenes/grok/rooftop-parkour/judge/play.webm",
+  "consoleErrors": [],
+  "consoleWarnings": [],
+  "consoleLineCount": 0
+}

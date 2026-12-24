@@ -688,9 +688,8 @@ window.addEventListener("resize", () => {
 });
 
 window.__parkour = {
-  get ready() {
-    return ready;
-  },
+  ready: () => ready,
+  resetHero: () => resetRun(),
   frameCount: () => frameCount,
   checkpoints: () => state.cpReached,
   totalCheckpoints: () => CHECKPOINT_COUNT,
