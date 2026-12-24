@@ -285,16 +285,22 @@ function makePyramid(x, z, scale) {
   const baseY = heightAt(x, z);
   mesh.position.set(x, baseY + scale * 0.78, z);
   mesh.castShadow = mesh.receiveShadow = true;
+  const capH = scale * 0.11;
+  const capGeo = new THREE.ConeGeometry(scale * 0.17, capH, 4);
+  capGeo.rotateY(Math.PI / 4);
   const cap = new THREE.Mesh(
-    new THREE.BoxGeometry(scale * 0.26, scale * 0.14, scale * 0.26),
+    capGeo,
     new THREE.MeshStandardMaterial({
-      color: 0xfff0c0,
-      emissive: new THREE.Color(0xffc840),
-      emissiveIntensity: 0.28,
-      roughness: 0.35,
-    })
+      color: 0xffe8a8,
+      emissive: new THREE.Color(0xffc030),
+      emissiveIntensity: 0.35,
+      metalness: 0.55,
+      roughness: 0.28,
+      flatShading: true,
+      fog: false,
+    }),
   );
-  cap.position.y = scale * 0.82;
+  cap.position.y = scale * 0.775 + capH * 0.5 - 0.08;
   mesh.add(cap);
   const plinth = new THREE.Mesh(
     new THREE.BoxGeometry(scale * 1.35, scale * 0.12, scale * 1.35),
@@ -415,6 +421,7 @@ const rider = new THREE.Mesh(
 );
 rider.position.set(0, 0.35, 0);
 board.add(rider);
+board.scale.setScalar(1.42);
 scene.add(board);
 
 const sprayCount = 400;
@@ -539,7 +546,7 @@ function snapWideShot() {
   snapCamera();
   const { p, tangent } = samplePath(0);
   const back = tangent.clone().normalize().multiplyScalar(-1);
-  const camPos = p.clone().add(back.multiplyScalar(15)).add(new THREE.Vector3(-6, 3.4, 0));
+  const camPos = p.clone().add(back.multiplyScalar(11)).add(new THREE.Vector3(-5.5, 3.2, 0));
   const floorY = heightAt(camPos.x, camPos.z);
   camPos.y = Math.max(camPos.y, floorY + 2.6);
   camera.position.copy(camPos);
