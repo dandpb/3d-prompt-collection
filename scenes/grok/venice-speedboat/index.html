@@ -129,8 +129,24 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(C.sky);
-scene.fog = new THREE.Fog(C.sky, 120, 520);
+function makeSunsetSky() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, "#5ba3ff");
+  g.addColorStop(0.45, "#f4c4a8");
+  g.addColorStop(0.75, "#ffb347");
+  g.addColorStop(1, "#fff0d8");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 4, 512);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  scene.background = tex;
+}
+makeSunsetSky();
+scene.fog = new THREE.Fog(0xf0c8a0, 100, 480);
 
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.4, 700);
 
@@ -370,7 +386,8 @@ function buildCity() {
   for (let si = 0; si < courseSamples.length - 1; si++) {
     const s = courseSamples[si];
     for (let side = -1; side <= 1; side += 2) {
-      if (rng() > 0.2) facade(cityGroup, rng, side, s);
+      facade(cityGroup, rng, side, s);
+      if (si % 2 === 0) facade(cityGroup, rng, side, { ...s, z: s.z + side * 3 });
     }
     if (si % 3 === 1) {
       const perp = sideOffset(s, 5);
@@ -418,7 +435,41 @@ function sideOffset(sample, lateral) {
   };
 }
 
+function buildCanalStart() {
+  const rng = seeded(77);
+  for (let z = 0; z < 95; z += 6) {
+    const sample = nearestSample(0, z);
+    for (let side = -1; side <= 1; side += 2) {
+      facade(cityGroup, rng, side, sample);
+    }
+    if (z % 18 === 0) {
+      const pal = sideOffset(sample, sample.width * 0.52);
+      mooringPole(pal.x, pal.z);
+      mooringPole(-pal.x, pal.z + 3);
+    }
+    if (z % 14 === 0) gondola(cityGroup, sample.x + (rng() - 0.5) * 2, z + 2, sample.yaw + Math.PI * 0.5);
+    if (z === 28) {
+      const gate = buildBridgeGate(28, sample.x, -1);
+      gate.visible = false;
+    }
+  }
+  const rialto = new THREE.Group();
+  rialto.position.set(0, 0, 52);
+  box(1.5, 8, 2.5, C.stone, rialto, -9, 0, 0);
+  box(1.5, 8, 2.5, C.stone, rialto, 9, 0, 0);
+  const arch = new THREE.Mesh(
+    new THREE.TorusGeometry(9, 0.7, 10, 28, Math.PI),
+    m(C.stone),
+  );
+  arch.position.set(0, 7.5, 0);
+  arch.rotation.z = Math.PI;
+  rialto.add(arch);
+  box(20, 0.6, 3, C.stone, rialto, 0, 8.2, 0);
+  cityGroup.add(rialto);
+}
+
 buildCity();
+buildCanalStart();
 
 // Boat
 const boat = new THREE.Group();
@@ -625,13 +676,18 @@ function updateGame(dt) {
 
 const camDesired = new THREE.Vector3();
 const camLook = new THREE.Vector3();
+let cameraMode = "chase";
+const wideChase = { pos: new THREE.Vector3(-12, 24, -8), look: new THREE.Vector3(2, 5, 55) };
+
 function updateCamera(dt) {
+  if (cameraMode === "wide") {
+    return;
+  }
   const fwd = new THREE.Vector3(Math.sin(boatState.yaw), 0, Math.cos(boatState.yaw));
   camLook.copy(boat.position).addScaledVector(fwd, 6);
   camDesired.copy(boat.position).addScaledVector(fwd, -14).add(new THREE.Vector3(0, 7.5, 0));
   camera.position.lerp(camDesired, Math.min(1, dt * 4));
-  const lookTarget = camLook.clone();
-  camera.lookAt(lookTarget);
+  camera.lookAt(camLook);
 }
 
 function snapCamera() {
@@ -724,6 +780,16 @@ window.__veniceSpeedboat = {
     updateCamera(dt);
   },
   gatesRemaining: () => GATE_COUNT - gatesPassed,
+  preset(name) {
+    cameraMode = name === "wide" ? "wide" : "chase";
+    if (cameraMode === "wide") {
+      camera.position.set(-5, 28, -20);
+      camera.lookAt(0, 6, 72);
+    } else {
+      snapCamera();
+    }
+    renderer.render(scene, camera);
+  },
 };
   </script>
 </body>

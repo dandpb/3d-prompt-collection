@@ -10,11 +10,11 @@
   },
   "fps": {
     "samples": [
-      9,
-      9,
-      9
+      4,
+      4,
+      6
     ],
-    "median": 9
+    "median": 4
   },
   "goalReached": true,
   "hookState": {
@@ -26,7 +26,8 @@
     "state": "[function]",
     "setBoat": "[function]",
     "tick": "[function]",
-    "gatesRemaining": "[function]"
+    "gatesRemaining": "[function]",
+    "preset": "[function]"
   },
   "screenshots": [
     {

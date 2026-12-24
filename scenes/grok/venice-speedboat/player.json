@@ -3,20 +3,20 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.reset(); document.getElementById('hud').style.visibility='hidden';",
-      "waitMs": 2800
+      "source": "api.reset(); api.preset('wide'); document.body.classList.add('photo');",
+      "waitMs": 3200
     },
     {
       "name": "medium_section",
       "type": "evaluate",
-      "source": "document.getElementById('hud').style.visibility=''; api.reset(); api.boost(true);",
-      "waitMs": 500
+      "source": "document.body.classList.remove('photo'); api.preset('chase');",
+      "waitMs": 12000
     },
     {
       "name": "detail_cut",
       "type": "evaluate",
-      "source": "api.tick(3); api.steer(0.12);",
-      "waitMs": 1600
+      "source": "",
+      "waitMs": 8000
     }
   ]
 }
