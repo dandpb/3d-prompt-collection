@@ -12,13 +12,13 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | 37 | thames-loop-island | `grok/thames-loop-island` | — | — | — | — | — | — | — | pending |
 | 38 | rainbow-london | `grok/rainbow-london` | — | — | — | — | — | — | — | pending |
 | 39 | venice-speedboat | `grok/venice-speedboat` | #8 | — | — | — | — | — | — | pending |
-| 40 | giza-sandboard | `grok/giza-sandboard` | — | — | — | — | — | — | — | pending |
+| 40 | giza-sandboard | `grok/giza-sandboard` | TBD | 3 | 1 | 4 | 4 | 3.0 | 1 → repolish | FAIL |
 | 41 | amazon-zipline | `grok/amazon-zipline` | — | — | — | — | — | — | — | pending |
 | 45 | starry-night | `grok/starry-night` | TBD | 2 | 2 | 2 | 5 | 2.75 | 1 → repolish | FAIL |
 
 | — | player+judge harness | `grok/player-agent` | [#12](https://github.com/dandpb/3d-prompt-collection/pull/12) | — | — | — | — | — | — | tools |
 
-**In flight:** #1–#4 new builds; #32 wreck + #34 cutaway re-polish loops.
+**In flight:** #1–#4 builds; repolish #32 #34 #35 #40 #45.
 
 _Queue: #1 → #63 README order (skip #31, #42). Step 3 re-polish for batch #32–#45, #56 pending._
 
