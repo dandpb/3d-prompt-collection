@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rainbow London Blockscape</title>
+  <style>
+    :root {
+      --ink: #1e2a3a;
+      --panel: rgba(255, 255, 255, 0.9);
+      --line: rgba(30, 42, 58, 0.12);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #ffd2a0;
+      color: var(--ink);
+      font-family: "Avenir Next", "Segoe UI", sans-serif;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    #madeby {
+      position: fixed;
+      right: 12px;
+      bottom: 10px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: lowercase;
+      color: rgba(20, 30, 45, 0.55);
+      pointer-events: none;
+      z-index: 3;
+    }
+    #trailer {
+      display: none;
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      z-index: 4;
+    }
+    #trailer.show { display: block; }
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+  .panel {
+      position: absolute;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      font-size: 12px;
+    }
+    #controls {
+      top: 14px;
+      left: 14px;
+      width: min(260px, calc(100vw - 28px));
+    }
+    #controls h2 {
+      margin: 0 0 8px;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 650;
+      opacity: 0.65;
+    }
+    #controls label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 6px 0;
+    }
+    #controls input[type="range"] { width: 120px; }
+    #controls .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    #controls button {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 8px;
+      padding: 5px 9px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+    #controls button.active {
+      background: #1e88e5;
+      color: #fff;
+      border-color: #1565c0;
+    }
+    #labels {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .landmark-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--line);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      display: none;
+    }
+    body.show-labels .landmark-label { display: block; }
+    body.photo #hud, body.photo #madeby { opacity: 0; pointer-events: none; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="madeby">made by Grok</div>
+  <div id="trailer">Made-by: Grok (Playground 3D)</div>
+  <div id="labels"></div>
+  <div id="hud">
+    <div id="controls" class="panel">
+      <h2>Rainbow London</h2>
+      <label><span>Traffic</span><input id="traffic" type="range" min="0" max="1" step="0.05" value="0.85"></label>
+      <label><span>Boats &amp; trains</span><input id="boats" type="checkbox" checked></label>
+      <label><span>Landmark labels</span><input id="labelToggle" type="checkbox"></label>
+      <label><span>Color pop</span><input id="saturation" type="range" min="0.6" max="1.4" step="0.05" value="1.15"></label>
+      <div class="row">
+        <button data-preset="hero" class="active">Hero</button>
+        <button data-preset="westminster">Westminster</button>
+        <button data-preset="river">River</button>
+        <button data-preset="skyline">Skyline</button>
+      </div>
+      <div class="row">
+        <button id="resetCam" type="button">Reset camera (R)</button>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const COL = {
+  stone: 0xc9b896,
+  cream: 0xf5e6d3,
+  brick: 0xc44d3a,
+  roof: 0xb23a3a,
+  green: 0x43a047,
+  park: 0x76ff03,
+  wmStone: 0xffca28,
+  wmCream: 0xfff9c4,
+  wmBrick: 0xd32f2f,
+  eyeTeal: 0x26c6da,
+  eyeCoral: 0xff7043,
+  cityBlue: 0x42a5f5,
+  towerCyan: 0x4fc3f7,
+  batterseaMint: 0xb2dfdb,
+  road: 0x4a4a4a,
+  plate: 0xbdbdbd,
+  stud: 0x9e9e9e,
+  gold: 0xffc107,
+  capsule: 0xffd54f,
+  white: 0xf8f8f8,
+  glass: 0x90caf9,
+  shard: 0x546e7a,
+  bridge: 0x64b5f6,
+  bridgeWhite: 0xeceff1,
+  battersea: 0xc5e1d8,
+  batterseaBrick: 0xbcaaa4,
+  bus: 0xe53935,
+  cab: 0x212121,
+  tube: 0x1565c0,
+  boat: 0xff7043,
+  tree: 0x2e7d32,
+  trunk: 0x6d4c41,
+  water: 0x29b6f6,
+};
+
+const BRICK = 0.42;
+const PROVE = new URLSearchParams(location.search).has("prove");
+if (PROVE) document.getElementById("trailer").classList.add("show");
+
+const LABELS = [
+  { id: "westminster", name: "Westminster", pos: new THREE.Vector3(-18, 16, 4) },
+  { id: "eye", name: "London Eye", pos: new THREE.Vector3(-14, 14, -6) },
+  { id: "buckingham", name: "Buckingham", pos: new THREE.Vector3(-22, 10, 14) },
+  { id: "stpauls", name: "St Paul's", pos: new THREE.Vector3(6, 18, 5) },
+  { id: "shard", name: "The Shard", pos: new THREE.Vector3(14, 22, -7) },
+  { id: "tower", name: "Tower Bridge", pos: new THREE.Vector3(29, 14, 0) },
+  { id: "battersea", name: "Battersea", pos: new THREE.Vector3(-28, 14, -8) },
+];
+
+/** @param {HTMLElement} root */
+function mountLabelDom(root) {
+  for (const spec of LABELS) {
+    const el = document.createElement("div");
+    el.className = "landmark-label";
+    el.dataset.id = spec.id;
+    el.textContent = spec.name;
+    root.appendChild(el);
+  }
+}
+
+class BrickPool {
+  constructor(brickSize = BRICK) {
+    this.brickSize = brickSize;
+    /** @type {Map<number, THREE.Matrix4[]>} */
+    this.batches = new Map();
+    this._dummy = new THREE.Object3D();
+    /** @type {THREE.InstancedMesh[]} */
+    this.meshes = [];
+    this._geom = new THREE.BoxGeometry(brickSize * 0.94, brickSize * 0.94, brickSize * 0.94);
+  }
+
+  /** @param {number} color */
+  _list(color) {
+    if (!this.batches.has(color)) this.batches.set(color, []);
+    return this.batches.get(color);
+  }
+
+  addBrick(ix, iy, iz, color) {
+    this._dummy.position.set(ix * this.brickSize, iy * this.brickSize + this.brickSize * 0.5, iz * this.brickSize);
+    this._dummy.rotation.set(0, 0, 0);
+    this._dummy.scale.set(1, 1, 1);
+    this._dummy.updateMatrix();
+    this._list(color).push(this._dummy.matrix.clone());
+  }
+
+  addBox(x0, y0, z0, sx, sy, sz, color) {
+    for (let dx = 0; dx < sx; dx++) {
+      for (let dy = 0; dy < sy; dy++) {
+        for (let dz = 0; dz < sz; dz++) {
+          this.addBrick(x0 + dx, y0 + dy, z0 + dz, color);
+        }
+      }
+    }
+  }
+
+  /** @param {THREE.Scene} scene */
+  build(scene) {
+    for (const [color, matrices] of this.batches) {
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.52,
+        metalness: color === COL.glass || color === COL.shard ? 0.35 : 0.06,
+      });
+      const mesh = new THREE.InstancedMesh(this._geom, mat, matrices.length);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      for (let i = 0; i < matrices.length; i++) mesh.setMatrixAt(i, matrices[i]);
+      mesh.instanceMatrix.needsUpdate = true;
+      scene.add(mesh);
+      this.meshes.push(mesh);
+    }
+  }
+
+  count() {
+    let total = 0;
+    for (const arr of this.batches.values()) total += arr.length;
+    return total;
+  }
+}
+
+/** @param {BrickPool} pool */
+function buildWestminster(pool, ox, oz) {
+  pool.addBox(ox, 0, oz, 18, 2, 10, COL.wmStone);
+  pool.addBox(ox, 2, oz, 18, 4, 10, COL.wmCream);
+  pool.addBox(ox + 2, 6, oz + 2, 14, 2, 6, COL.wmCream);
+  const tx = ox + 14;
+  const tz = oz + 2;
+  pool.addBox(tx, 0, tz, 4, 28, 4, COL.wmBrick);
+  pool.addBox(tx - 1, 24, tz - 1, 6, 4, 6, COL.stone);
+  pool.addBox(tx, 28, tz, 4, 6, 4, COL.brick);
+  pool.addBrick(tx + 1, 20, tz + 2, COL.gold);
+  pool.addBrick(tx + 2, 20, tz + 2, COL.gold);
+  pool.addBrick(tx + 1, 17, tz + 2, COL.gold);
+  pool.addBrick(tx + 2, 17, tz + 2, COL.gold);
+  pool.addBrick(tx + 1, 14, tz + 2, COL.gold);
+  pool.addBrick(tx + 2, 14, tz + 2, COL.gold);
+  pool.addBrick(tx + 1, 11, tz + 2, COL.gold);
+  pool.addBrick(tx + 2, 11, tz + 2, COL.gold);
+}
+
+/** @param {THREE.Group} parent */
+function buildLondonEye(parent, x, z) {
+  const g = new THREE.Group();
+  g.position.set(x * BRICK, BRICK * 2, z * BRICK);
+  const podMat = new THREE.MeshStandardMaterial({ color: COL.eyeCoral, metalness: 0.15, roughness: 0.35 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: COL.eyeTeal, metalness: 0.35, roughness: 0.4 });
+  const legMat = new THREE.MeshStandardMaterial({ color: COL.white, metalness: 0.25, roughness: 0.45 });
+
+  const wheel = new THREE.Group();
+  const spokes = 20;
+  for (let i = 0; i < spokes; i++) {
+    const ang = (i / spokes) * Math.PI * 2;
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.55, 1.05), podMat);
+    pod.position.set(Math.cos(ang) * 10, Math.sin(ang) * 10, 0);
+    pod.castShadow = true;
+    wheel.add(pod);
+    const rimBrick = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.75), rimMat);
+    rimBrick.position.set(Math.cos(ang) * 10, Math.sin(ang) * 10, 0);
+    wheel.add(rimBrick);
+  }
+  g.add(wheel);
+
+  for (let side = -1; side <= 1; side += 2) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.6, 14, 0.6), legMat);
+    leg.position.set(side * 4, 7, -6);
+    leg.rotation.x = -0.35;
+    leg.rotation.z = side * 0.25;
+    g.add(leg);
+  }
+  parent.add(g);
+  return { group: g, wheel };
+}
+
+/** @param {BrickPool} pool */
+function buildTowerBridgeStatic(pool, ox, oz) {
+  for (const side of [-1, 1]) {
+    const tx = ox + (side === -1 ? 2 : 16);
+    pool.addBox(tx, 0, oz - 3, 4, 18, 4, COL.towerCyan);
+    pool.addBox(tx - 1, 14, oz - 4, 6, 4, 6, COL.towerCyan);
+    pool.addBox(tx, 6, oz - 5, 4, 2, 6, COL.bridge);
+  }
+}
+
+/** @param {THREE.Group} animRoot */
+function buildTowerBridgeDecks(animRoot, ox, oz) {
+  const basculeL = new THREE.Group();
+  basculeL.position.set((ox + 7) * BRICK, BRICK * 1.2, oz * BRICK);
+  const basculeR = new THREE.Group();
+  basculeR.position.set((ox + 11) * BRICK, BRICK * 1.2, oz * BRICK);
+  const deckGeom = new THREE.BoxGeometry(BRICK * 4, BRICK * 0.35, BRICK * 8);
+  const deckMat = new THREE.MeshStandardMaterial({ color: COL.road });
+  const deckL = new THREE.Mesh(deckGeom, deckMat);
+  deckL.position.set(-BRICK * 2, 0, 0);
+  deckL.geometry.translate(BRICK * 2, 0, 0);
+  deckL.castShadow = true;
+  basculeL.add(deckL);
+  const deckRGeom = deckGeom.clone();
+  deckRGeom.translate(-BRICK * 2, 0, 0);
+  const deckR = new THREE.Mesh(deckRGeom, deckMat);
+  deckR.position.set(BRICK * 2, 0, 0);
+  deckR.castShadow = true;
+  basculeR.add(deckR);
+  animRoot.add(basculeL, basculeR);
+  poolRoadApproach(animRoot, ox, oz);
+  return { basculeL, basculeR };
+}
+
+function poolRoadApproach(animRoot, ox, oz) {
+  const mat = new THREE.MeshStandardMaterial({ color: COL.road });
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(BRICK * 22, BRICK * 0.35, BRICK * 10), mat);
+  deck.position.set((ox + 9) * BRICK, BRICK * 1.05, oz * BRICK);
+  deck.receiveShadow = true;
+  animRoot.add(deck);
+}
+
+/** @param {BrickPool} pool */
+function buildStPauls(pool, ox, oz) {
+  pool.addBox(ox, 0, oz, 12, 3, 12, COL.stone);
+  pool.addBox(ox + 2, 3, oz + 2, 8, 6, 8, COL.cream);
+  for (let ring = 0; ring < 5; ring++) {
+    const w = 10 - ring;
+    pool.addBox(ox + (12 - w) / 2, 9 + ring * 2, oz + (12 - w) / 2, w, 2, w, COL.stone);
+  }
+  pool.addBox(ox + 4, 19, oz + 4, 4, 4, 4, COL.cream);
+  pool.addBrick(ox + 5, 23, oz + 5, COL.gold);
+}
+
+/** @param {BrickPool} pool */
+function buildShard(pool, ox, oz) {
+  for (let level = 0; level < 36; level++) {
+    const shrink = Math.floor(level / 3);
+    const w = 8 - shrink;
+    if (w < 2) break;
+    const col = level > 18 ? COL.cityBlue : COL.cityBlue;
+    pool.addBox(ox + shrink, level, oz + shrink, w, 1, w, col);
+  }
+}
+
+/** @param {BrickPool} pool */
+function buildBuckingham(pool, ox, oz) {
+  pool.addBox(ox, 0, oz, 16, 2, 8, COL.cream);
+  pool.addBox(ox, 2, oz, 16, 5, 8, COL.stone);
+  pool.addBox(ox + 6, 2, oz - 1, 4, 6, 1, COL.brick);
+  pool.addBox(ox + 1, 7, oz + 1, 14, 1, 6, COL.stone);
+  for (let i = 0; i < 7; i++) pool.addBrick(ox + 2 + i * 2, 3, oz - 1, COL.glass);
+}
+
+/** @param {BrickPool} pool */
+function buildBattersea(pool, ox, oz) {
+  pool.addBox(ox, 0, oz, 14, 3, 10, COL.batterseaMint);
+  pool.addBox(ox + 1, 3, oz + 1, 12, 8, 8, COL.batterseaMint);
+  for (let i = 0; i < 4; i++) {
+    pool.addBox(ox + 2 + i * 3, 11, oz + 3, 2, 8, 2, COL.brick);
+    pool.addBox(ox + 2 + i * 3, 19, oz + 3, 2, 2, 2, COL.brick);
+  }
+}
+
+/** @param {BrickPool} pool */
+/** @param {BrickPool} pool */
+function buildPlaysetBase(pool) {
+  const x0 = -58;
+  const z0 = -38;
+  const sx = 116;
+  const sz = 76;
+  pool.addBox(x0, -4, z0, sx, 2, sz, COL.stud);
+  pool.addBox(x0, -2, z0, sx, 1, sz, COL.plate);
+  pool.addBox(x0 + 6, -1, z0 + 6, sx - 12, 1, sz - 12, COL.park);
+  for (let x = x0 + 1; x < x0 + sx - 1; x += 2) {
+    for (const z of [z0 + 1, z0 + sz - 2]) {
+      pool.addBrick(x, 0, z, COL.stud);
+    }
+  }
+  for (let z = z0 + 1; z < z0 + sz - 1; z += 2) {
+    for (const x of [x0 + 1, x0 + sx - 2]) {
+      pool.addBrick(x, 0, z, COL.stud);
+    }
+  }
+  for (let x = x0 + 3; x < x0 + sx - 3; x += 4) {
+    for (let z = z0 + 3; z < z0 + sz - 3; z += 4) {
+      if (Math.abs(z - 0) < 5 && x > -10 && x < 45) continue;
+      pool.addBrick(x, 0, z, COL.stud);
+    }
+  }
+}
+
+/** @param {BrickPool} pool */
+function buildStreetGrid(pool) {
+  const roads = [
+    { x0: -52, z0: 20, sx: 104, sz: 2 },
+    { x0: -52, z0: 24, sx: 104, sz: 2 },
+    { x0: -52, z0: -22, sx: 104, sz: 2 },
+    { x0: -20, z0: -30, sx: 2, sz: 58 },
+    { x0: 22, z0: -30, sx: 2, sz: 58 },
+    { x0: 48, z0: -28, sx: 2, sz: 54 },
+  ];
+  for (const r of roads) {
+    pool.addBox(r.x0, 0, r.z0, r.sx, 1, r.sz, COL.road);
+  }
+  for (let i = -48; i <= 48; i += 9) {
+    pool.addBrick(i, 0, 22, COL.road);
+    pool.addBrick(i, 0, -22, COL.road);
+  }
+}
+
+function buildFillerCity(pool) {
+  const blocks = [
+    [-8, 8, 6, 5, 8],
+    [5, 10, 5, 4, 7],
+    [-5, -12, 5, 4, 6],
+    [18, -10, 6, 5, 7],
+    [40, 6, 5, 4, 6],
+    [-50, 4, 4, 5, 5],
+    [-42, 14, 5, 4, 5],
+    [-38, -8, 6, 3, 6],
+    [24, 12, 4, 5, 5],
+    [44, -6, 5, 4, 4],
+    [-12, 18, 4, 3, 5],
+    [8, -26, 5, 3, 6],
+    [30, 18, 4, 4, 4],
+    [-28, 22, 5, 3, 4],
+  ];
+  for (const [bx, bz, w, h, d] of blocks) {
+    const c = (bx + bz) % 2 === 0 ? COL.brick : COL.cream;
+    pool.addBox(bx, 0, bz, w, h, d, c);
+    pool.addBox(bx, h, bz, w, 1, d, COL.roof);
+  }
+  for (let i = 0; i < 24; i++) {
+    const tx = -60 + i * 5;
+    const tz = 10 + (i % 3) * 4;
+    pool.addBrick(tx, 0, tz, COL.trunk);
+    pool.addBox(tx, 1, tz, 1, 3, 1, COL.tree);
+    pool.addBox(tx - 1, 3, tz, 3, 2, 3, COL.tree);
+  }
+}
+
+/** @param {BrickPool} pool */
+function buildThamesBanks(pool) {
+  for (let x = -70; x < 85; x++) {
+    const wave = Math.sin(x * 0.15) * 2;
+    pool.addBox(x, -1, Math.round(wave) - 3, 1, 1, 2, COL.park);
+    pool.addBox(x, -1, Math.round(wave) + 2, 1, 1, 2, COL.park);
+  }
+}
+
+function thamesZ(x) {
+  return Math.sin(x * 0.12) * 2.5;
+}
+
+/** @param {THREE.Scene} scene */
+function makeThames(scene) {
+  const geom = new THREE.PlaneGeometry(120, 14, 1, 1);
+  const mat = new THREE.MeshStandardMaterial({
+    color: COL.water,
+    roughness: 0.15,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.92,
+  });
+  const water = new THREE.Mesh(geom, mat);
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(5 * BRICK, BRICK * 0.15, 0);
+  water.receiveShadow = true;
+  scene.add(water);
+  return water;
+}
+
+const cloudGroup = new THREE.Group();
+const cloudBrickMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.02 });
+
+function addCloudBrick(cloudRoot, bx, by, bz, sx, sy, sz) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), cloudBrickMat);
+  m.position.set(bx, by, bz);
+  m.castShadow = true;
+  cloudRoot.add(m);
+}
+
+function makeBrickCloud(x, y, z, seed) {
+  const g = new THREE.Group();
+  const r = (n) => {
+    const s = Math.sin(seed * 127.1 + n * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const chunks = 5 + Math.floor(r(1) * 4);
+  for (let i = 0; i < chunks; i++) {
+    const cx = (r(i + 2) - 0.5) * 8;
+    const cy = (r(i + 5) - 0.5) * 2;
+    const cz = (r(i + 8) - 0.5) * 4;
+    addCloudBrick(g, cx, cy, cz, 2 + r(i + 11) * 3, 0.9 + r(i + 14) * 0.6, 1.6 + r(i + 17) * 2.2);
+  }
+  g.position.set(x, y, z);
+  return g;
+}
+
+/** @param {THREE.Scene} scene */
+function makeSky(scene) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, "#3a8fd8");
+  grad.addColorStop(0.42, "#6eb8f0");
+  grad.addColorStop(1, "#ffd2a0");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 4, 512);
+  const skyTex = new THREE.CanvasTexture(canvas);
+  skyTex.colorSpace = THREE.SRGBColorSpace;
+  scene.background = skyTex;
+  for (let c = 0; c < 8; c++) {
+    cloudGroup.add(
+      makeBrickCloud(-120 + c * 32 + (c % 2) * 8, 38 + (c % 3) * 6, -60 + c * 18, c * 1.7 + 3),
+    );
+  }
+  scene.add(cloudGroup);
+}
+
+/** @param {THREE.Curve3} curve @param {THREE.Color} color */
+function makeVehicleMesh(color, scale = 1) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(1.8 * scale, 0.7 * scale, 0.9 * scale),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.45 })
+  );
+  body.position.y = 0.35 * scale;
+  body.castShadow = true;
+  g.add(body);
+  return g;
+}
+
+/** @param {THREE.Scene} scene @param {THREE.Curve3[]} roadCurves */
+function spawnRoadAgents(scene, roadCurves) {
+  const agents = [];
+  const busMesh = makeVehicleMesh(COL.bus, 1.1);
+  const cabMesh = makeVehicleMesh(COL.cab, 0.85);
+  for (let i = 0; i < 10; i++) {
+    const curve = roadCurves[i % roadCurves.length];
+    const isBus = i % 3 !== 1;
+    const mesh = (isBus ? busMesh : cabMesh).clone();
+    scene.add(mesh);
+    agents.push({ curve, mesh, speed: 0.06 + (i % 4) * 0.015, phase: i / 10, kind: isBus ? "bus" : "cab" });
+  }
+  return agents;
+}
+
+/** @param {THREE.Scene} scene */
+function spawnBoats(scene) {
+  const agents = [];
+  const pts = [];
+  for (let x = -60; x <= 70; x += 4) {
+    pts.push(new THREE.Vector3(x * BRICK, BRICK * 0.4, thamesZ(x) * BRICK));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  for (let i = 0; i < 4; i++) {
+    const boat = makeVehicleMesh(COL.boat, 0.7);
+    boat.scale.set(1.3, 1, 2);
+    scene.add(boat);
+    agents.push({ curve, mesh: boat, speed: 0.04 + i * 0.008, phase: i * 0.22, kind: "boat" });
+  }
+  return agents;
+}
+
+/** @param {THREE.Scene} scene */
+function spawnTubeTrain(scene) {
+  const pts = [
+    new THREE.Vector3(-45 * BRICK, BRICK * 2.2, 12 * BRICK),
+    new THREE.Vector3(-15 * BRICK, BRICK * 2.2, 12 * BRICK),
+    new THREE.Vector3(15 * BRICK, BRICK * 2.2, 12 * BRICK),
+    new THREE.Vector3(45 * BRICK, BRICK * 2.2, 12 * BRICK),
+  ];
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const train = new THREE.Group();
+  for (let c = 0; c < 3; c++) {
+    const car = new THREE.Mesh(
+      new THREE.BoxGeometry(BRICK * 3.5, BRICK * 1.3, BRICK * 1.4),
+      new THREE.MeshStandardMaterial({ color: COL.tube })
+    );
+    car.position.x = c * BRICK * 3.8;
+    car.castShadow = true;
+    train.add(car);
+  }
+  scene.add(train);
+  return [{ curve, mesh: train, speed: 0.08, phase: 0, kind: "tube" }];
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xffd2a0, 130, 300);
+
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 18;
+controls.maxDistance = 160;
+controls.maxPolarAngle = Math.PI * 0.48;
+
+const presets = {
+  hero: { pos: new THREE.Vector3(54, 46, 50), target: new THREE.Vector3(0, 5, 0) },
+  westminster: { pos: new THREE.Vector3(-8, 18, 22), target: new THREE.Vector3(-16, 10, 5) },
+  river: { pos: new THREE.Vector3(12, 22, 28), target: new THREE.Vector3(5, 2, 0) },
+  skyline: { pos: new THREE.Vector3(38, 26, -22), target: new THREE.Vector3(18, 12, -2) },
+};
+
+function applyPreset(name) {
+  const p = presets[name] ?? presets.hero;
+  camera.position.copy(p.pos);
+  controls.target.copy(p.target);
+  controls.update();
+  document.querySelectorAll("#controls button[data-preset]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.preset === name);
+  });
+}
+
+applyPreset("hero");
+
+const hemi = new THREE.HemisphereLight(0xb3e5fc, 0xe8f5e9, 0.85);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff8e1, 1.35);
+sun.position.set(50, 80, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -80;
+sun.shadow.camera.right = 80;
+sun.shadow.camera.top = 80;
+sun.shadow.camera.bottom = -80;
+scene.add(sun);
+
+const animRoot = new THREE.Group();
+scene.add(animRoot);
+const pool = new BrickPool();
+buildPlaysetBase(pool);
+buildStreetGrid(pool);
+buildThamesBanks(pool);
+buildWestminster(pool, -52, 6);
+buildBuckingham(pool, -58, 26);
+buildBattersea(pool, -72, -18);
+buildStPauls(pool, 12, 5);
+buildShard(pool, 32, -16);
+buildFillerCity(pool);
+buildTowerBridgeStatic(pool, 68, 0);
+pool.build(scene);
+
+const eye = buildLondonEye(animRoot, -34, -14);
+const bridge = buildTowerBridgeDecks(animRoot, 68, 0);
+makeThames(scene);
+makeSky(scene);
+
+const roadCurves = [
+  new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-60 * BRICK, BRICK * 1.05, 18 * BRICK),
+    new THREE.Vector3(-20 * BRICK, BRICK * 1.05, 18 * BRICK),
+    new THREE.Vector3(25 * BRICK, BRICK * 1.05, 18 * BRICK),
+    new THREE.Vector3(60 * BRICK, BRICK * 1.05, 16 * BRICK),
+  ]),
+  new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-55 * BRICK, BRICK * 1.05, 22 * BRICK),
+    new THREE.Vector3(-15 * BRICK, BRICK * 1.05, 22 * BRICK),
+    new THREE.Vector3(35 * BRICK, BRICK * 1.05, 20 * BRICK),
+  ]),
+  new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-25 * BRICK, BRICK * 1.05, -18 * BRICK),
+    new THREE.Vector3(5 * BRICK, BRICK * 1.05, -20 * BRICK),
+    new THREE.Vector3(40 * BRICK, BRICK * 1.05, -16 * BRICK),
+  ]),
+];
+
+let roadAgents = spawnRoadAgents(scene, roadCurves);
+let boatAgents = spawnBoats(scene);
+let tubeAgents = spawnTubeTrain(scene);
+
+const crowdGeom = new THREE.SphereGeometry(0.18, 6, 6);
+const crowdMat = new THREE.MeshStandardMaterial({ color: 0xffab91, roughness: 0.8 });
+const crowdMesh = new THREE.InstancedMesh(crowdGeom, crowdMat, 48);
+crowdMesh.castShadow = true;
+const crowdData = [];
+const crowdDummy = new THREE.Object3D();
+for (let i = 0; i < 48; i++) {
+  const base = new THREE.Vector3(
+    (-40 + Math.random() * 90) * BRICK,
+    BRICK * 0.35,
+    (-8 + Math.random() * 28) * BRICK
+  );
+  crowdData.push({ base, phase: Math.random() * Math.PI * 2 });
+  crowdDummy.position.copy(base);
+  crowdDummy.updateMatrix();
+  crowdMesh.setMatrixAt(i, crowdDummy.matrix);
+}
+crowdMesh.instanceMatrix.needsUpdate = true;
+scene.add(crowdMesh);
+
+const pigeonGeom = new THREE.BoxGeometry(0.22, 0.12, 0.32);
+const pigeonMat = new THREE.MeshStandardMaterial({ color: 0x90a4ae });
+const pigeonMesh = new THREE.InstancedMesh(pigeonGeom, pigeonMat, 16);
+const pigeonData = [];
+for (let i = 0; i < 16; i++) {
+  pigeonData.push({
+    x: (-30 + Math.random() * 70) * BRICK,
+    z: (-4 + Math.random() * 10) * BRICK,
+    phase: Math.random() * 10,
+  });
+}
+scene.add(pigeonMesh);
+
+const state = {
+  traffic: 0.85,
+  boatsEnabled: true,
+  labels: false,
+  bridgeLift: 0,
+  time: 0,
+};
+
+const labelRoot = document.getElementById("labels");
+mountLabelDom(labelRoot);
+
+const trafficEl = document.getElementById("traffic");
+const boatsEl = document.getElementById("boats");
+const labelEl = document.getElementById("labelToggle");
+
+trafficEl.addEventListener("input", () => {
+  state.traffic = Number(trafficEl.value);
+});
+boatsEl.addEventListener("change", () => {
+  state.boatsEnabled = boatsEl.checked;
+});
+labelEl.addEventListener("change", () => {
+  state.labels = labelEl.checked;
+  document.body.classList.toggle("show-labels", state.labels);
+});
+const saturationEl = document.getElementById("saturation");
+saturationEl.addEventListener("input", () => {
+  renderer.toneMappingExposure = Number(saturationEl.value);
+});
+
+document.querySelectorAll("#controls button[data-preset]").forEach((btn) => {
+  btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+});
+document.getElementById("resetCam").addEventListener("click", () => applyPreset("hero"));
+window.addEventListener("keydown", (e) => {
+  if (e.key === "r" || e.key === "R") applyPreset("hero");
+  if (e.key === "1") applyPreset("hero");
+  if (e.key === "2") applyPreset("westminster");
+  if (e.key === "3") applyPreset("river");
+  if (e.key === "4") applyPreset("skyline");
+});
+
+/** @param {typeof roadAgents[0]} agent @param {number} dt */
+function updateAgent(agent, dt, gateFn) {
+  if (gateFn && !gateFn()) {
+    agent.mesh.visible = false;
+    return;
+  }
+  agent.phase = (agent.phase + agent.speed * dt * state.traffic) % 1;
+  const t = agent.phase;
+  const pos = agent.curve.getPointAt(t);
+  const tan = agent.curve.getTangentAt(t);
+  agent.mesh.position.copy(pos);
+  agent.mesh.visible = state.traffic > 0.05;
+  if (agent.kind === "boat") {
+    agent.mesh.position.y = BRICK * 0.45;
+  }
+  agent.mesh.rotation.y = Math.atan2(tan.x, tan.z);
+}
+
+function updateLabels() {
+  if (!state.labels) return;
+  const v = new THREE.Vector3();
+  for (const spec of LABELS) {
+    const el = labelRoot.querySelector(`[data-id="${spec.id}"]`);
+    if (!el) continue;
+    v.copy(spec.pos);
+    v.project(camera);
+    const x = (v.x * 0.5 + 0.5) * window.innerWidth;
+    const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+  }
+}
+
+const clock = new THREE.Clock();
+let ready = false;
+let frameCount = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  state.time += dt;
+
+  eye.wheel.rotation.z += dt * 0.12;
+
+  const liftPhase = (Math.sin(state.time * 0.25) + 1) * 0.5;
+  const liftAngle = liftPhase > 0.92 ? (liftPhase - 0.92) / 0.08 * 0.55 : 0;
+  bridge.basculeL.rotation.z = liftAngle;
+  bridge.basculeR.rotation.z = -liftAngle;
+  state.bridgeLift = liftAngle;
+
+  const bridgeOpen = liftAngle < 0.35;
+  for (const agent of roadAgents) updateAgent(agent, dt, () => bridgeOpen || agent.mesh.position.x < 68 * BRICK || agent.mesh.position.x > 78 * BRICK);
+  if (state.boatsEnabled) {
+    for (const agent of boatAgents) updateAgent(agent, dt, () => true);
+    for (const agent of tubeAgents) updateAgent(agent, dt, () => true);
+  } else {
+    for (const agent of [...boatAgents, ...tubeAgents]) agent.mesh.visible = false;
+  }
+
+  for (let i = 0; i < crowdData.length; i++) {
+    const c = crowdData[i];
+    const bob = Math.sin(state.time * 3 + c.phase) * 0.04;
+  const drift = Math.sin(state.time * 0.4 + c.phase) * 0.12;
+    crowdDummy.position.set(c.base.x + drift, c.base.y + bob, c.base.z);
+    crowdDummy.updateMatrix();
+    crowdMesh.setMatrixAt(i, crowdDummy.matrix);
+  }
+  crowdMesh.instanceMatrix.needsUpdate = true;
+
+  for (let i = 0; i < pigeonData.length; i++) {
+    const p = pigeonData[i];
+    const hop = Math.abs(Math.sin(state.time * 5 + p.phase)) * 0.08;
+    crowdDummy.position.set(p.x + Math.sin(state.time + p.phase) * 0.3, BRICK * 0.25 + hop, p.z);
+    crowdDummy.rotation.y = state.time + p.phase;
+    crowdDummy.updateMatrix();
+    pigeonMesh.setMatrixAt(i, crowdDummy.matrix);
+  }
+  pigeonMesh.instanceMatrix.needsUpdate = true;
+
+  controls.update();
+  updateLabels();
+  renderer.render(scene, camera);
+  frameCount++;
+  if (!ready && frameCount > 4) ready = true;
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+animate();
+
+function checksum() {
+  let h = pool.count();
+  h = (h * 31 + Math.round(state.time * 100)) | 0;
+  return h >>> 0;
+}
+
+window.__rainbowLondon = {
+  ready: () => ready,
+  frameCount: () => frameCount,
+  goalReached: () => ready && frameCount > 30,
+  resetHero: () => applyPreset("hero"),
+  landmarks: ["westminster", "londonEye", "towerBridge", "stPauls", "shard", "buckingham", "battersea"],
+  preset: applyPreset,
+  setLabels: (on) => {
+    state.labels = !!on;
+    labelEl.checked = state.labels;
+    document.body.classList.toggle("show-labels", state.labels);
+  },
+  get trafficDensity() { return state.traffic; },
+  get boatsEnabled() { return state.boatsEnabled; },
+  bridgeLift: () => state.bridgeLift,
+  brickCount: () => pool.count(),
+  checksum,
+  sampleFps: async () => {
+    const samples = [];
+    for (let s = 0; s < 3; s++) {
+      let n = 0;
+      const t0 = performance.now();
+      await new Promise((resolve) => {
+        function loop(t) {
+          n++;
+          if (t - t0 >= 1000) resolve();
+          else requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      });
+      samples.push(n);
+    }
+    samples.sort((a, b) => a - b);
+    return { samples, median: samples[1] };
+  },
+};
+  </script>
+</body>
+</html>
