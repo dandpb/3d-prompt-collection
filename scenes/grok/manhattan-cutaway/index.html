@@ -75,7 +75,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 const CUT_TINT = new THREE.Color(0xc5ddf5);
-const clipPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), -12);
+// Clip the street-facing façade (high +x); keep the dollhouse interior (x <= depth).
+const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 12);
 const clipPlanes = [clipPlane];
 
 const sim = {
@@ -107,7 +108,7 @@ const movable = {
 };
 
 const presets = {
-  hero: { pos: [-32, 38, 34], target: [10, 13, 0] },
+  hero: { pos: [-35, 8, 24], target: [4, -2, -6] },
   platform: { pos: [-26, -4, 10], target: [5, -9, 1] },
   utilities: { pos: [-28, 4, -8], target: [5, -5, -8] },
   apts: { pos: [-30, 28, -8], target: [7, 16, -10] },
@@ -149,10 +150,10 @@ scene.background = new THREE.Color(0xb8d4f0);
 scene.fog = new THREE.Fog(0xa8c8e8, 55, 165);
 
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 280);
-camera.position.set(-32, 38, 34);
+camera.position.set(-35, 8, 24);
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(10, 13, 0);
+controls.target.set(4, -2, -6);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.minDistance = 18;
@@ -326,8 +327,9 @@ function stackBuilding(x0, x1, z0, z1, stacks, facadeMat) {
   for (const fl of stacks) {
     const y0 = fl.y0;
     const y1 = fl.y1;
-    slab(0, x1, y0, y1, z0, z1, matConcrete);
+    slab(x0, x1, y0, y1, z0, z1, matConcrete);
     slab(x1 - 0.15, x1, y0, y1, z0, z1, facadeMat);
+    slab(x0, x0 + 0.14, y0, y1, z0, z1, matCut);
     roomInterior(x0 + 0.2, x1 - 0.3, y0, y1, z0 + 0.2, z1 - 0.2, fl.kind, fl.warmth);
     floorPlans.push(fl);
     if (fl.kind !== "parking" && fl.kind !== "vault") {
@@ -343,7 +345,8 @@ function stackBuilding(x0, x1, z0, z1, stacks, facadeMat) {
           side: THREE.DoubleSide,
         })
       );
-      win.position.set(0.05, (y0 + y1) * 0.5, THREE.MathUtils.lerp(z0 + 1, z1 - 1, Math.random()));
+      win.position.set(x1 - 0.12, (y0 + y1) * 0.5, THREE.MathUtils.lerp(z0 + 1, z1 - 1, Math.random()));
+      win.rotation.y = Math.PI / 2;
       world.add(win);
     }
   }
@@ -482,7 +485,7 @@ function buildSkyline() {
   const m = new THREE.Matrix4();
   const col = new THREE.Color();
   for (let i = 0; i < count; i++) {
-    const x = -58 - Math.random() * 45;
+    const x = -24 - Math.random() * 22;
     const z = -58 + Math.random() * 116;
     const h = 18 + Math.random() * 95;
     const w = 3.5 + Math.random() * 11;
@@ -533,8 +536,8 @@ function applyTimeOfDay() {
 }
 
 function applySectionDepth() {
-  const depthX = THREE.MathUtils.lerp(3, 16, sim.sectionDepth);
-  clipPlane.constant = -depthX;
+  const depthX = THREE.MathUtils.lerp(3, 15.5, sim.sectionDepth);
+  clipPlane.constant = depthX;
 }
 
 function updateElevators(dt) {
@@ -600,16 +603,20 @@ function tick(dt) {
   applySectionDepth();
 }
 
+let lastFrameMs = performance.now();
+
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(0.05, clock.getDelta());
+  const now = performance.now();
+  const dt = Math.min(0.35, Math.max(0.001, (now - lastFrameMs) * 0.001));
+  lastFrameMs = now;
   tick(dt);
   controls.update();
   renderer.render(scene, camera);
 }
 
-const clock = new THREE.Clock();
 animate();
+applySectionDepth();
 readyFlag = true;
 
 function goPreset(name) {

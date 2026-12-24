@@ -3,7 +3,7 @@
     {
       "name": "hero_cutaway",
       "type": "evaluate",
-      "source": "api.preset('hero'); api.setTimeOfDay(0.56); api.setSectionDepth(0.78); api.setActivity(0.9); api.advance(3200);",
+      "source": "api.preset('hero'); api.setTimeOfDay(0.58); api.setSectionDepth(0.82); api.setActivity(0.92); api.advance(3600);",
       "waitMs": 900
     },
     {
@@ -30,6 +30,11 @@
       "source": "api.advance(1200);",
       "waitMs": 500
     },
-    { "name": "finish", "type": "evaluate", "source": "", "waitMs": 400 }
+    {
+      "name": "final",
+      "type": "evaluate",
+      "source": "api.preset('platform'); api.setTimeOfDay(0.55); api.setSectionDepth(0.82); document.body.classList.add('photo');",
+      "waitMs": 700
+    }
   ]
 }
