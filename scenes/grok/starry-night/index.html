@@ -93,6 +93,15 @@ function spiralBias(x, y) {
   return { tx: -Math.sin(ang) * 0.35, ty: Math.cos(ang) * 0.35 };
 }
 
+function flowTangent(x, y) {
+  const sb = spiralBias(x, y);
+  return Math.atan2(sb.ty, sb.tx);
+}
+
+function waveTangent(x, y) {
+  return Math.atan2(Math.sin(y * 0.11 + x * 0.04) * 0.85, 1);
+}
+
 function lerpColor(a, b, t, out = new THREE.Color()) {
   return out.copy(a).lerp(b, t);
 }
@@ -125,9 +134,13 @@ const _quat = new THREE.Quaternion();
 const _scale = new THREE.Vector3(1, 1, 1);
 const _euler = new THREE.Euler();
 
-function placeStroke(mesh, i, x, y, z, rotZ, sx, sy, color) {
+function placeStroke(mesh, i, x, y, z, rotZ, sx, sy, color, aligned = false) {
   _pos.set(x, y, z);
-  _euler.set(0.1 * (hash3(x, y, z) - 0.5), 0, rotZ);
+  if (aligned) {
+    _euler.set(0, 0, rotZ);
+  } else {
+    _euler.set(0.1 * (hash3(x, y, z) - 0.5), 0, rotZ);
+  }
   _quat.setFromEuler(_euler);
   _scale.set(sx, sy, 1);
   _m4.compose(_pos, _quat, _scale);
@@ -138,81 +151,83 @@ function placeStroke(mesh, i, x, y, z, rotZ, sx, sy, color) {
 function fillSkyStrokes(bundle) {
   const { mesh, meta, count } = bundle;
   let i = 0;
-  const stars = [
-    [6, 22, -2], [-4, 24, 1], [10, 19, -3], [-8, 20, 2], [2, 26, -1],
-    [-12, 18, 0], [14, 16, -4], [-2, 21, 3], [8, 24, 1], [-6, 26, -2], [0, 23, 2],
-  ];
-  const edgeN = Math.floor(count * 0.16);
-  const swirlEnd = Math.floor(count * 0.62);
-  while (i < count) {
+  const edgeN = Math.floor(count * 0.14);
+  const swirlEnd = Math.floor(count * 0.68);
+  const swirlSpan = swirlEnd - edgeN;
+
+  while (i < edgeN) {
+    const band = Math.random();
     let x;
     let y;
-    let z;
-    let sx;
-    let sy;
-    if (i < edgeN) {
-      const band = Math.random();
-      if (band < 0.22) {
-        x = -26 - Math.random() * 10;
-        y = 9 + Math.random() * 18;
-      } else if (band < 0.44) {
-        x = 26 + Math.random() * 10;
-        y = 9 + Math.random() * 18;
-      } else if (band < 0.72) {
-        x = (Math.random() - 0.5) * 58;
-        y = 6.5 + Math.random() * 3.5;
-      } else {
-        x = (Math.random() - 0.5) * 58;
-        y = 25 + Math.random() * 4;
-      }
-      z = -12 - Math.random() * 30;
-      sx = 2.4 + Math.random() * 4.2;
-      sy = 0.28 + Math.random() * 0.52;
-    } else if (i < swirlEnd) {
-      const arm = i % 2 === 0 ? 1 : -1;
-      const t = ((i - edgeN) / (swirlEnd - edgeN)) * Math.PI * 3;
-      const r = 3 + (i / count) * 24;
-      x = Math.cos(t) * r * arm * 0.65 + (Math.random() - 0.5) * 8;
-      y = 11 + Math.sin(t * 0.8) * 5 + r * 0.5 + (Math.random() - 0.5) * 6;
-      z = (Math.random() - 0.5) * 18 - 6;
-      sx = 1.35 + Math.random() * 2.6;
-      sy = 0.22 + Math.random() * 0.42;
+    if (band < 0.22) {
+      x = -26 - Math.random() * 10;
+      y = 9 + Math.random() * 18;
+    } else if (band < 0.44) {
+      x = 26 + Math.random() * 10;
+      y = 9 + Math.random() * 18;
+    } else if (band < 0.72) {
+      x = (Math.random() - 0.5) * 58;
+      y = 6.8 + Math.random() * 3.2;
     } else {
-      x = (Math.random() - 0.5) * 56;
-      y = 7 + Math.random() * 20;
-      z = -10 - Math.random() * 32;
-      sx = 1.35 + Math.random() * 2.6;
-      sy = 0.18 + Math.random() * 0.38;
+      x = (Math.random() - 0.5) * 58;
+      y = 25 + Math.random() * 3.5;
     }
+    const z = -12 - Math.random() * 28;
+    const rot = band < 0.72 ? waveTangent(x, y) : flowTangent(x, y);
+    const sx = 2.6 + Math.random() * 3.2;
+    const sy = 0.2 + Math.random() * 0.14;
     const river = noise3(x * 0.15, y * 0.12, z * 0.1);
-    const col = river > 0.55
-      ? lerpColor(PALETTE.riverPale, PALETTE.cobalt, 0.35 + Math.random() * 0.3)
-      : lerpColor(PALETTE.ultramarine, PALETTE.cobalt, 0.2 + river);
-    if (Math.random() < 0.08) col.lerp(PALETTE.yellow, 0.25);
-    placeStroke(mesh, i, x, y, z, Math.atan2(y - 16, x + 2) + (Math.random() - 0.5), sx, sy, col);
+    const col = lerpColor(PALETTE.ultramarine, PALETTE.cobalt, 0.25 + river * 0.45);
+    placeStroke(mesh, i, x, y, z, rot, sx, sy, col, true);
     const mi = i * 4;
     meta[mi] = x;
     meta[mi + 1] = y;
     meta[mi + 2] = z;
-    meta[mi + 3] = 0.35 + Math.random() * 0.9;
+    meta[mi + 3] = 0.45 + Math.random() * 0.35;
     i++;
   }
-  for (const [sx, sy, sz] of stars) {
-    for (let k = 0; k < 28 && i < count; k++) {
-      const ang = Math.random() * Math.PI * 2;
-      const rad = Math.random() * 2.5;
-      const col = lerpColor(PALETTE.yellow, PALETTE.ochre, Math.random());
-      placeStroke(
-        mesh, i++,
-        sx + Math.cos(ang) * rad,
-        sy + Math.sin(ang) * rad * 0.5,
-        sz + (Math.random() - 0.5) * 2,
-        ang,
-        0.5 + Math.random(),
-        0.1 + Math.random() * 0.15,
-        col
-      );
-    }
+
+  for (let j = 0; j < swirlSpan && i < swirlEnd; j++) {
+    const t = j / swirlSpan;
+    const turns = 2.35;
+    const ang = t * Math.PI * 2 * turns;
+    const r = 3.5 + t * 21;
+    const arm = j % 2 === 0 ? 1 : -0.88;
+    const x = Math.cos(ang) * r * arm * 0.52 - 1 + (hash3(j, 2, 1) - 0.5) * 1.2;
+    const y = 12.5 + Math.sin(ang * 0.62) * r * 0.36 + t * 7 + (hash3(j, 3, 2) - 0.5) * 0.8;
+    const z = -5 - t * 14 + (hash3(j, 4, 3) - 0.5) * 3;
+    const rot = ang + Math.PI * 0.5;
+    const sx = 2.1 + hash3(x, y, z) * 1.6;
+    const sy = 0.16 + hash3(z, x, y) * 0.1;
+    const river = noise3(x * 0.15, y * 0.12, z * 0.1);
+    const col = river > 0.52
+      ? lerpColor(PALETTE.riverPale, PALETTE.cobalt, 0.4 + river * 0.35)
+      : lerpColor(PALETTE.ultramarine, PALETTE.cobalt, 0.22 + river);
+    placeStroke(mesh, i, x, y, z, rot, sx, sy, col, true);
+    const mi = i * 4;
+    meta[mi] = x;
+    meta[mi + 1] = y;
+    meta[mi + 2] = z;
+    meta[mi + 3] = 0.55 + t * 0.35;
+    i++;
+  }
+
+  while (i < count) {
+    const x = (Math.random() - 0.5) * 52;
+    const y = 8 + Math.random() * 16;
+    const z = -10 - Math.random() * 28;
+    const rot = flowTangent(x, y);
+    const sx = 1.9 + Math.random() * 1.8;
+    const sy = 0.17 + Math.random() * 0.12;
+    const river = noise3(x * 0.15, y * 0.12, z * 0.1);
+    const col = lerpColor(PALETTE.ultramarine, PALETTE.cobalt, 0.2 + river);
+    placeStroke(mesh, i, x, y, z, rot, sx, sy, col, true);
+    const mi = i * 4;
+    meta[mi] = x;
+    meta[mi + 1] = y;
+    meta[mi + 2] = z;
+    meta[mi + 3] = 0.4 + Math.random() * 0.5;
+    i++;
   }
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -254,8 +269,7 @@ function advectStrokes(bundle, t, flowMul) {
     mesh.getMatrixAt(i, _m4);
     _m4.decompose(_pos, _quat, _scale);
     _pos.set(x, y, z);
-    _euler.setFromQuaternion(_quat);
-    _euler.z += Math.atan2(f.y + sb.ty, f.x + sb.tx) * 0.04 + 0.015 * sp;
+    _euler.set(0, 0, flowTangent(x, y) + (hash3(x, y, sp) - 0.5) * 0.06);
     _quat.setFromEuler(_euler);
     _m4.compose(_pos, _quat, _scale);
     mesh.setMatrixAt(i, _m4);
@@ -333,47 +347,76 @@ function buildHills() {
   return bundle;
 }
 
+function addStarHalos(parent, layers = 5) {
+  for (let k = 0; k < layers; k++) {
+    const inner = 0.55 + k * 0.55;
+    const outer = inner + 0.38;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(inner, outer, 36),
+      new THREE.MeshBasicMaterial({
+        color: k < 2 ? 0xfff0a0 : PALETTE.ochre,
+        transparent: true,
+        opacity: 0.82 - k * 0.12,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    ring.position.z = 0.15;
+    parent.add(ring);
+  }
+}
+
 function buildVillage() {
   const g = new THREE.Group();
-  const houseMat = new THREE.MeshStandardMaterial({ color: PALETTE.village, roughness: 0.9, metalness: 0 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x2a3868, roughness: 0.85, metalness: 0 });
+  const houseMat = new THREE.MeshStandardMaterial({ color: 0x1e2848, roughness: 0.92, metalness: 0 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x252f58, roughness: 0.85, metalness: 0 });
+  const winMat = new THREE.MeshStandardMaterial({
+    color: PALETTE.window,
+    emissive: PALETTE.window,
+    emissiveIntensity: 2.2,
+  });
   const rows = [
-    [-4, -1, -10, 1.4, 1.1, 1.2],
-    [-1, -1.2, -11, 1.2, 0.9, 1],
-    [2, -1, -10.5, 1.5, 1.2, 1.3],
-    [5, -1.1, -11, 1.1, 1, 1],
-    [-2, -1, -8, 1.6, 1.3, 1.4],
-    [1, -1.15, -8.5, 1.3, 1, 1.1],
-    [4, -1.2, -8, 1.2, 1.1, 1.2],
+    [-7, 0, -8.5, 1.6, 1.25, 1.35],
+    [-4.2, -0.1, -9.2, 1.35, 1.05, 1.15],
+    [-1.2, -0.15, -9.5, 1.45, 1.15, 1.25],
+    [2.2, -0.05, -9, 1.55, 1.2, 1.3],
+    [5.2, -0.12, -9.3, 1.25, 1.05, 1.1],
+    [7.5, -0.08, -8.8, 1.35, 1.1, 1.2],
+    [-5.5, 0.05, -7, 1.7, 1.35, 1.45],
+    [-2, 0, -7.2, 1.4, 1.1, 1.2],
+    [1, -0.05, -7.1, 1.5, 1.15, 1.25],
+    [4.5, -0.1, -7.3, 1.35, 1.05, 1.15],
+    [6.8, 0, -6.9, 1.25, 1, 1.1],
   ];
   for (const [x, y, z, w, h, d] of rows) {
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), houseMat);
     body.position.set(x, y + h * 0.5, z);
     g.add(body);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.72, 0.45, 4), roofMat);
-    roof.position.set(x, y + h + 0.22, z);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.72, 0.48, 4), roofMat);
+    roof.position.set(x, y + h + 0.24, z);
     roof.rotation.y = Math.PI * 0.25;
     g.add(roof);
-    const winGeo = new THREE.PlaneGeometry(0.18, 0.22);
-    const winMat = new THREE.MeshBasicMaterial({ color: PALETTE.window });
-    for (const wx of [-0.28, 0.28]) {
+    const winGeo = new THREE.PlaneGeometry(0.22, 0.28);
+    for (const wx of [-0.32, 0.32]) {
       const win = new THREE.Mesh(winGeo, winMat);
-      win.position.set(x + wx, y + h * 0.45, z + d * 0.51);
+      win.position.set(x + wx, y + h * 0.42, z + d * 0.52);
       g.add(win);
     }
   }
   const church = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.4, 1.6), houseMat);
-  base.position.y = 1.2;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.6, 1.75), houseMat);
+  base.position.y = 1.3;
   church.add(base);
-  const steeple = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 3.6, 6), roofMat);
-  steeple.position.y = 3.8;
+  const steeple = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 3.8, 6), roofMat);
+  steeple.position.y = 4;
   church.add(steeple);
-  const spire = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.8, 4), roofMat);
-  spire.position.y = 5.6;
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(0.4, 2, 4), roofMat);
+  spire.position.y = 6.2;
   church.add(spire);
-  church.position.set(0, -1.3, -9.5);
+  church.position.set(0, 0, -8.2);
   g.add(church);
+  g.position.set(0, 2.4, -1.5);
+  g.scale.setScalar(1.55);
   return g;
 }
 
@@ -382,25 +425,30 @@ function buildCelestial() {
   const moonG = new THREE.Group();
   moonG.position.set(14, 24, -10);
   const moonCore = new THREE.Mesh(
-    new THREE.SphereGeometry(1.35, 24, 24),
-    new THREE.MeshBasicMaterial({ color: PALETTE.moon })
+    new THREE.SphereGeometry(1.55, 28, 28),
+    new THREE.MeshBasicMaterial({ color: 0xff9922 }),
   );
   moonG.add(moonCore);
   const crescent = new THREE.Mesh(
-    new THREE.SphereGeometry(1.15, 20, 20),
-    new THREE.MeshBasicMaterial({ color: PALETTE.ultramarine })
+    new THREE.SphereGeometry(1.28, 24, 24),
+    new THREE.MeshBasicMaterial({ color: 0x142a58 }),
   );
-  crescent.position.set(-0.55, 0.15, 0.35);
+  crescent.position.set(-0.62, 0.12, 0.42);
   moonG.add(crescent);
-  for (let i = 0; i < 36; i++) {
-    const a = (i / 36) * Math.PI * 2;
-    const halo = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.35, 0.08),
-      new THREE.MeshBasicMaterial({ color: PALETTE.ochre, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+  for (let k = 0; k < 6; k++) {
+    const inner = 1.8 + k * 0.85;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(inner, inner + 0.42, 40),
+      new THREE.MeshBasicMaterial({
+        color: k < 2 ? 0xffe080 : 0xf0c040,
+        transparent: true,
+        opacity: 0.78 - k * 0.1,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
     );
-    halo.position.set(Math.cos(a) * 2, Math.sin(a) * 1.5, Math.sin(a * 2) * 0.3);
-    halo.rotation.z = a;
-    moonG.add(halo);
+    ring.position.z = -0.2;
+    moonG.add(ring);
   }
   g.add(moonG);
   const starData = [
@@ -408,18 +456,15 @@ function buildCelestial() {
     [-12, 18, 0], [14, 16, -4], [-2, 21, 3], [8, 24, 1], [-6, 26, -2], [0, 23, 2],
   ];
   for (const [x, y, z] of starData) {
+    const starG = new THREE.Group();
+    starG.position.set(x, y, z);
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.35, 12, 12),
-      new THREE.MeshBasicMaterial({ color: PALETTE.yellow })
+      new THREE.SphereGeometry(0.42, 14, 14),
+      new THREE.MeshBasicMaterial({ color: 0xfff4a8 }),
     );
-    core.position.set(x, y, z);
-    g.add(core);
-    const glow = new THREE.Mesh(
-      new THREE.SphereGeometry(0.9, 12, 12),
-      new THREE.MeshBasicMaterial({ color: PALETTE.ochre, transparent: true, opacity: 0.22 })
-    );
-    glow.position.copy(core.position);
-    g.add(glow);
+    starG.add(core);
+    addStarHalos(starG, 5);
+    g.add(starG);
   }
   g.userData.moon = moonG;
   return g;
@@ -436,8 +481,8 @@ scene.fog = new THREE.FogExp2(0x122856, 0.0048);
 
 const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 280);
 const paintingCamera = {
-  position: new THREE.Vector3(0.5, 6.2, 21),
-  target: new THREE.Vector3(0, 12.5, -5),
+  position: new THREE.Vector3(0.8, 5.6, 20),
+  target: new THREE.Vector3(0, 10.2, -6.5),
 };
 camera.position.copy(paintingCamera.position);
 
@@ -450,7 +495,7 @@ controls.maxDistance = 120;
 controls.maxPolarAngle = Math.PI * 0.92;
 
 scene.add(new THREE.AmbientLight(0x3a5088, 0.55));
-const moonLight = new THREE.PointLight(0xffaa66, 1.8, 80);
+const moonLight = new THREE.PointLight(0xff9922, 2.6, 95);
 moonLight.position.set(14, 24, -6);
 scene.add(moonLight);
 const fill = new THREE.DirectionalLight(0x6688cc, 0.35);
@@ -509,6 +554,10 @@ function animate() {
   swayCypress(cypress, t);
   const moon = celestial.userData.moon;
   if (moon) moon.rotation.z = Math.sin(t * 0.35) * 0.06;
+  celestial.children.forEach((child) => {
+    if (child !== moon) child.lookAt(camera.position);
+  });
+  if (moon) moon.lookAt(camera.position);
   controls.update();
   renderer.render(scene, camera);
   frameCount++;
