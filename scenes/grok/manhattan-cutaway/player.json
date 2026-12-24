@@ -1,0 +1,10 @@
+{
+  "steps": [
+    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 1200 },
+    { "name": "platform_rush", "type": "evaluate", "source": "api.preset('platform'); api.advance(2800);", "waitMs": 400 },
+    { "name": "utilities_night", "type": "evaluate", "source": "api.preset('utilities'); api.setTimeOfDay(0.15);", "waitMs": 1600 },
+    { "name": "apartments_dusk", "type": "evaluate", "source": "api.preset('apts'); api.setTimeOfDay(0.75);", "waitMs": 1800 },
+    { "name": "motion_proof", "type": "evaluate", "source": "api.advance(1200);", "waitMs": 600 },
+    { "name": "finish", "type": "evaluate", "source": "", "waitMs": 400 }
+  ]
+}
