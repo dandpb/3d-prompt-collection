@@ -4,7 +4,7 @@
       "name": "wide_establishing",
       "type": "evaluate",
       "source": "api.preset('hero'); document.body.classList.add('photo'); document.body.classList.remove('show-labels');",
-      "waitMs": 1200
+      "waitMs": 2800
     },
     {
       "name": "medium_section",
