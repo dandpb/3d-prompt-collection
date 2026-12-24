@@ -1,10 +1,28 @@
 {
   "steps": [
-    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 600 },
-    { "name": "autopilot_start", "type": "evaluate", "source": "api.autopilot(true);", "waitMs": 800 },
-    { "name": "mid_run", "type": "evaluate", "source": "", "waitMs": 25000 },
-    { "name": "sprint_peak", "type": "evaluate", "source": "", "waitMs": 12000 },
-    { "name": "oasis_finish", "type": "evaluate", "source": "", "waitMs": 45000 },
-    { "name": "celebration", "type": "evaluate", "source": "", "waitMs": 1200 }
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.reset(); api.overview(true); document.body.classList.add('photo');",
+      "waitMs": 1000
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); api.overview(false); api.autopilot(true);",
+      "waitMs": 9000
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "",
+      "waitMs": 22000
+    },
+    {
+      "name": "oasis_finish",
+      "type": "evaluate",
+      "source": "",
+      "waitMs": 12000
+    }
   ]
 }

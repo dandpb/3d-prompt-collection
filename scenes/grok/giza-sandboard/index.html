@@ -14,6 +14,7 @@
       --accent: #1aa8a0;
     }
     * { box-sizing: border-box; }
+    body.photo #hud { opacity: 0; pointer-events: none; }
     html, body { margin: 0; height: 100%; overflow: hidden; background: #87ceeb; }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     #hud {
@@ -249,9 +250,9 @@ function makePyramid(x, z, scale) {
   mesh.add(cap);
   scene.add(mesh);
 }
-makePyramid(-120, -PATH_LEN - 80, 55);
-makePyramid(40, -PATH_LEN - 100, 68);
-makePyramid(150, -PATH_LEN - 60, 42);
+makePyramid(-120, -PATH_LEN * 0.38, 58);
+makePyramid(40, -PATH_LEN * 0.42, 72);
+makePyramid(150, -PATH_LEN * 0.36, 48);
 
 const gates = [];
 const gateGroup = new THREE.Group();
@@ -354,6 +355,12 @@ const rail = new THREE.Mesh(
 );
 rail.position.set(0, 0.08, -0.2);
 board.add(rail);
+const rider = new THREE.Mesh(
+  new THREE.BoxGeometry(0.35, 0.55, 0.25),
+  new THREE.MeshStandardMaterial({ color: 0x4060a0, roughness: 0.6 }),
+);
+rider.position.set(0, 0.35, 0);
+board.add(rider);
 scene.add(board);
 
 const sprayCount = 400;
@@ -377,6 +384,7 @@ let timeLeft = TIME_LIMIT;
 let gatesPassed = 0;
 let finished = false;
 let autopilot = false;
+let overviewMode = false;
 let frameCount = 0;
 let tuck = false;
 let fovPump = 0;
@@ -567,18 +575,29 @@ function tick() {
     }
   }
 
-  const camLag = 0.09;
-  const camBack = new THREE.Vector3(0, 2.6 + speed * 0.04, 7.5 + speed * 0.06);
-  camBack.applyQuaternion(board.quaternion);
-  const desiredCam = worldPos.clone().add(camBack);
-  camera.position.lerp(desiredCam, camLag);
-  const lookTarget = worldPos.clone().add(tangent.clone().multiplyScalar(6));
-  lookTarget.y += 1;
-  camera.lookAt(lookTarget);
-  fovPump = THREE.MathUtils.lerp(fovPump, 0, 0.15);
-  if (Math.abs(steer) > 0.8 && speed > 22) fovPump = 2;
-  camera.fov = 58 + fovPump;
-  camera.updateProjectionMatrix();
+  if (overviewMode) {
+    camera.position.set(-25, 92, 145);
+    camera.lookAt(15, 28, -320);
+    camera.fov = 50;
+    camera.updateProjectionMatrix();
+  } else {
+    const camLag = 0.09;
+    const camBack = new THREE.Vector3(0, 2.6 + speed * 0.04, 7.5 + speed * 0.06);
+    camBack.applyQuaternion(board.quaternion);
+    const desiredCam = worldPos.clone().add(camBack);
+    camera.position.lerp(desiredCam, camLag);
+    const lookTarget = worldPos.clone().add(tangent.clone().multiplyScalar(6));
+    lookTarget.y += 1;
+    camera.lookAt(lookTarget);
+    fovPump = THREE.MathUtils.lerp(fovPump, 0, 0.15);
+    if (Math.abs(steer) > 0.8 && speed > 22) fovPump = 2;
+    camera.fov = 58 + fovPump;
+    camera.updateProjectionMatrix();
+  }
+
+  if (finished) {
+    speed = THREE.MathUtils.lerp(speed, 0, dt * 1.5);
+  }
 
   sun.position.set(worldPos.x + 60, 100, worldPos.z + 50);
   sun.target.position.copy(worldPos);
@@ -612,6 +631,10 @@ window.__giza = {
   autopilot(enable) {
     autopilot = !!enable;
   },
+  overview(enable) {
+    overviewMode = !!enable;
+  },
+  goalReached: () => gatesPassed >= GATE_COUNT && finished,
   frameCount: () => frameCount,
   reset: resetRunHook,
 };
