@@ -107,6 +107,20 @@ export function buildWorld(batch) {
   placeTemple(batch, HALF - 20, HALF - 38, "Venus", mark);
   placeBasilica(batch, HALF + 6, HALF - 40, mark);
   placeInsulae(batch, rng, occupied, canPlace, mark, hillHeight);
+  for (let bx = HALF - 40; bx < HALF + 36; bx += 5) {
+    for (let bz = HALF + 12; bz < GRID - 8; bz += 5) {
+      if (!canPlace(bx, bz, 5, 5, 1)) continue;
+      if (tiberChannel(bz)) continue;
+      mark(bx, bz, 5, 5);
+      const base = hillHeight(bx, bz) + 1;
+      for (let xx = 0; xx < 5; xx++) {
+        for (let zz = 0; zz < 5; zz++) {
+          for (let yy = 0; yy < 8; yy++) batch.push(bx + xx, base + yy, bz + zz, R("brick"));
+          batch.push(bx + xx, base + 8, bz + zz, R("roofZ"));
+        }
+      }
+    }
+  }
 
   scatterTrees(batch, rng, hillHeight);
   return { center: [HALF, hillHeight(HALF, HALF) + 1, HALF], grid: GRID };

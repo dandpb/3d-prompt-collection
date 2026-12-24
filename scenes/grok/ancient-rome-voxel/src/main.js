@@ -85,10 +85,10 @@ function applyLighting() {
 const presets = {
   wide() {
     const c = worldMeta.center;
-    camera.position.set(c[0] + 52, c[1] + 38, c[2] + 58);
-    state.center.set(c[0], c[1] + 8, c[2]);
+    camera.position.set(c[0] + 36, c[1] + 30, c[2] + 44);
+    state.center.set(c[0] + 4, c[1] + 9, c[2] - 6);
     controls.target.copy(state.center);
-    camera.fov = 58;
+    camera.fov = 62;
     camera.updateProjectionMatrix();
     controls.update();
   },
