@@ -1,6 +1,6 @@
-{"t":0,"event":"navigate","url":"http://127.0.0.1:8987/index.html"}
-{"t":1798155043343,"event":"ready"}
-{"t":1798155049311,"event":"screenshot","label":"wide_deck"}
-{"t":1798155054946,"event":"screenshot","label":"wide_aerial"}
+{"t":0,"event":"navigate","url":"http://127.0.0.1:8993/index.html"}
+{"t":1798155857111,"event":"ready"}
+{"t":1798155863126,"event":"screenshot","label":"wide_deck"}
+{"t":1798155868444,"event":"screenshot","label":"wide_aerial"}
 
 --- console ---
