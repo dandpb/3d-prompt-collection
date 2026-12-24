@@ -16,7 +16,7 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | 40 | giza-sandboard | `grok/giza-sandboard` | TBD | 8 | 8 | 8 | 8 | 8.0 | 6 (cal.) | PASS |
 | 41 | amazon-zipline | `grok/amazon-zipline` | [#9](https://github.com/dandpb/3d-prompt-collection/pull/9) | 8 | 8 | 8.5 | 7.5 | 8.0 | 3 | PASS |
 | 42 | ride-the-firework | `grok/ride-the-firework` | [#15](https://github.com/dandpb/3d-prompt-collection/pull/15) | 8 | 8.5 | 8.5 | 7.5 | 8.125 | 2 | PASS |
-| 45 | starry-night | `grok/starry-night` | TBD | 2 | 2 | 2 | 5 | 2.75 | 1 → repolish | FAIL |
+| 45 | starry-night | `grok/starry-night` | TBD | 8 | 7 | 7.5 | 8 | 7.625 | 4 (cal.) | FAIL |
 
 | — | player+judge harness | `grok/player-agent` | [#12](https://github.com/dandpb/3d-prompt-collection/pull/12) | — | — | — | — | — | — | tools |
 
