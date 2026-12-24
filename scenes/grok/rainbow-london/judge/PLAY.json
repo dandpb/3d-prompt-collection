@@ -10,11 +10,11 @@
   },
   "fps": {
     "samples": [
-      1,
-      1,
-      1
+      2,
+      2,
+      2
     ],
-    "median": 1
+    "median": 2
   },
   "goalReached": true,
   "hookState": {
@@ -42,18 +42,18 @@
   "screenshots": [
     {
       "label": "wide_establishing",
-      "path": "/agent/repos/3d-prompt-collection/scenes/grok/rainbow-london/judge/01_wide_establishing.png"
+      "path": "/agent/repos/wt-rainbow-london/scenes/grok/rainbow-london/judge/01_wide_establishing.png"
     },
     {
       "label": "medium_section",
-      "path": "/agent/repos/3d-prompt-collection/scenes/grok/rainbow-london/judge/02_medium_section.png"
+      "path": "/agent/repos/wt-rainbow-london/scenes/grok/rainbow-london/judge/02_medium_section.png"
     },
     {
       "label": "detail_cut",
-      "path": "/agent/repos/3d-prompt-collection/scenes/grok/rainbow-london/judge/03_detail_cut.png"
+      "path": "/agent/repos/wt-rainbow-london/scenes/grok/rainbow-london/judge/03_detail_cut.png"
     }
   ],
-  "video": "/agent/repos/3d-prompt-collection/scenes/grok/rainbow-london/judge/play.webm",
+  "video": "/agent/repos/wt-rainbow-london/scenes/grok/rainbow-london/judge/play.webm",
   "consoleErrors": [],
   "consoleWarnings": [
     {

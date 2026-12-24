@@ -3,7 +3,7 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.preset('hero'); api.setLabels(true); document.body.classList.add('photo');",
+      "source": "api.preset('hero'); api.setLabels(false); document.body.classList.add('photo');",
       "waitMs": 3200
     },
     {

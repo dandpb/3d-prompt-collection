@@ -139,6 +139,7 @@
       <label><span>Traffic</span><input id="traffic" type="range" min="0" max="1" step="0.05" value="0.85"></label>
       <label><span>Boats &amp; trains</span><input id="boats" type="checkbox" checked></label>
       <label><span>Landmark labels</span><input id="labelToggle" type="checkbox"></label>
+      <label><span>District highlight</span><input id="districtHighlight" type="checkbox"></label>
       <label><span>Color pop</span><input id="saturation" type="range" min="0.6" max="1.4" step="0.05" value="1.15"></label>
       <div class="row">
         <button data-preset="hero" class="active">Hero</button>
@@ -196,13 +197,13 @@ const PROVE = new URLSearchParams(location.search).has("prove");
 if (PROVE) document.getElementById("trailer").classList.add("show");
 
 const LABELS = [
-  { id: "westminster", name: "Westminster", pos: new THREE.Vector3(-18, 16, 4) },
-  { id: "eye", name: "London Eye", pos: new THREE.Vector3(-14, 14, -6) },
-  { id: "buckingham", name: "Buckingham", pos: new THREE.Vector3(-22, 10, 14) },
-  { id: "stpauls", name: "St Paul's", pos: new THREE.Vector3(6, 18, 5) },
-  { id: "shard", name: "The Shard", pos: new THREE.Vector3(14, 22, -7) },
-  { id: "tower", name: "Tower Bridge", pos: new THREE.Vector3(29, 14, 0) },
-  { id: "battersea", name: "Battersea", pos: new THREE.Vector3(-28, 14, -8) },
+  { id: "westminster", name: "Westminster", pos: new THREE.Vector3(-20, 18, 10) },
+  { id: "eye", name: "London Eye", pos: new THREE.Vector3(-15, 16, -8) },
+  { id: "buckingham", name: "Buckingham", pos: new THREE.Vector3(-23, 12, 24) },
+  { id: "stpauls", name: "St Paul's", pos: new THREE.Vector3(7, 20, 14) },
+  { id: "shard", name: "The Shard", pos: new THREE.Vector3(18, 26, -6) },
+  { id: "tower", name: "Tower Bridge", pos: new THREE.Vector3(32, 16, 6) },
+  { id: "battersea", name: "Battersea", pos: new THREE.Vector3(-30, 16, -12) },
 ];
 
 /** @param {HTMLElement} root */
@@ -413,81 +414,49 @@ function buildBattersea(pool, ox, oz) {
   }
 }
 
+/** Curved Thames corridor: north/south banks + bridges, no playset stud plate. */
 /** @param {BrickPool} pool */
-/** @param {BrickPool} pool */
-function buildPlaysetBase(pool) {
-  const x0 = -58;
-  const z0 = -38;
-  const sx = 116;
-  const sz = 76;
-  pool.addBox(x0, -4, z0, sx, 2, sz, COL.stud);
-  pool.addBox(x0, -2, z0, sx, 1, sz, COL.plate);
-  pool.addBox(x0 + 6, -1, z0 + 6, sx - 12, 1, sz - 12, COL.park);
-  for (let x = x0 + 1; x < x0 + sx - 1; x += 2) {
-    for (const z of [z0 + 1, z0 + sz - 2]) {
-      pool.addBrick(x, 0, z, COL.stud);
+function buildRiverCityBase(pool) {
+  for (let x = -72; x < 78; x++) {
+    const rz = Math.round(thamesZ(x));
+    pool.addBox(x, -2, rz + 8, 1, 1, 14, COL.park);
+    pool.addBox(x, -2, rz - 22, 1, 1, 14, COL.park);
+    if (x % 14 === 0) {
+      pool.addBox(x - 2, 0, rz + 1, 4, 1, 5, COL.road);
+      pool.addBox(x - 2, 0, rz - 10, 4, 1, 5, COL.road);
     }
   }
-  for (let z = z0 + 1; z < z0 + sz - 1; z += 2) {
-    for (const x of [x0 + 1, x0 + sx - 2]) {
-      pool.addBrick(x, 0, z, COL.stud);
-    }
-  }
-  for (let x = x0 + 3; x < x0 + sx - 3; x += 4) {
-    for (let z = z0 + 3; z < z0 + sz - 3; z += 4) {
-      if (Math.abs(z - 0) < 5 && x > -10 && x < 45) continue;
-      pool.addBrick(x, 0, z, COL.stud);
-    }
+  for (const br of [
+    { x: -10, rz: thamesZ(-10) },
+    { x: 22, rz: thamesZ(22) },
+    { x: 48, rz: thamesZ(48) },
+  ]) {
+    pool.addBox(br.x - 3, 0, br.rz - 2, 6, 1, 5, COL.bridgeWhite);
   }
 }
 
-/** @param {BrickPool} pool */
-function buildStreetGrid(pool) {
-  const roads = [
-    { x0: -52, z0: 20, sx: 104, sz: 2 },
-    { x0: -52, z0: 24, sx: 104, sz: 2 },
-    { x0: -52, z0: -22, sx: 104, sz: 2 },
-    { x0: -20, z0: -30, sx: 2, sz: 58 },
-    { x0: 22, z0: -30, sx: 2, sz: 58 },
-    { x0: 48, z0: -28, sx: 2, sz: 54 },
+/** District-tinted infill blocks (not brick-playset filler grid). */
+function buildDistrictFill(pool) {
+  const districts = [
+    { id: "westminster", blocks: [[-44, 12, 5, 4, 6], [-36, 14, 4, 3, 5]], primary: COL.wmCream, roof: COL.wmBrick },
+    { id: "eye", blocks: [[-32, -4, 5, 3, 5], [-28, -10, 4, 4, 4]], primary: COL.eyeTeal, roof: COL.eyeCoral },
+    { id: "buckingham", blocks: [[-52, 24, 6, 3, 6], [-46, 28, 5, 2, 4]], primary: COL.wmStone, roof: COL.gold },
+    { id: "city", blocks: [[2, 16, 6, 6, 7], [12, 18, 5, 5, 6], [20, 14, 4, 7, 5]], primary: COL.cityBlue, roof: COL.shard },
+    { id: "tower", blocks: [[50, 8, 5, 4, 6], [58, 2, 4, 5, 5]], primary: COL.towerCyan, roof: COL.bridge },
+    { id: "battersea", blocks: [[-62, -8, 5, 5, 6], [-56, -14, 4, 4, 5]], primary: COL.batterseaMint, roof: COL.batterseaBrick },
   ];
-  for (const r of roads) {
-    pool.addBox(r.x0, 0, r.z0, r.sx, 1, r.sz, COL.road);
+  for (const d of districts) {
+    for (const [bx, bz, w, h, depth] of d.blocks) {
+      pool.addBox(bx, 0, bz, w, h, depth, d.primary);
+      pool.addBox(bx, h, bz, w, 1, depth, d.roof);
+    }
   }
-  for (let i = -48; i <= 48; i += 9) {
-    pool.addBrick(i, 0, 22, COL.road);
-    pool.addBrick(i, 0, -22, COL.road);
-  }
-}
-
-function buildFillerCity(pool) {
-  const blocks = [
-    [-8, 8, 6, 5, 8],
-    [5, 10, 5, 4, 7],
-    [-5, -12, 5, 4, 6],
-    [18, -10, 6, 5, 7],
-    [40, 6, 5, 4, 6],
-    [-50, 4, 4, 5, 5],
-    [-42, 14, 5, 4, 5],
-    [-38, -8, 6, 3, 6],
-    [24, 12, 4, 5, 5],
-    [44, -6, 5, 4, 4],
-    [-12, 18, 4, 3, 5],
-    [8, -26, 5, 3, 6],
-    [30, 18, 4, 4, 4],
-    [-28, 22, 5, 3, 4],
-  ];
-  for (const [bx, bz, w, h, d] of blocks) {
-    const c = (bx + bz) % 2 === 0 ? COL.brick : COL.cream;
-    pool.addBox(bx, 0, bz, w, h, d, c);
-    pool.addBox(bx, h, bz, w, 1, d, COL.roof);
-  }
-  for (let i = 0; i < 24; i++) {
-    const tx = -60 + i * 5;
-    const tz = 10 + (i % 3) * 4;
+  for (let i = 0; i < 18; i++) {
+    const tx = -50 + i * 6;
+    const tz = 26 + (i % 2) * 3;
     pool.addBrick(tx, 0, tz, COL.trunk);
     pool.addBox(tx, 1, tz, 1, 3, 1, COL.tree);
-    pool.addBox(tx - 1, 3, tz, 3, 2, 3, COL.tree);
+    pool.addBox(tx - 1, 3, tz, 3, 2, 3, COL.park);
   }
 }
 
@@ -506,20 +475,25 @@ function thamesZ(x) {
 
 /** @param {THREE.Scene} scene */
 function makeThames(scene) {
-  const geom = new THREE.PlaneGeometry(120, 14, 1, 1);
-  const mat = new THREE.MeshStandardMaterial({
-    color: COL.water,
-    roughness: 0.15,
-    metalness: 0.05,
-    transparent: true,
-    opacity: 0.92,
-  });
-  const water = new THREE.Mesh(geom, mat);
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(5 * BRICK, BRICK * 0.15, 0);
-  water.receiveShadow = true;
-  scene.add(water);
-  return water;
+  const segments = [];
+  for (let x = -68; x < 74; x += 6) {
+    const rz = thamesZ(x + 3);
+    const geom = new THREE.PlaneGeometry(8 * BRICK, 5 * BRICK, 1, 1);
+    const mat = new THREE.MeshStandardMaterial({
+      color: COL.water,
+      roughness: 0.12,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.94,
+    });
+    const water = new THREE.Mesh(geom, mat);
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(x * BRICK, BRICK * 0.12, rz * BRICK);
+    water.receiveShadow = true;
+    scene.add(water);
+    segments.push(water);
+  }
+  return segments;
 }
 
 const cloudGroup = new THREE.Group();
@@ -659,10 +633,10 @@ controls.maxDistance = 160;
 controls.maxPolarAngle = Math.PI * 0.48;
 
 const presets = {
-  hero: { pos: new THREE.Vector3(54, 46, 50), target: new THREE.Vector3(0, 5, 0) },
-  westminster: { pos: new THREE.Vector3(-8, 18, 22), target: new THREE.Vector3(-16, 10, 5) },
-  river: { pos: new THREE.Vector3(12, 22, 28), target: new THREE.Vector3(5, 2, 0) },
-  skyline: { pos: new THREE.Vector3(38, 26, -22), target: new THREE.Vector3(18, 12, -2) },
+  hero: { pos: new THREE.Vector3(42, 58, 62), target: new THREE.Vector3(-2, 8, 2) },
+  westminster: { pos: new THREE.Vector3(-6, 26, 34), target: new THREE.Vector3(-20, 12, 10) },
+  river: { pos: new THREE.Vector3(4, 24, 36), target: new THREE.Vector3(8, 3, -2) },
+  skyline: { pos: new THREE.Vector3(48, 32, -28), target: new THREE.Vector3(22, 14, -4) },
 };
 
 function applyPreset(name) {
@@ -692,20 +666,51 @@ scene.add(sun);
 const animRoot = new THREE.Group();
 scene.add(animRoot);
 const pool = new BrickPool();
-buildPlaysetBase(pool);
-buildStreetGrid(pool);
+buildRiverCityBase(pool);
 buildThamesBanks(pool);
-buildWestminster(pool, -52, 6);
-buildBuckingham(pool, -58, 26);
-buildBattersea(pool, -72, -18);
-buildStPauls(pool, 12, 5);
-buildShard(pool, 32, -16);
-buildFillerCity(pool);
-buildTowerBridgeStatic(pool, 68, 0);
+buildWestminster(pool, -48, 8);
+buildBuckingham(pool, -56, 24);
+buildBattersea(pool, -66, -12);
+buildStPauls(pool, 6, 12);
+buildShard(pool, 30, -10);
+buildDistrictFill(pool);
+buildTowerBridgeStatic(pool, 54, 4);
 pool.build(scene);
 
-const eye = buildLondonEye(animRoot, -34, -14);
-const bridge = buildTowerBridgeDecks(animRoot, 68, 0);
+const decor = new THREE.Group();
+scene.add(decor);
+const balloonColors = [0xff5252, 0xffeb3b, 0x69f0ae, 0x40c4ff, 0xea80fc];
+for (let i = 0; i < 14; i++) {
+  const b = new THREE.Mesh(
+    new THREE.SphereGeometry(0.55 + (i % 3) * 0.15, 10, 10),
+    new THREE.MeshStandardMaterial({ color: balloonColors[i % balloonColors.length], roughness: 0.35 }),
+  );
+  b.position.set(-30 + i * 5, 22 + (i % 4) * 2, -8 + (i % 2) * 12);
+  b.castShadow = true;
+  decor.add(b);
+  const string = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.02, 0.02, 3, 4),
+    new THREE.MeshBasicMaterial({ color: 0x888888 }),
+  );
+  string.position.copy(b.position).add(new THREE.Vector3(0, -2, 0));
+  decor.add(string);
+}
+for (let i = 0; i < 6; i++) {
+  const flag = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.8, 1.1),
+    new THREE.MeshStandardMaterial({
+      color: i % 2 ? COL.wmBrick : COL.cityBlue,
+      side: THREE.DoubleSide,
+      roughness: 0.5,
+    }),
+  );
+  flag.position.set(-20 + i * 14, 14, 18);
+  flag.rotation.y = 0.4;
+  decor.add(flag);
+}
+
+const eye = buildLondonEye(animRoot, -36, -10);
+const bridge = buildTowerBridgeDecks(animRoot, 54, 4);
 makeThames(scene);
 makeSky(scene);
 
@@ -765,10 +770,20 @@ for (let i = 0; i < 16; i++) {
 }
 scene.add(pigeonMesh);
 
+const DISTRICT_COLORS = {
+  westminster: new Set([COL.wmStone, COL.wmCream, COL.wmBrick, COL.gold]),
+  eye: new Set([COL.eyeTeal, COL.eyeCoral]),
+  city: new Set([COL.cityBlue, COL.shard, COL.glass]),
+  tower: new Set([COL.towerCyan, COL.bridge, COL.bridgeWhite]),
+  battersea: new Set([COL.batterseaMint, COL.battersea, COL.batterseaBrick]),
+};
+
 const state = {
   traffic: 0.85,
   boatsEnabled: true,
   labels: false,
+  districtHighlight: false,
+  activeDistrict: "westminster",
   bridgeLift: 0,
   time: 0,
 };
@@ -779,6 +794,25 @@ mountLabelDom(labelRoot);
 const trafficEl = document.getElementById("traffic");
 const boatsEl = document.getElementById("boats");
 const labelEl = document.getElementById("labelToggle");
+const districtEl = document.getElementById("districtHighlight");
+
+function applyDistrictHighlight() {
+  const active = DISTRICT_COLORS[state.activeDistrict];
+  for (const mesh of pool.meshes) {
+    const col = mesh.material.color.getHex();
+    if (!state.districtHighlight) {
+      mesh.material.opacity = 1;
+      mesh.material.transparent = false;
+      mesh.material.emissiveIntensity = 0;
+      continue;
+    }
+    const on = active.has(col);
+    mesh.material.emissive.set(on ? 0x333333 : 0x000000);
+    mesh.material.emissiveIntensity = on ? 0.35 : 0;
+    mesh.material.opacity = on ? 1 : 0.28;
+    mesh.material.transparent = !on;
+  }
+}
 
 trafficEl.addEventListener("input", () => {
   state.traffic = Number(trafficEl.value);
@@ -790,13 +824,24 @@ labelEl.addEventListener("change", () => {
   state.labels = labelEl.checked;
   document.body.classList.toggle("show-labels", state.labels);
 });
+districtEl.addEventListener("change", () => {
+  state.districtHighlight = districtEl.checked;
+  applyDistrictHighlight();
+});
 const saturationEl = document.getElementById("saturation");
 saturationEl.addEventListener("input", () => {
   renderer.toneMappingExposure = Number(saturationEl.value);
 });
 
 document.querySelectorAll("#controls button[data-preset]").forEach((btn) => {
-  btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+  btn.addEventListener("click", () => {
+    applyPreset(btn.dataset.preset);
+    if (btn.dataset.preset === "westminster") state.activeDistrict = "westminster";
+    else if (btn.dataset.preset === "river") state.activeDistrict = "eye";
+    else if (btn.dataset.preset === "skyline") state.activeDistrict = "city";
+    else state.activeDistrict = "tower";
+    applyDistrictHighlight();
+  });
 });
 document.getElementById("resetCam").addEventListener("click", () => applyPreset("hero"));
 window.addEventListener("keydown", (e) => {
@@ -858,7 +903,7 @@ function animate() {
   state.bridgeLift = liftAngle;
 
   const bridgeOpen = liftAngle < 0.35;
-  for (const agent of roadAgents) updateAgent(agent, dt, () => bridgeOpen || agent.mesh.position.x < 68 * BRICK || agent.mesh.position.x > 78 * BRICK);
+  for (const agent of roadAgents) updateAgent(agent, dt, () => bridgeOpen || agent.mesh.position.x < 54 * BRICK || agent.mesh.position.x > 64 * BRICK);
   if (state.boatsEnabled) {
     for (const agent of boatAgents) updateAgent(agent, dt, () => true);
     for (const agent of tubeAgents) updateAgent(agent, dt, () => true);
