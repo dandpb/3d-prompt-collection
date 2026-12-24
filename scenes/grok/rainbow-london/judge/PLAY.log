@@ -1,8 +1,8 @@
-{"t":0,"event":"navigate","url":"http://127.0.0.1:8960/index.html"}
-{"t":1798153836265,"event":"ready"}
-{"t":1798153851008,"event":"screenshot","label":"wide_establishing"}
-{"t":1798153859496,"event":"screenshot","label":"medium_section"}
-{"t":1798153868189,"event":"screenshot","label":"detail_cut"}
+{"t":0,"event":"navigate","url":"http://127.0.0.1:8970/index.html"}
+{"t":1798154026805,"event":"ready"}
+{"t":1798154035902,"event":"screenshot","label":"wide_establishing"}
+{"t":1798154044385,"event":"screenshot","label":"medium_section"}
+{"t":1798154052369,"event":"screenshot","label":"detail_cut"}
 
 --- console ---
 warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.

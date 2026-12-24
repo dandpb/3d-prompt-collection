@@ -300,30 +300,48 @@ function buildWestminster(pool, ox, oz) {
 /** @param {THREE.Group} parent */
 function buildLondonEye(parent, x, z) {
   const g = new THREE.Group();
-  g.position.set(x * BRICK, BRICK * 2, z * BRICK);
-  const podMat = new THREE.MeshStandardMaterial({ color: COL.eyeCoral, metalness: 0.15, roughness: 0.35 });
-  const rimMat = new THREE.MeshStandardMaterial({ color: COL.eyeTeal, metalness: 0.35, roughness: 0.4 });
+  g.position.set(x * BRICK, BRICK * 1.5, z * BRICK);
+  const podMat = new THREE.MeshStandardMaterial({ color: COL.capsule, metalness: 0.2, roughness: 0.35 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: COL.eyeTeal, metalness: 0.45, roughness: 0.35 });
+  const spokeMat = new THREE.MeshStandardMaterial({ color: COL.white, metalness: 0.3, roughness: 0.5 });
   const legMat = new THREE.MeshStandardMaterial({ color: COL.white, metalness: 0.25, roughness: 0.45 });
+  const hubMat = new THREE.MeshStandardMaterial({ color: COL.eyeCoral, metalness: 0.35, roughness: 0.4 });
 
   const wheel = new THREE.Group();
-  const spokes = 20;
-  for (let i = 0; i < spokes; i++) {
-    const ang = (i / spokes) * Math.PI * 2;
-    const pod = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.55, 1.05), podMat);
-    pod.position.set(Math.cos(ang) * 10, Math.sin(ang) * 10, 0);
+  const R = 11.5;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.42, 12, 48), rimMat);
+  rim.castShadow = true;
+  wheel.add(rim);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.6, 16), hubMat);
+  hub.rotation.x = Math.PI / 2;
+  wheel.add(hub);
+
+  const spokeN = 16;
+  const podN = 32;
+  for (let i = 0; i < spokeN; i++) {
+    const ang = (i / spokeN) * Math.PI * 2;
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(R, 0.14, 0.14), spokeMat);
+    spoke.position.set(Math.cos(ang) * R * 0.5, Math.sin(ang) * R * 0.5, 0);
+    spoke.rotation.z = ang;
+    wheel.add(spoke);
+  }
+  for (let i = 0; i < podN; i++) {
+    const ang = (i / podN) * Math.PI * 2;
+    const podGrp = new THREE.Group();
+    podGrp.position.set(Math.cos(ang) * R, Math.sin(ang) * R, 0);
+    podGrp.rotation.z = ang + Math.PI / 2;
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.45, 1.0), podMat);
     pod.castShadow = true;
-    wheel.add(pod);
-    const rimBrick = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.75), rimMat);
-    rimBrick.position.set(Math.cos(ang) * 10, Math.sin(ang) * 10, 0);
-    wheel.add(rimBrick);
+    podGrp.add(pod);
+    wheel.add(podGrp);
   }
   g.add(wheel);
 
   for (let side = -1; side <= 1; side += 2) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.6, 14, 0.6), legMat);
-    leg.position.set(side * 4, 7, -6);
-    leg.rotation.x = -0.35;
-    leg.rotation.z = side * 0.25;
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.55, 15, 0.55), legMat);
+    leg.position.set(side * 4.2, 7.5, -5.5);
+    leg.rotation.x = -0.38;
+    leg.rotation.z = side * 0.22;
     g.add(leg);
   }
   parent.add(g);
@@ -613,9 +631,9 @@ controls.maxPolarAngle = Math.PI * 0.48;
 
 const presets = {
   hero: {
-    pos: new THREE.Vector3(0, 28, 26),
-    target: new THREE.Vector3(0, 5, 0),
-    fov: 32,
+    pos: new THREE.Vector3(4, 54, 78),
+    target: new THREE.Vector3(0, 4, 0),
+    fov: 40,
   },
   westminster: { pos: new THREE.Vector3(-6, 26, 34), target: new THREE.Vector3(-20, 12, 10), fov: 48 },
   river: { pos: new THREE.Vector3(4, 24, 36), target: new THREE.Vector3(8, 3, -2), fov: 48 },
