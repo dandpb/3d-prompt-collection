@@ -115,8 +115,8 @@ const COL = {
 };
 
 const W = {
-  pharos: { x: -398, z: -14 },
-  colossus: { x: -292, z: -42 },
+  pharos: { x: -408, z: -10 },
+  colossus: { x: -310, z: -52 },
   pyramid: { x: -118, z: 44 },
   gardens: { x: -8, z: 12 },
   artemis: { x: 98, z: 8 },
@@ -306,7 +306,7 @@ function addCylinder(rT, rB, h, x, y, z, mat, seg = 12, parent = world) {
 /* --- Pharos --- */
 const pharosGrp = new THREE.Group();
 pharosGrp.position.set(W.pharos.x, 0, W.pharos.z);
-pharosGrp.scale.setScalar(1.35);
+pharosGrp.scale.setScalar(1.85);
 world.add(pharosGrp);
 const mole = addBox(20, 1.4, 62, 0, 0, -26, matLimestone, pharosGrp);
 addBox(0.8, 2, 62, 9, 0.7, -26, matFrieze, pharosGrp);
@@ -567,9 +567,9 @@ scene.add(gullMesh);
 
 const PRESETS = {
   wide: {
-    pos: new THREE.Vector3(-424, 5.2, -100),
-    target: new THREE.Vector3(-35, 30, 12),
-    fov: 58,
+    pos: new THREE.Vector3(-418, 6.8, -92),
+    target: new THREE.Vector3(-120, 42, 6),
+    fov: 60,
   },
   pharos: { pos: new THREE.Vector3(-300, 18, -35), target: new THREE.Vector3(W.pharos.x, 50, W.pharos.z), fov: 48 },
   colossus: { pos: new THREE.Vector3(-180, 25, -25), target: new THREE.Vector3(W.colossus.x, 32, W.colossus.z), fov: 48 },
@@ -579,9 +579,9 @@ const PRESETS = {
   zeus: { pos: new THREE.Vector3(230, 18, -28), target: new THREE.Vector3(W.zeus.x, 12, W.zeus.z - 5), fov: 48 },
   mausoleum: { pos: new THREE.Vector3(320, 28, -35), target: new THREE.Vector3(W.mausoleum.x, 32, W.mausoleum.z), fov: 48 },
   aerial: {
-    pos: new THREE.Vector3(40, 205, -55),
-    target: new THREE.Vector3(20, 4, 18),
-    fov: 36,
+    pos: new THREE.Vector3(60, 235, -25),
+    target: new THREE.Vector3(30, 2, 16),
+    fov: 34,
   },
 };
 
