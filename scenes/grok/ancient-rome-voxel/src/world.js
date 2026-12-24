@@ -5,20 +5,35 @@ const GRID = 96;
 const HALF = GRID / 2;
 const R = (name) => MAT[name];
 
+const HILL_ANCHORS = [
+  [HALF - 30, HALF - 28, 5],
+  [HALF + 28, HALF - 22, 4.5],
+  [HALF - 34, HALF + 10, 4],
+  [HALF + 32, HALF + 8, 4.2],
+  [HALF - 12, HALF - 38, 3.5],
+  [HALF + 10, HALF + 34, 3.8],
+  [HALF - 38, HALF + 30, 3.2],
+];
+
 function hillHeight(x, z) {
-  const nx = (x - HALF) * 0.06;
-  const nz = (z - HALF) * 0.06;
-  let h = fbm2(nx, nz, 42, 4) * 6;
-  h += fbm2(nx * 2.1 + 5, nz * 1.8, 99, 3) * 2.5;
+  const nx = (x - HALF) * 0.055;
+  const nz = (z - HALF) * 0.055;
+  let h = fbm2(nx, nz, 42, 5) * 9;
+  h += fbm2(nx * 2.1 + 5, nz * 1.8, 99, 4) * 4;
+  for (const [hx, hz, amp] of HILL_ANCHORS) {
+    const d = Math.hypot(x - hx, z - hz);
+    h += amp * Math.exp(-(d * d) / 220);
+  }
   const dCol = Math.hypot(x - HALF, z - HALF);
-  if (dCol < 28) h *= dCol / 28;
-  const dRiver = Math.abs(z - (HALF + 32));
-  if (dRiver < 14) h -= (14 - dRiver) * 0.35;
-  return Math.floor(clamp(h, 0, 10));
+  if (dCol < 24) h *= dCol / 24;
+  const riverMid = HALF + 30;
+  const dRiver = Math.abs(z - riverMid);
+  if (dRiver < 20) h -= (20 - dRiver) * 0.45;
+  return Math.floor(clamp(h, 0, 16));
 }
 
 function tiberChannel(z) {
-  return z >= HALF + 24 && z <= HALF + 40;
+  return z >= HALF + 18 && z <= HALF + 42;
 }
 
 export function buildWorld(batch) {
@@ -55,7 +70,8 @@ export function buildWorld(batch) {
         continue;
       }
       const road =
-        x === HALF || z === HALF || (x + z) % 23 === 0 || Math.abs(x - HALF) <= 2 || Math.abs(z - HALF) <= 2;
+        x === HALF || z === HALF || (x + z) % 11 === 0 || (x * 3 + z) % 17 === 0
+        || Math.abs(x - HALF) <= 2 || Math.abs(z - HALF) <= 2;
       const ground = road ? R("cobble") : y < 3 ? R("grass") : R("dirt");
       const y0 = Math.max(0, y - 2);
       for (let yy = y0; yy <= y; yy++) batch.push(x, yy, z, yy === y ? ground : R("dirt"));
@@ -63,14 +79,27 @@ export function buildWorld(batch) {
     }
   }
 
-  for (let z = HALF + 22; z <= HALF + 42; z++) {
+  for (let z = HALF + 18; z <= HALF + 42; z++) {
     for (let x = 4; x < GRID - 4; x++) {
       batch.push(x, 0, z, R("embank"));
       batch.push(x, 1, z, R("embank"));
     }
   }
+  const bridgeZ = HALF + 30;
+  for (let x = HALF - 22; x <= HALF + 26; x++) {
+    const y = 3;
+    for (let dx = 0; dx < 7; dx++) {
+      batch.push(x + dx, y, bridgeZ, R("travertine"));
+      batch.push(x + dx, y + 1, bridgeZ, R("paving"));
+      batch.push(x + dx, y + 2, bridgeZ + 1, R("travertine"));
+      batch.push(x + dx, y + 2, bridgeZ - 1, R("travertine"));
+    }
+    break;
+  }
 
   buildColosseum(batch, HALF, HALF, hillHeight(HALF, HALF) + 1);
+  placeCircusMaximus(batch, HALF - 38, HALF + 22, hillHeight(HALF - 38, HALF + 22) + 1, mark);
+  placeAqueduct(batch, HALF + 34, 8, GRID - 12);
   mark(HALF - 22, HALF - 18, 44, 36);
 
   placeForum(batch, HALF, HALF - 34, hillHeight(HALF, HALF - 34) + 1, mark);
@@ -146,24 +175,32 @@ function buildColosseum(batch, cx, cz, baseY) {
 }
 
 function placeForum(batch, cx, cz, baseY, mark) {
-  const w = 28;
-  const d = 20;
+  const w = 22;
+  const d = 16;
   mark(cx - w / 2, cz - d / 2, w, d);
-  for (let x = cx - w / 2; x < cx + w / 2; x++) {
-    for (let z = cz - d / 2; z < cz + d / 2; z++) {
-      batch.push(x, baseY, z, R("paving"));
+  for (let x = cx - w / 2 + 1; x < cx + w / 2 - 1; x++) {
+    for (let z = cz - d / 2 + 1; z < cz + d / 2 - 1; z++) {
+      if ((x + z) % 4 === 0) batch.push(x, baseY, z, R("paving"));
+      else batch.push(x, baseY, z, R("cobble"));
     }
   }
-  const cols = 10;
+  const cols = 14;
   for (let i = 0; i < cols; i++) {
-    const px = cx - w / 2 + 2 + i * 2.4;
-    for (let h = 0; h < 8; h++) batch.push(Math.floor(px), baseY + 1 + h, Math.floor(cz - d / 2 + 2), R("column"));
-    for (let h = 0; h < 8; h++) batch.push(Math.floor(px), baseY + 1 + h, Math.floor(cz + d / 2 - 3), R("column"));
+    const px = cx - w / 2 + 1 + i * 1.55;
+    for (let h = 0; h < 9; h++) batch.push(Math.floor(px), baseY + 1 + h, Math.floor(cz - d / 2 + 1), R("column"));
+    for (let h = 0; h < 9; h++) batch.push(Math.floor(px), baseY + 1 + h, Math.floor(cz + d / 2 - 2), R("column"));
+    for (let h = 0; h < 9; h++) batch.push(Math.floor(cx - d / 2 + 1), baseY + 1 + h, Math.floor(cz - w / 2 + 2 + i * 1.4), R("column"));
   }
-  for (let x = cx - 6; x < cx + 6; x++) {
-    for (let h = 0; h < 5; h++) batch.push(x, baseY + 1 + h, cz, R("travertine"));
+  for (let x = cx - 5; x < cx + 5; x++) {
+    for (let h = 0; h < 6; h++) batch.push(x, baseY + 1 + h, cz, R("travertine"));
   }
-  batch.push(cx - 3, baseY + 6, cz - 3, R("gold"), 6, 2, 6);
+  batch.push(cx - 2, baseY + 7, cz - 2, R("gold"), 4, 2, 4);
+  for (let sx = -1; sx <= 1; sx++) {
+    for (let sz = -1; sz <= 1; sz++) {
+      if (sx === 0 && sz === 0) continue;
+      for (let h = 0; h < 4; h++) batch.push(cx + sx * 6, baseY + 1 + h, cz + sz * 5, R("shop"));
+    }
+  }
 }
 
 function placeArch(batch, cx, cz, baseY) {
@@ -217,16 +254,53 @@ function placeBasilica(batch, cx, cz, mark) {
   }
 }
 
+function placeCircusMaximus(batch, cx, cz, baseY, mark) {
+  const w = 36;
+  const d = 12;
+  mark(cx, cz, w, d);
+  for (let x = cx; x < cx + w; x++) {
+    for (let z = cz; z < cz + d; z++) {
+      batch.push(x, baseY, z, R("sand"));
+    }
+  }
+  for (let tier = 0; tier < 6; tier++) {
+    for (let x = cx; x < cx + w; x++) {
+      batch.push(x, baseY + 1 + tier, cz, R("travertine"));
+      batch.push(x, baseY + 1 + tier, cz + d - 1, R("travertine"));
+    }
+    for (let z = cz; z < cz + d; z++) {
+      batch.push(cx, baseY + 1 + tier, z, R("travertine"));
+      batch.push(cx + w - 1, baseY + 1 + tier, z, R("travertine"));
+    }
+  }
+}
+
+function placeAqueduct(batch, x0, z0, x1) {
+  for (let x = x0; x <= x1; x++) {
+    const z = z0 + Math.floor(Math.sin(x * 0.25) * 2);
+  for (let arch = 0; arch < 4; arch++) {
+      const ax = x + arch * 8;
+      for (let h = 0; h < 10; h++) {
+        batch.push(ax, 5 + h, z, R("travertine"));
+        batch.push(ax + 2, 5 + h, z, R("travertine"));
+      }
+      batch.push(ax, 15, z, R("paving"));
+      batch.push(ax + 1, 15, z, R("paving"));
+      batch.push(ax + 2, 15, z, R("paving"));
+    }
+  }
+}
+
 function placeInsulae(batch, rng, occupied, canPlace, mark, hillHeight) {
   let placed = 0;
-  for (let tries = 0; tries < 400 && placed < 48; tries++) {
+  for (let tries = 0; tries < 900 && placed < 92; tries++) {
     const w = rng.int(4, 8);
     const d = rng.int(4, 8);
     const h = rng.int(5, 12);
     const x0 = rng.int(6, GRID - w - 6);
     const z0 = rng.int(6, GRID - d - 6);
     if (!canPlace(x0, z0, w, d, 2)) continue;
-    if (Math.hypot(x0 - HALF, z0 - HALF) < 26) continue;
+    if (Math.hypot(x0 - HALF, z0 - HALF) < 22) continue;
     mark(x0, z0, w, d);
     const base = hillHeight(x0, z0) + 1;
     for (let xx = 0; xx < w; xx++) {
@@ -249,15 +323,15 @@ function placeInsulae(batch, rng, occupied, canPlace, mark, hillHeight) {
 }
 
 function scatterTrees(batch, rng, hillHeight) {
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 200; i++) {
     const x = rng.int(4, GRID - 5);
     const z = rng.int(4, GRID - 5);
     if (tiberChannel(z) || Math.hypot(x - HALF, z - HALF) < 24) continue;
     if (hash2(x, z, 77) < 0.55) continue;
     const y = hillHeight(x, z) + 1;
-    const tall = rng.chance(0.45);
+    const tall = rng.chance(0.55);
     if (tall) {
-      for (let h = 0; h < 10; h++) batch.push(x, y + h, z, R("cypress"));
+      for (let h = 0; h < 14; h++) batch.push(x, y + h, z, R("cypress"));
       batch.push(x, y - 1, z, R("bark"));
     } else if (rng.chance(0.5)) {
       const r = 2;

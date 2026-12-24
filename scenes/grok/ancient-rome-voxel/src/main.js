@@ -14,7 +14,7 @@ let frameCount = 0;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xc9e4f8);
-scene.fog = new THREE.Fog(0xc9e4f8, 140, 320);
+scene.fog = new THREE.Fog(0xc9e4f8, 220, 420);
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.4, 520);
 camera.position.set(120, 88, 130);
@@ -43,7 +43,7 @@ const hemi = new THREE.HemisphereLight(0xfff1d6, 0x9c7b4a, 0.55);
 scene.add(hemi);
 
 const sun = new THREE.DirectionalLight(0xfff0cc, 1.35);
-sun.position.set(90, 120, 60);
+sun.position.set(140, 42, -55);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -120;
@@ -70,8 +70,8 @@ function applyLighting() {
     scene.fog.color.setHex(0xc9e4f8);
     sun.color.setHex(0xfff0cc);
     sun.intensity = 1.35;
-    sun.position.set(90, 120, 60);
-    hemi.intensity = 0.55;
+    sun.position.set(140, 42, -55);
+    hemi.intensity = 0.5;
   } else {
     scene.background.setHex(0xf6a86a);
     scene.fog.color.setHex(0xf6a86a);
@@ -84,10 +84,11 @@ function applyLighting() {
 
 const presets = {
   wide() {
-    camera.position.set(108, 96, 156);
-    state.center.set(worldMeta.center[0], worldMeta.center[1] + 14, worldMeta.center[2]);
+    const c = worldMeta.center;
+    camera.position.set(c[0] + 52, c[1] + 38, c[2] + 58);
+    state.center.set(c[0], c[1] + 8, c[2]);
     controls.target.copy(state.center);
-    camera.fov = 52;
+    camera.fov = 58;
     camera.updateProjectionMatrix();
     controls.update();
   },
