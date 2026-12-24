@@ -3,7 +3,7 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.reset(); api.overview(true); document.body.classList.add('photo');",
+      "source": "api.reset(); api.wideShot(); document.body.classList.add('photo');",
       "waitMs": 1000
     },
     {

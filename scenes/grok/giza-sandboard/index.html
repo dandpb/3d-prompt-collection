@@ -100,30 +100,41 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf0d8a0);
-scene.fog = new THREE.Fog(0xf4e4c8, 120, 520);
+scene.background = new THREE.Color(0xf2cc88);
+scene.fog = new THREE.Fog(0xf0c898, 380, 1050);
 
 function buildSkyDome() {
-  const geo = new THREE.SphereGeometry(520, 32, 16);
+  const geo = new THREE.SphereGeometry(480, 40, 20);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      top: { value: new THREE.Color(0x5aa8e8) },
-      mid: { value: new THREE.Color(0xf8ecc8) },
+      zenith: { value: new THREE.Color(0x3a78c8) },
+      horizon: { value: new THREE.Color(0xf0b868) },
+      haze: { value: new THREE.Color(0xf8e0b0) },
+      sunDir: { value: new THREE.Vector3(0.62, 0.22, -0.38).normalize() },
     },
-    vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec3 vP; uniform vec3 top,mid; void main(){
-      float h=normalize(vP).y; vec3 c=mix(mid,top,smoothstep(0.15,0.85,h)); gl_FragColor=vec4(c,1.);}`,
+    vertexShader: `varying vec3 vW; void main(){
+      vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec3 vW; uniform vec3 zenith,horizon,haze; uniform vec3 sunDir;
+      void main(){
+        vec3 d=normalize(vW); float h=d.y;
+        vec3 c=mix(horizon,haze,smoothstep(-0.12,0.08,h));
+        c=mix(c,zenith,smoothstep(0.05,0.72,h));
+        float sd=max(dot(d,sunDir),0.);
+        c+=vec3(1.,0.82,0.45)*exp(-28.*pow(1.-sd,2.))*0.55;
+        c+=vec3(1.,0.7,0.35)*exp(-6.*pow(1.-sd,2.))*0.12;
+        gl_FragColor=vec4(c,1.);
+      }`,
   });
   scene.add(new THREE.Mesh(geo, mat));
 }
 buildSkyDome();
 
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 400);
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 1200);
 
-const sun = new THREE.DirectionalLight(0xfff4d0, 1.55);
-sun.position.set(80, 120, 40);
+const sun = new THREE.DirectionalLight(0xffe0a8, 2.05);
+sun.position.set(155, 28, 175);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.near = 10;
@@ -170,7 +181,10 @@ function fbm(x, z) {
 function heightAt(x, z) {
   const ridge = 42 + z * 0.105;
   const dune = (fbm(x * 0.5, z * 0.5) - 0.35) * 8;
-  const ripple = Math.sin(x * 0.08 + z * 0.05) * 0.55;
+  const ripple =
+    Math.sin(x * 0.38 + z * 0.24) * 0.95
+    + Math.sin(x * 0.67 - z * 0.41) * 0.42
+    + Math.sin(x * 1.1 + z * 0.88) * 0.12;
   return ridge + dune + ripple;
 }
 
@@ -234,7 +248,9 @@ for (let i = 0; i < pos.count; i++) {
   const yx = heightAt(x + 2, worldZ) - heightAt(x - 2, worldZ);
   const yz = heightAt(x, worldZ + 2) - heightAt(x, worldZ - 2);
   const slope = Math.sqrt(yx * yx + yz * yz);
-  const col = cLee.clone().lerp(cCrest, THREE.MathUtils.clamp(slope * 0.15, 0, 1));
+  const rippleC =
+    Math.sin(x * 0.38 + worldZ * 0.24) * 0.95 + Math.sin(x * 0.67 - worldZ * 0.41) * 0.42;
+  const col = cLee.clone().lerp(cCrest, THREE.MathUtils.clamp(slope * 0.22 + rippleC * 0.08, 0, 1));
   col.lerp(cSun, THREE.MathUtils.clamp((y + 40) * 0.008, 0, 0.35));
   colors[i * 3] = col.r;
   colors[i * 3 + 1] = col.g;
@@ -245,31 +261,52 @@ terrainGeo.computeVertexNormals();
 const terrain = new THREE.Mesh(
   terrainGeo,
   new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.92, metalness: 0.02, side: THREE.DoubleSide,
+    vertexColors: true, roughness: 0.92, metalness: 0.02,
   })
 );
 terrain.position.set(0, 0, terrainZOffset);
 terrain.receiveShadow = true;
 scene.add(terrain);
 
+const pyramidGroup = new THREE.Group();
+scene.add(pyramidGroup);
+
 function makePyramid(x, z, scale) {
-  const g = new THREE.ConeGeometry(scale * 0.9, scale * 1.4, 4);
+  const g = new THREE.ConeGeometry(scale * 0.92, scale * 1.55, 4);
   g.rotateY(Math.PI / 4);
-  const m = new THREE.MeshStandardMaterial({ color: 0xd4b870, roughness: 0.85, metalness: 0.05 });
+  const m = new THREE.MeshStandardMaterial({
+    color: 0xc9a860,
+    roughness: 0.78,
+    metalness: 0.04,
+    flatShading: true,
+    fog: false,
+  });
   const mesh = new THREE.Mesh(g, m);
-  mesh.position.set(x, heightAt(x, z) + scale * 0.2, z);
-  mesh.castShadow = true;
+  const baseY = heightAt(x, z);
+  mesh.position.set(x, baseY + scale * 0.78, z);
+  mesh.castShadow = mesh.receiveShadow = true;
   const cap = new THREE.Mesh(
-    new THREE.BoxGeometry(scale * 0.22, scale * 0.12, scale * 0.22),
-    new THREE.MeshStandardMaterial({ color: 0xfff2aa, emissive: 0xffd040, emissiveIntensity: 0.35, metalness: 0.6, roughness: 0.25 })
+    new THREE.BoxGeometry(scale * 0.26, scale * 0.14, scale * 0.26),
+    new THREE.MeshStandardMaterial({
+      color: 0xfff0c0,
+      emissive: new THREE.Color(0xffc840),
+      emissiveIntensity: 0.28,
+      roughness: 0.35,
+    })
   );
-  cap.position.y = scale * 0.75;
+  cap.position.y = scale * 0.82;
   mesh.add(cap);
-  scene.add(mesh);
+  const plinth = new THREE.Mesh(
+    new THREE.BoxGeometry(scale * 1.35, scale * 0.12, scale * 1.35),
+    new THREE.MeshStandardMaterial({ color: 0xb89050, roughness: 0.9, fog: false }),
+  );
+  plinth.position.set(x, baseY + scale * 0.04, z);
+  pyramidGroup.add(mesh);
+  pyramidGroup.add(plinth);
 }
-makePyramid(-95, -360, 105);
-makePyramid(35, -395, 118);
-makePyramid(130, -335, 92);
+makePyramid(-110, -290, 72);
+makePyramid(15, -310, 88);
+makePyramid(125, -275, 64);
 
 const gates = [];
 const gateGroup = new THREE.Group();
@@ -392,6 +429,39 @@ const spray = new THREE.Points(
 );
 scene.add(spray);
 
+const trailMax = 320;
+const trailHistory = [];
+const trailPos = new Float32Array(trailMax * 3);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
+const trail = new THREE.Points(
+  trailGeo,
+  new THREE.PointsMaterial({
+    color: 0xe8c070,
+    size: 1.85,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false,
+  })
+);
+scene.add(trail);
+
+function updateTrail(worldPos) {
+  if (pathDist < 1) return;
+  if (frameCount % 2 !== 0) return;
+  trailHistory.push(worldPos.clone().setY(worldPos.y + 0.06));
+  if (trailHistory.length > trailMax) trailHistory.shift();
+  for (let i = 0; i < trailHistory.length; i++) {
+    const p = trailHistory[i];
+    trailPos[i * 3] = p.x;
+    trailPos[i * 3 + 1] = p.y;
+    trailPos[i * 3 + 2] = p.z;
+  }
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.setDrawRange(0, trailHistory.length);
+}
+
 let pathDist = 0;
 let lateral = 0;
 let latVel = 0;
@@ -455,7 +525,42 @@ function resetRun() {
     g.beacon.material.opacity = 0.55;
   });
   updateGateBeacons();
+  trailHistory.length = 0;
   snapCamera();
+}
+
+function snapWideShot() {
+  overviewMode = true;
+  pathDist = 0;
+  lateral = 0;
+  latVel = 0;
+  speed = 26;
+  finished = false;
+  snapCamera();
+  const { p, tangent } = samplePath(0);
+  const back = tangent.clone().normalize().multiplyScalar(-1);
+  const camPos = p.clone().add(back.multiplyScalar(15)).add(new THREE.Vector3(-6, 3.4, 0));
+  const floorY = heightAt(camPos.x, camPos.z);
+  camPos.y = Math.max(camPos.y, floorY + 2.6);
+  camera.position.copy(camPos);
+  camera.lookAt(10, 46, -292);
+  camera.fov = 54;
+  camera.updateProjectionMatrix();
+  trailHistory.length = 0;
+  for (let d = 0; d < 55; d++) {
+    const sp = samplePath(d * 1.1);
+    trailHistory.push(new THREE.Vector3(sp.p.x, heightAt(sp.p.x, sp.p.z) + 0.07, sp.p.z));
+  }
+  for (let i = 0; i < trailHistory.length; i++) {
+    const pt = trailHistory[i];
+    trailPos[i * 3] = pt.x;
+    trailPos[i * 3 + 1] = pt.y;
+    trailPos[i * 3 + 2] = pt.z;
+  }
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.setDrawRange(0, trailHistory.length);
+  trail.material.size = 3.2;
+  trail.material.opacity = 0.92;
 }
 
 function updateGateBeacons() {
@@ -559,6 +664,10 @@ function tick() {
   board.lookAt(look);
   board.rotateZ(headingRoll);
 
+  if (!overviewMode) {
+    updateTrail(worldPos);
+  }
+
   if (Math.abs(latVel) > 1.2 && speed > 10) {
     const sprayDir = right.clone().multiplyScalar(-Math.sign(latVel));
     emitSpray(worldPos, sprayDir, Math.floor(2 + speed * 0.08));
@@ -592,12 +701,7 @@ function tick() {
     }
   }
 
-  if (overviewMode) {
-    camera.position.set(48, 72, 98);
-    camera.lookAt(12, 36, -355);
-    camera.fov = 50;
-    camera.updateProjectionMatrix();
-  } else {
+  if (!overviewMode) {
     const camLag = 0.09;
     const camBack = new THREE.Vector3(0, 2.6 + speed * 0.04, 7.5 + speed * 0.06);
     camBack.applyQuaternion(board.quaternion);
@@ -649,8 +753,10 @@ window.__giza = {
     autopilot = !!enable;
   },
   overview(enable) {
-    overviewMode = !!enable;
+    if (enable) snapWideShot();
+    else overviewMode = false;
   },
+  wideShot: () => snapWideShot(),
   goalReached: () => gatesPassed >= GATE_COUNT && finished,
   frameCount: () => frameCount,
   reset: resetRunHook,
