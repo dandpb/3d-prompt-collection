@@ -1,0 +1,9 @@
+{
+  "author": "Grok",
+  "team": "Playground 3D",
+  "prompt": 41,
+  "title": "Amazon Canopy Zipline",
+  "version": "v1",
+  "date": "2026-12-24",
+  "pstack": ["sharpen", "build", "prove", "publish"]
+}
