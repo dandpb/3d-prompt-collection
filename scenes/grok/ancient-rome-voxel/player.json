@@ -1,0 +1,28 @@
+{
+  "steps": [
+    {
+      "name": "wide",
+      "type": "evaluate",
+      "source": "document.body.classList.add('photo'); api.preset('wide');",
+      "waitMs": 3200
+    },
+    {
+      "name": "colosseum",
+      "type": "evaluate",
+      "source": "api.preset('colosseum');",
+      "waitMs": 2600
+    },
+    {
+      "name": "forum",
+      "type": "evaluate",
+      "source": "api.preset('forum');",
+      "waitMs": 2400
+    },
+    {
+      "name": "tiber",
+      "type": "evaluate",
+      "source": "api.preset('tiber');",
+      "waitMs": 2200
+    }
+  ]
+}
