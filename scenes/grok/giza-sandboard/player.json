@@ -1,0 +1,10 @@
+{
+  "steps": [
+    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 600 },
+    { "name": "autopilot_start", "type": "evaluate", "source": "api.autopilot(true);", "waitMs": 800 },
+    { "name": "mid_run", "type": "evaluate", "source": "", "waitMs": 25000 },
+    { "name": "sprint_peak", "type": "evaluate", "source": "", "waitMs": 12000 },
+    { "name": "oasis_finish", "type": "evaluate", "source": "", "waitMs": 45000 },
+    { "name": "celebration", "type": "evaluate", "source": "", "waitMs": 1200 }
+  ]
+}
