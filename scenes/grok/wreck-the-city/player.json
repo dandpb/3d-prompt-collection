@@ -1,0 +1,10 @@
+{
+  "steps": [
+    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 800 },
+    { "name": "overview", "type": "evaluate", "source": "api.overview && api.overview();", "waitMs": 600 },
+    { "name": "demolish", "type": "evaluate", "source": "if (api.demolish) api.demolish();", "waitMs": 3200 },
+    { "name": "mid_chaos", "type": "evaluate", "source": "", "waitMs": 1200 },
+    { "name": "strike_glass", "type": "evaluate", "source": "if (api.strike) api.strike('glass');", "waitMs": 2000 },
+    { "name": "finish", "type": "evaluate", "source": "", "waitMs": 1500 }
+  ]
+}
