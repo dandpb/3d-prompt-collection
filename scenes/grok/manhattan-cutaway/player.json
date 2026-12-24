@@ -1,40 +1,34 @@
 {
   "steps": [
     {
-      "name": "hero_cutaway",
+      "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.preset('hero'); api.setTimeOfDay(0.58); api.setSectionDepth(0.82); api.setActivity(0.92); api.advance(3600);",
+      "source": "api.wideShot(); api.setTimeOfDay(0.56); api.setSectionDepth(0.7); api.setActivity(0.92); api.advance(2800); document.body.classList.add('photo');",
+      "waitMs": 1000
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); api.preset('medium'); api.setTimeOfDay(0.54);",
+      "waitMs": 900
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.preset('detail');",
       "waitMs": 900
     },
     {
       "name": "platform_rush",
       "type": "evaluate",
-      "source": "api.preset('platform'); api.advance(2800);",
-      "waitMs": 500
-    },
-    {
-      "name": "utilities_night",
-      "type": "evaluate",
-      "source": "api.preset('utilities'); api.setTimeOfDay(0.14);",
-      "waitMs": 1400
-    },
-    {
-      "name": "apartments_dusk",
-      "type": "evaluate",
-      "source": "api.preset('apts'); api.setTimeOfDay(0.72);",
-      "waitMs": 1600
+      "source": "api.preset('platform'); api.advance(2400);",
+      "waitMs": 600
     },
     {
       "name": "motion_proof",
       "type": "evaluate",
       "source": "api.advance(1200);",
-      "waitMs": 500
-    },
-    {
-      "name": "final",
-      "type": "evaluate",
-      "source": "api.preset('platform'); api.setTimeOfDay(0.55); api.setSectionDepth(0.82); document.body.classList.add('photo');",
-      "waitMs": 700
+      "waitMs": 400
     }
   ]
 }

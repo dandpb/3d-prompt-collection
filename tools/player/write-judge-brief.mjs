@@ -46,9 +46,11 @@ You are an **independent visual judge**. You must **not** read scene source code
 ## Your inputs (only)
 
 1. Original prompt text (below)
-2. Screenshots (absolute paths)
+2. **Three mandatory screenshots** (must include \`wide_establishing\`, \`medium_section\`, \`detail_cut\` in the capture set)
 3. \`PLAY.json\` play metrics and console excerpt
 4. Optional: watch \`play.webm\` in the judge folder
+
+**Calibrated rule:** Map prompt elements per print before scoring; fidelity > 7 only if the wide establishing shot alone identifies the scene. Void backgrounds hurt polish.
 
 ## Output
 

@@ -108,11 +108,14 @@ const movable = {
 };
 
 const presets = {
-  hero: { pos: [-35, 8, 24], target: [4, -2, -6] },
-  platform: { pos: [-26, -4, 10], target: [5, -9, 1] },
-  utilities: { pos: [-28, 4, -8], target: [5, -5, -8] },
-  apts: { pos: [-30, 28, -8], target: [7, 16, -10] },
-  roof: { pos: [-34, 56, 6], target: [7, 45, -10] },
+  wide: { pos: [-40, 14, 28], target: [7, 9, 0], fov: 56 },
+  medium: { pos: [-36, 11, 24], target: [7, 3, 0], fov: 50 },
+  detail: { pos: [-30, 2, 20], target: [6, -6, 0], fov: 46 },
+  hero: { pos: [-44, 20, 34], target: [7, 10, 0], fov: 48 },
+  platform: { pos: [-26, -4, 10], target: [5, -9, 1], fov: 46 },
+  utilities: { pos: [-28, 4, -8], target: [5, -5, -8], fov: 46 },
+  apts: { pos: [-30, 28, -8], target: [7, 16, -10], fov: 46 },
+  roof: { pos: [-34, 56, 6], target: [7, 45, -10], fov: 46 },
 };
 
 function makeMat(color, opts = {}) {
@@ -122,6 +125,16 @@ function makeMat(color, opts = {}) {
     roughness: rough ?? 0.72,
     metalness: metal ?? 0.05,
     clippingPlanes: clipPlanes,
+    ...rest,
+  });
+}
+
+function makeMatNoClip(color, opts = {}) {
+  const { rough, metal, ...rest } = opts;
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness: rough ?? 0.75,
+    metalness: metal ?? 0.06,
     ...rest,
   });
 }
@@ -147,13 +160,32 @@ document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xb8d4f0);
-scene.fog = new THREE.Fog(0xa8c8e8, 55, 165);
+scene.fog = new THREE.Fog(0xc8ddf0, 85, 240);
 
-const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 280);
-camera.position.set(-35, 8, 24);
+function buildSkyDome() {
+  const geo = new THREE.SphereGeometry(260, 36, 18);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      top: { value: new THREE.Color(0x6aafe8) },
+      horizon: { value: new THREE.Color(0xd4e8f8) },
+      haze: { value: new THREE.Color(0xfff2dc) },
+    },
+    vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec3 vP; uniform vec3 top,horizon,haze;
+      void main(){ float h=normalize(vP).y; vec3 c=mix(haze,horizon,smoothstep(-0.02,0.28,h));
+        c=mix(c,top,smoothstep(0.25,0.9,h)); gl_FragColor=vec4(c,1.);}`,
+  });
+  scene.add(new THREE.Mesh(geo, mat));
+}
+buildSkyDome();
+
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 320);
+camera.position.set(-46, 16, 32);
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(4, -2, -6);
+controls.target.set(7, 8, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.minDistance = 18;
@@ -174,7 +206,7 @@ sun.shadow.camera.right = 40;
 sun.shadow.camera.top = 50;
 sun.shadow.camera.bottom = -30;
 scene.add(sun);
-scene.add(new THREE.AmbientLight(0x9ab8d8, 0.55));
+scene.add(new THREE.AmbientLight(0xb8d0f0, 0.72));
 scene.add(new THREE.HemisphereLight(0xd8ecff, 0x6a5848, 0.35));
 
 const world = new THREE.Group();
@@ -433,11 +465,21 @@ function buildWaterTower() {
 }
 
 function buildStreet() {
-  slab(-0.5, 16, -0.35, 0, -22, 22, makeMat(0x505058, { rough: 0.95 }));
-  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(44, 0.8), makeMat(0xf0e8a0));
+  slab(-2, 16, -0.42, 0, -24, 24, makeMat(0x505058, { rough: 0.95 }));
+  slab(-2, 16, 0.02, 0.22, -24, 24, makeMat(0x989088, { rough: 0.88 }));
+  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(48, 0.9), makeMat(0xf0e8a0));
   stripe.rotation.x = -Math.PI / 2;
-  stripe.position.set(6, 0.02, 0);
+  stripe.position.set(6, 0.12, 0);
   world.add(stripe);
+  const curbNorth = new THREE.Mesh(
+    new THREE.BoxGeometry(18, 0.18, 0.35),
+    makeMat(0x909090, { rough: 0.8 }),
+  );
+  curbNorth.position.set(7, 0.08, -22.8);
+  world.add(curbNorth);
+  const curbSouth = curbNorth.clone();
+  curbSouth.position.z = 22.8;
+  world.add(curbSouth);
   const actors = [];
   for (let i = 0; i < 16; i++) {
     const isTaxi = i % 3 === 0;
@@ -475,24 +517,20 @@ buildStreet();
 
 function buildSkyline() {
   const geo = new THREE.BoxGeometry(1, 1, 1);
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0x9aa8b8,
-    roughness: 0.92,
-    metalness: 0.04,
-  });
-  const count = 220;
+  const mat = makeMatNoClip(0x9aa8b8, { rough: 0.9 });
+  const count = 280;
   const mesh = new THREE.InstancedMesh(geo, mat, count);
   const m = new THREE.Matrix4();
   const col = new THREE.Color();
   for (let i = 0; i < count; i++) {
-    const x = -24 - Math.random() * 22;
-    const z = -58 + Math.random() * 116;
-    const h = 18 + Math.random() * 95;
-    const w = 3.5 + Math.random() * 11;
-    m.makeScale(w, h, w * (0.55 + Math.random() * 0.45));
-    m.setPosition(x, h * 0.5 - 2, z);
+    const x = -38 - Math.random() * 55;
+    const z = -75 + Math.random() * 150;
+    const h = 28 + Math.random() * 110;
+    const w = 4 + Math.random() * 14;
+    m.makeScale(w, h, w * (0.5 + Math.random() * 0.4));
+    m.setPosition(x, h * 0.5, z);
     mesh.setMatrixAt(i, m);
-    col.setHSL(0.56, 0.14, 0.42 + Math.random() * 0.22);
+    col.setHSL(0.56, 0.12, 0.38 + Math.random() * 0.26);
     mesh.setColorAt(i, col);
   }
   mesh.instanceMatrix.needsUpdate = true;
@@ -500,24 +538,47 @@ function buildSkyline() {
   scene.add(mesh);
 }
 
-function buildShellMass() {
-  const shell = new THREE.Mesh(
-    new THREE.BoxGeometry(0.45, 58, 46),
-    makeMat(0x8c5a48, { rough: 0.88 }),
+function buildNeighborFacades() {
+  const ctx = new THREE.Group();
+  const defs = [
+    { x: 17.5, z: -14, w: 7, h: 32, d: 10, col: 0x8a5848 },
+    { x: 18, z: 6, w: 8, h: 48, d: 11, col: 0x707880 },
+    { x: 17, z: 18, w: 6.5, h: 26, d: 9, col: 0x6a88a8 },
+  ];
+  for (const b of defs) {
+    const shell = new THREE.Mesh(
+      new THREE.BoxGeometry(b.w, b.h, b.d),
+      makeMatNoClip(b.col, { rough: 0.82 }),
+    );
+    shell.position.set(b.x, b.h * 0.5, b.z);
+    shell.castShadow = shell.receiveShadow = true;
+    ctx.add(shell);
+    for (let row = 0; row < Math.floor(b.h / 2.8); row++) {
+      for (let col = 0; col < 3; col++) {
+        const win = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.9, 1.2),
+          makeMatNoClip(0xfff0d0, {
+            emissive: new THREE.Color(0xffa040),
+            emissiveIntensity: 0.22,
+          }),
+        );
+        win.position.set(b.x - b.w * 0.5 - 0.02, 1.2 + row * 2.6, b.z - 2 + col * 2.5);
+        win.rotation.y = -Math.PI / 2;
+        ctx.add(win);
+      }
+    }
+  }
+  const avenue = new THREE.Mesh(
+    new THREE.BoxGeometry(10, 0.12, 50),
+    makeMatNoClip(0x585860, { rough: 0.95 }),
   );
-  shell.position.set(14.92, 28, 1);
-  shell.castShadow = shell.receiveShadow = true;
-  world.add(shell);
-  const glassCap = new THREE.Mesh(
-    new THREE.BoxGeometry(0.35, 9, 44),
-    makeMat(0x78a8c8, { metal: 0.45, rough: 0.2, transparent: true, opacity: 0.42 }),
-  );
-  glassCap.position.set(14.9, 52, 1);
-  world.add(glassCap);
+  avenue.position.set(21, 0.05, 0);
+  ctx.add(avenue);
+  scene.add(ctx);
 }
 
 buildSkyline();
-buildShellMass();
+buildNeighborFacades();
 
 let readyFlag = false;
 
@@ -624,6 +685,10 @@ function goPreset(name) {
   if (!p) return;
   camera.position.set(...p.pos);
   controls.target.set(...p.target);
+  if (p.fov) {
+    camera.fov = p.fov;
+    camera.updateProjectionMatrix();
+  }
   controls.update();
 }
 
@@ -643,6 +708,10 @@ window.__manhattanCutaway = {
   elevatorYs: () => shafts.map((s) => s.cabY),
   timeOfDay: () => sim.timeOfDay,
   preset: goPreset,
+  wideShot: () => {
+    goPreset("wide");
+    controls.update();
+  },
   setTimeOfDay: (t) => { sim.timeOfDay = THREE.MathUtils.clamp(t, 0, 1); },
   setSectionDepth: (d) => { sim.sectionDepth = THREE.MathUtils.clamp(d, 0, 1); applySectionDepth(); },
   setActivity: (a) => { sim.activity = THREE.MathUtils.clamp(a, 0, 1); },
