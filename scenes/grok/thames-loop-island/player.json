@@ -1,0 +1,22 @@
+{
+  "steps": [
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.resetHero(); api.preset('island'); document.body.classList.add('photo');",
+      "waitMs": 2600
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); api.setLabels(true); api.preset('loop'); api.setRiverTraffic(0.85);",
+      "waitMs": 2800
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.preset('bridge'); api.setPlinthSpin(true);",
+      "waitMs": 2400
+    }
+  ]
+}

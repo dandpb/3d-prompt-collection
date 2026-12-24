@@ -53,6 +53,7 @@
       background: rgba(255,255,255,0.6); padding: 4px 8px; border-radius: 8px;
       pointer-events: none;
     }
+    body.photo #hud, body.photo .made-by { opacity: 0; pointer-events: none; }
     h1 { font-size: 13px; margin: 0 0 8px; font-weight: 800; color: var(--accent); }
     #labels { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
     #labels.show { opacity: 1; }
@@ -124,14 +125,13 @@ document.body.prepend(canvas);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xb8ddf5, 50, 120);
+scene.fog = null;
 
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 200);
 const HOME = { pos: new THREE.Vector3(38, 32, 42), target: new THREE.Vector3(0, 4, 0) };
@@ -149,33 +149,25 @@ const hemi = new THREE.HemisphereLight(0xfff5d6, 0x8ab4c8, 0.88);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff3cc, 1.4);
 sun.position.set(22, 48, 18);
-sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.near = 4;
-sun.shadow.camera.far = 110;
-const sh = 42;
-sun.shadow.camera.left = sun.shadow.camera.bottom = -sh;
-sun.shadow.camera.right = sun.shadow.camera.top = sh;
 scene.add(sun);
 
-function skyDome() {
-  const geo = new THREE.SphereGeometry(140, 20, 12);
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    uniforms: {
-      top: { value: new THREE.Color(COLORS.skyTop) },
-      bot: { value: new THREE.Color(0xfff0d0) },
-    },
-    vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec3 vP; uniform vec3 top; uniform vec3 bot;
-      void main(){ float h=normalize(vP).y; vec3 c=mix(bot,top,smoothstep(-0.1,0.75,h)); gl_FragColor=vec4(c,1.);}`,
-  });
-  scene.add(new THREE.Mesh(geo, mat));
+function makeSky() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, "#3a8fd8");
+  grad.addColorStop(0.45, "#6eb8f0");
+  grad.addColorStop(1, "#ffd2a0");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 4, 512);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  scene.background = tex;
 }
-skyDome();
+makeSky();
 
-const voxelGeo = new THREE.BoxGeometry(1, 1, 1);
 const voxelMatCache = new Map();
 function voxelMat(color, emissive = 0x000000, emissiveInt = 0) {
   const key = `${color}_${emissive}_${emissiveInt}`;
@@ -189,9 +181,8 @@ function voxelMat(color, emissive = 0x000000, emissiveInt = 0) {
 }
 
 function addVoxel(group, x, y, z, color, sx = 1, sy = 1, sz = 1) {
-  const mesh = new THREE.Mesh(voxelGeo, voxelMat(color));
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), voxelMat(color));
   mesh.position.set(x, y, z);
-  mesh.scale.set(sx, sy, sz);
   mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);
   return mesh;
@@ -209,13 +200,10 @@ function buildPlinth() {
   slab.position.y = -0.5;
   slab.receiveShadow = slab.castShadow = true;
   plinth.add(slab);
-  const rim = new THREE.Mesh(
-    new THREE.TorusGeometry(27, 0.5, 8, 48),
-    voxelMat(COLORS.plinthEdge),
-  );
-  rim.rotation.x = Math.PI / 2;
-  rim.position.y = 0.55;
-  plinth.add(rim);
+  for (let i = 0; i < 48; i++) {
+    const ang = (i / 48) * Math.PI * 2;
+    addVoxel(plinth, Math.cos(ang) * 27, 0.55, Math.sin(ang) * 27, COLORS.plinthEdge, 0.65, 0.45, 0.65);
+  }
   for (let i = 0; i < 8; i++) {
     const ang = (i / 8) * Math.PI * 2;
     const leg = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.8, 1.4), voxelMat(COLORS.plinthEdge));
@@ -256,30 +244,23 @@ function sampleRiver(t) {
 const waterRoot = new THREE.Group();
 worldGroup.add(waterRoot);
 
-const waterMesh = new THREE.InstancedMesh(
-  new THREE.BoxGeometry(1.15, 0.22, 1.15),
-  voxelMat(COLORS.thames, 0x2244aa, 0.08),
-  520,
-);
-waterMesh.receiveShadow = true;
-waterRoot.add(waterMesh);
-
 const dummy = new THREE.Object3D();
-let waterCount = 0;
-for (let i = 0; i < 500; i++) {
-  const t = i / 500;
+const waterBlocks = new THREE.Group();
+waterRoot.add(waterBlocks);
+for (let i = 0; i < 220; i++) {
+  const t = i / 220;
   const { pos, tangent } = sampleRiver(t);
-  dummy.position.copy(pos);
-  dummy.position.y = 1.05 + Math.sin(i * 0.7) * 0.04;
   const yaw = Math.atan2(tangent.x, tangent.z);
-  dummy.rotation.set(0, yaw, 0);
   const wave = 1 + Math.sin(i * 0.4) * 0.06;
-  dummy.scale.set(wave, 1, wave);
-  dummy.updateMatrix();
-  waterMesh.setMatrixAt(waterCount++, dummy.matrix);
+  const block = new THREE.Mesh(
+    new THREE.BoxGeometry(1.15 * wave, 0.22, 1.15 * wave),
+    voxelMat(COLORS.thames, 0x2244aa, 0.08),
+  );
+  block.position.copy(pos);
+  block.position.y = 1.05 + Math.sin(i * 0.7) * 0.04;
+  block.rotation.set(0, yaw, 0);
+  waterBlocks.add(block);
 }
-waterMesh.count = waterCount;
-waterMesh.instanceMatrix.needsUpdate = true;
 
 function buildIslandTerrain() {
   const terrain = new THREE.Group();
@@ -303,30 +284,16 @@ function buildIslandTerrain() {
 }
 buildIslandTerrain();
 
-const treeMesh = new THREE.InstancedMesh(
-  new THREE.BoxGeometry(0.55, 1.1, 0.55),
-  voxelMat(COLORS.grassLight),
-  120,
-);
-const trunkMesh = new THREE.InstancedMesh(
-  new THREE.BoxGeometry(0.3, 0.55, 0.3),
-  voxelMat(COLORS.earth),
-  120,
-);
-worldGroup.add(trunkMesh, treeMesh);
-let treeIdx = 0;
+const treeLayer = new THREE.Group();
+worldGroup.add(treeLayer);
 function placeTree(x, z) {
-  if (treeIdx >= 120) return;
-  dummy.position.set(x, 1.85, z);
-  dummy.scale.set(1, 1 + Math.random() * 0.4, 1);
-  dummy.rotation.set(0, Math.random() * 6, 0);
-  dummy.updateMatrix();
-  treeMesh.setMatrixAt(treeIdx, dummy.matrix);
-  dummy.position.set(x, 1.15, z);
-  dummy.scale.set(1, 1, 1);
-  dummy.updateMatrix();
-  trunkMesh.setMatrixAt(treeIdx, dummy.matrix);
-  treeIdx++;
+  const scale = 1 + Math.random() * 0.4;
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.1 * scale, 0.55), voxelMat(COLORS.grassLight));
+  crown.position.set(x, 1.85, z);
+  crown.rotation.y = Math.random() * 6;
+  const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.55, 0.3), voxelMat(COLORS.earth));
+  trunk.position.set(x, 1.15, z);
+  treeLayer.add(trunk, crown);
 }
 for (let i = 0; i < 45; i++) {
   const ang = Math.random() * Math.PI * 2;
@@ -336,8 +303,6 @@ for (let i = 0; i < 45; i++) {
 for (let i = 0; i < 18; i++) {
   placeTree(-6 + Math.random() * 12, -13 + Math.random() * 5);
 }
-treeMesh.count = trunkMesh.count = treeIdx;
-treeMesh.instanceMatrix.needsUpdate = trunkMesh.instanceMatrix.needsUpdate = true;
 
 function buildBridge(at, span, name) {
   const { pos, tangent } = sampleRiver(at);
@@ -373,12 +338,7 @@ function buildWestminster() {
   for (let y = 0; y < 12; y++) addVoxel(g, 0, y, 0, COLORS.stone, 2, 1, 2);
   for (let y = 0; y < 16; y++) addVoxel(g, 2.5, y, 0.5, COLORS.gold, 1.2, 1, 1.2);
   addVoxel(g, 2.5, 16, 0.5, COLORS.gold, 1.6, 1, 1.6);
-  const clock = new THREE.Mesh(
-    new THREE.CircleGeometry(0.5, 14),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffcc, emissiveIntensity: 0.4 }),
-  );
-  clock.position.set(2.5, 10, 1.1);
-  g.add(clock);
+  addVoxel(g, 2.5, 10, 1.1, 0xffffff, 0.9, 0.9, 0.15);
   for (let x = -3; x <= 4; x++) {
     for (let z = -2; z <= 3; z++) {
       if (Math.abs(x - 2) < 2 && z > -1) continue;
@@ -395,14 +355,16 @@ function buildSouthBankEye() {
   g.userData.label = "South Bank";
   addVoxel(g, -2, 0.5, 0, COLORS.stone, 3, 1, 2);
   addVoxel(g, 0, 5, 0, COLORS.stone, 0.7, 10, 0.7);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(5.5, 0.3, 8, 40), voxelMat(0xffffff));
-  rim.rotation.x = Math.PI / 2;
+  const rim = new THREE.Group();
   rim.position.y = 5;
   g.add(rim);
   g.userData.spinner = rim;
-  for (let i = 0; i < 16; i++) {
-    const ang = (i / 16) * Math.PI * 2;
-    addVoxel(g, Math.cos(ang) * 5.5, 5, Math.sin(ang) * 5.5, COLORS.tubeYellow, 0.75, 0.6, 0.75);
+  for (let i = 0; i < 24; i++) {
+    const ang = (i / 24) * Math.PI * 2;
+    addVoxel(rim, Math.cos(ang) * 5.5, 0, Math.sin(ang) * 5.5, 0xffffff, 0.55, 0.45, 0.55);
+    if (i % 2 === 0) {
+      addVoxel(rim, Math.cos(ang) * 5.5, 0, Math.sin(ang) * 5.5, COLORS.tubeYellow, 0.75, 0.6, 0.75);
+    }
   }
   worldGroup.add(g);
   return g;
@@ -432,12 +394,10 @@ function buildStPauls() {
   for (let x = -2; x <= 2; x++) {
     for (let z = -2; z <= 2; z++) addVoxel(g, x, 0.5, z, COLORS.stone, 1, 1, 1);
   }
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(2.6, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-    voxelMat(COLORS.stone),
-  );
-  dome.position.y = 1.8;
-  g.add(dome);
+  for (let y = 0; y < 4; y++) {
+    const w = 4 - y * 0.5;
+    addVoxel(g, 0, 2.2 + y, 0, COLORS.stone, w, 0.85, w);
+  }
   worldGroup.add(g);
   return g;
 }
@@ -509,29 +469,22 @@ const VIADUCT_CTRL = [
 ];
 const viaductCurve = new THREE.CatmullRomCurve3(VIADUCT_CTRL, true, "catmullrom", 0.35);
 
-const railMesh = new THREE.InstancedMesh(
-  new THREE.BoxGeometry(0.1, 0.12, 1),
-  voxelMat(0x777777),
-  200,
-);
-worldGroup.add(railMesh);
-let railIdx = 0;
-for (let i = 0; i < 180; i++) {
-  const t = i / 180;
+const railGroup = new THREE.Group();
+worldGroup.add(railGroup);
+for (let i = 0; i < 90; i++) {
+  const t = i / 90;
   const pos = viaductCurve.getPointAt(t);
   const tan = viaductCurve.getTangentAt(t).normalize();
   const yaw = Math.atan2(tan.x, tan.z);
   const normal = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
   for (const off of [-0.35, 0.35]) {
-    dummy.position.copy(pos).addScaledVector(normal, off);
-    dummy.position.y += 0.15;
-    dummy.rotation.set(0, yaw, 0);
-    dummy.updateMatrix();
-    railMesh.setMatrixAt(railIdx++, dummy.matrix);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 1), voxelMat(0x777777));
+    rail.position.copy(pos).addScaledVector(normal, off);
+    rail.position.y += 0.15;
+    rail.rotation.set(0, yaw, 0);
+    railGroup.add(rail);
   }
 }
-railMesh.count = railIdx;
-railMesh.instanceMatrix.needsUpdate = true;
 
 const tunnelCut = new THREE.Group();
 worldGroup.add(tunnelCut);
@@ -600,20 +553,15 @@ for (let b = 0; b < 3; b++) {
   buses.push({ group: bus, phase: b * 0.33 });
 }
 
-const crowdMesh = new THREE.InstancedMesh(
-  new THREE.BoxGeometry(0.25, 0.55, 0.25),
-  voxelMat(0x5588cc),
-  80,
-);
-worldGroup.add(crowdMesh);
-for (let c = 0; c < 80; c++) {
+const crowdLayer = new THREE.Group();
+worldGroup.add(crowdLayer);
+for (let c = 0; c < 40; c++) {
   const ang = Math.random() * Math.PI * 2;
   const r = 2 + Math.random() * 11;
-  dummy.position.set(Math.cos(ang) * r, 1.35, Math.sin(ang) * r);
-  dummy.updateMatrix();
-  crowdMesh.setMatrixAt(c, dummy.matrix);
+  const person = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.55, 0.25), voxelMat(0x5588cc));
+  person.position.set(Math.cos(ang) * r, 1.35, Math.sin(ang) * r);
+  crowdLayer.add(person);
 }
-crowdMesh.instanceMatrix.needsUpdate = true;
 
 let boatTraffic = 4;
 let plinthSpinOn = false;
@@ -734,16 +682,6 @@ function animate() {
   }
 
   highlightPulse += dt;
-  const hi = labelsOn ? 0.25 + Math.sin(highlightPulse * 3) * 0.15 : 0;
-  for (const lm of Object.values(landmarks)) {
-    lm.traverse((ch) => {
-      if (ch.isMesh && ch.material && ch.material.emissive) {
-        ch.material.emissiveIntensity = hi;
-        if (labelsOn) ch.material.emissive.setHex(0xffcc44);
-        else ch.material.emissive.setHex(0x000000);
-      }
-    });
-  }
 
   tunnelCut.visible = Math.sin(clock.elapsedTime * 0.5) > 0.3;
 
@@ -778,6 +716,8 @@ document.querySelectorAll("[data-preset]").forEach((btn) => {
 
 window.__thamesIsland = {
   ready: () => readyFlag,
+  goalReached: () => readyFlag,
+  resetHero: () => goPreset("island"),
   frame: () => performance.now(),
   boatCount: () => boatTraffic,
   setRiverTraffic: (n) => {

@@ -1,0 +1,55 @@
+{
+  "scene": "thames-loop-island",
+  "promptNumber": 37,
+  "promptTitle": "Thames Loop Toy Island — Compact Voxel London on a Single Tabletop",
+  "hook": "__thamesIsland",
+  "renderer": "headless Chromium + ANGLE SwiftShader",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "fps": {
+    "samples": [
+      6,
+      6,
+      6
+    ],
+    "median": 6
+  },
+  "goalReached": true,
+  "hookState": {
+    "goalReached": "[function]",
+    "resetHero": "[function]",
+    "frame": "[function]",
+    "boatCount": "[function]",
+    "setRiverTraffic": "[function]",
+    "setPlinthSpin": "[function]",
+    "plinthSpinning": "[function]",
+    "setLabels": "[function]",
+    "preset": "[function]",
+    "overview": "[function]"
+  },
+  "screenshots": [
+    {
+      "label": "wide_establishing",
+      "path": "/agent/repos/wt-thames-loop-island/scenes/grok/thames-loop-island/judge/01_wide_establishing.png"
+    },
+    {
+      "label": "medium_section",
+      "path": "/agent/repos/wt-thames-loop-island/scenes/grok/thames-loop-island/judge/02_medium_section.png"
+    },
+    {
+      "label": "detail_cut",
+      "path": "/agent/repos/wt-thames-loop-island/scenes/grok/thames-loop-island/judge/03_detail_cut.png"
+    }
+  ],
+  "video": "/agent/repos/wt-thames-loop-island/scenes/grok/thames-loop-island/judge/play.webm",
+  "consoleErrors": [],
+  "consoleWarnings": [
+    {
+      "type": "warning",
+      "text": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    }
+  ],
+  "consoleLineCount": 1
+}
