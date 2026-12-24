@@ -1,0 +1,54 @@
+{
+  "scene": "billion-piece-manhattan",
+  "promptNumber": 1,
+  "promptTitle": "Billion-Piece Manhattan - The Entire Island, Alive",
+  "hook": "__manhattan",
+  "renderer": "headless Chromium + ANGLE SwiftShader",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "fps": {
+    "samples": [
+      2,
+      2,
+      2
+    ],
+    "median": 2
+  },
+  "goalReached": true,
+  "hookState": {
+    "frameCount": "[function]",
+    "goalReached": "[function]",
+    "preset": "[function]",
+    "voxelCount": "[function]",
+    "checksum": "[function]",
+    "resetWide": "[function]",
+    "setTraffic": "[function]",
+    "setFlyover": "[function]",
+    "sampleFps": "[function]"
+  },
+  "screenshots": [
+    {
+      "label": "wide_establishing",
+      "path": "/agent/repos/billion-piece-manhattan/scenes/grok/billion-piece-manhattan/judge/01_wide_establishing.png"
+    },
+    {
+      "label": "medium_section",
+      "path": "/agent/repos/billion-piece-manhattan/scenes/grok/billion-piece-manhattan/judge/02_medium_section.png"
+    },
+    {
+      "label": "detail_cut",
+      "path": "/agent/repos/billion-piece-manhattan/scenes/grok/billion-piece-manhattan/judge/03_detail_cut.png"
+    }
+  ],
+  "video": "/agent/repos/billion-piece-manhattan/scenes/grok/billion-piece-manhattan/judge/play.webm",
+  "consoleErrors": [],
+  "consoleWarnings": [
+    {
+      "type": "warning",
+      "text": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    }
+  ],
+  "consoleLineCount": 1
+}
