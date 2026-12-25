@@ -1,0 +1,36 @@
+{
+  "steps": [
+    {
+      "name": "wide_warmup",
+      "type": "evaluate",
+      "source": "api.setCoupling(1); api.setDensity(0.76); api.preset('hero');",
+      "screenshot": false,
+      "waitMs": 3200
+    },
+    {
+      "name": "wide_sync_wait",
+      "type": "evaluate",
+      "source": "return api.waitForOrder(0.9, 14000);",
+      "screenshot": false,
+      "waitMs": 400
+    },
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.freezeForPhoto(true); api.setWaveTime(5.85); document.body.classList.add('photo');",
+      "waitMs": 1400
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "api.releaseWaveTime(); api.freezeForPhoto(false); document.body.classList.remove('photo'); api.preset('ridge');",
+      "waitMs": 4800
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.freezeForPhoto(true); api.setWaveTime(6.2); api.preset('trail'); document.body.classList.add('photo');",
+      "waitMs": 1200
+    }
+  ]
+}
