@@ -536,6 +536,33 @@ function resetRun() {
   snapCamera();
 }
 
+function snapRideShot() {
+  overviewMode = false;
+  autopilot = false;
+  finished = false;
+  pathDist = totalDist * 0.2;
+  lateral = 0;
+  latVel = 0;
+  speed = 21;
+  camera.fov = 70;
+  snapCamera();
+  camera.updateProjectionMatrix();
+}
+
+function snapGateDetail() {
+  overviewMode = false;
+  autopilot = false;
+  pathDist = totalDist * 0.38;
+  lateral = 0.8;
+  speed = 16;
+  snapCamera();
+  const back = new THREE.Vector3(0, 2.2, 5.2);
+  back.applyQuaternion(board.quaternion);
+  camera.position.add(back.multiplyScalar(0.55));
+  camera.fov = 52;
+  camera.updateProjectionMatrix();
+}
+
 function snapWideShot() {
   overviewMode = true;
   pathDist = 0;
@@ -764,6 +791,15 @@ window.__giza = {
     else overviewMode = false;
   },
   wideShot: () => snapWideShot(),
+  preset(name) {
+    if (name === "wide") snapWideShot();
+    else if (name === "ride") snapRideShot();
+    else if (name === "gate") snapGateDetail();
+  },
+  setProgress(u) {
+    pathDist = totalDist * THREE.MathUtils.clamp(u, 0, 0.58);
+    if (!overviewMode) snapCamera();
+  },
   goalReached: () => gatesPassed >= GATE_COUNT && finished,
   frameCount: () => frameCount,
   reset: resetRunHook,

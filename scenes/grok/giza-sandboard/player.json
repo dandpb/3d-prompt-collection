@@ -3,26 +3,20 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.reset(); api.wideShot(); document.body.classList.add('photo');",
-      "waitMs": 1000
+      "source": "api.reset(); api.preset('wide'); document.body.classList.add('photo');",
+      "waitMs": 1100
     },
     {
       "name": "medium_section",
       "type": "evaluate",
-      "source": "document.body.classList.remove('photo'); api.overview(false); api.autopilot(true);",
-      "waitMs": 9000
+      "source": "document.body.classList.remove('photo'); api.preset('ride');",
+      "waitMs": 900
     },
     {
       "name": "detail_cut",
       "type": "evaluate",
-      "source": "",
-      "waitMs": 22000
-    },
-    {
-      "name": "oasis_finish",
-      "type": "evaluate",
-      "source": "",
-      "waitMs": 12000
+      "source": "api.preset('gate'); document.body.classList.add('photo');",
+      "waitMs": 1100
     }
   ]
 }
