@@ -1,0 +1,34 @@
+Create a bright Three.js voxel London as a single compact tabletop island, with the Thames looping around and through the island like a toy-blue ribbon. The whole thing should feel like a premium model-island attraction: playful, polished, and immediately recognizable.
+
+If you use Three.js, add an import map (before the module script) mapping "three" and "three/addons/" to the same pinned version, and import only via those names. Never reuse identifiers in the same scope - use descriptive variable names.
+
+#### TABLETOP COMPOSITION
+- Show the island sitting on a clean plinth or playtable base so the miniature format is obvious.
+- The river should carve the composition into elegant loops with several bridges crossing it.
+- Keep the island compact enough that the viewer can understand the whole world from one hero view.
+
+#### LANDMARK CLUSTERS
+- Group Westminster, the South Bank, Tower Bridge, St Paul's, The Shard, and Battersea into tight readable clusters.
+- Add Buckingham Palace and a compact green park zone for extra instant recognition.
+- Rearrangement is fine as long as each cluster feels clearly London.
+
+#### COLOR + MATERIAL
+- Use bright, toy-clean materials: crisp blue water, warm stone blocks, fresh grass, red buses, black cabs, and cheerful roof colors.
+- Make the default lighting sunny and high-key.
+- Avoid gloomy skies, wet roads, murky river water, or desaturated palettes.
+
+#### MICRO-MOTION
+- Tiny boats should circle the water loop.
+- Mini trains or Tube-like carriages should slip across short viaducts or dive into neat cutaway tunnels.
+- Add ducks, trees, flags, and little animated crowds for family-attraction charm.
+
+#### CONTROLS
+- Orbit camera and rotating-plinth toggle.
+- River traffic slider.
+- Labels or highlight mode for landmark clusters.
+- Camera presets: full island, river loop, bridge view, skyline edge.
+
+#### TECHNICAL
+- Prioritize silhouette clarity over fine map accuracy.
+- Use instancing for vegetation, windows, and repeating blocks.
+- Target >=55 FPS and clamp devicePixelRatio <= 2.

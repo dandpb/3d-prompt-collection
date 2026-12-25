@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Thames Loop Toy Island</title>
+  <style>
+    :root {
+      --ink: #1a2a3d;
+      --panel: rgba(255, 252, 248, 0.93);
+      --line: rgba(40, 80, 120, 0.14);
+      --accent: #0077b6;
+      --gold: #e6a800;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #9fd4f7; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #hud {
+      position: fixed; inset: 0; pointer-events: none;
+      font-family: "Nunito", "Segoe UI", system-ui, sans-serif; color: var(--ink);
+    }
+    .panel {
+      pointer-events: auto;
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: 14px; box-shadow: 0 8px 28px rgba(30, 60, 100, 0.12);
+    }
+    .left {
+      position: absolute; top: 14px; left: 14px; padding: 12px 14px;
+      width: min(270px, 44vw); font-size: 12px; line-height: 1.45;
+    }
+    .left label { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+    .left input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .left button, .bottom button {
+      appearance: none; border: 0; cursor: pointer;
+      background: #fff; color: var(--ink);
+      border-radius: 10px; padding: 7px 10px;
+      font: 600 11px/1 "Nunito", sans-serif;
+      box-shadow: inset 0 0 0 1px var(--line);
+      margin: 2px;
+    }
+    .left button:hover, .bottom button:hover { background: #f0f8ff; }
+    .left button.on, .bottom button.on { background: #b8e0ff; box-shadow: none; }
+    .row-btns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .bottom {
+      pointer-events: auto;
+      position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+      padding: 8px 12px; max-width: calc(100vw - 20px);
+    }
+    .made-by {
+      position: absolute; bottom: 14px; right: 14px;
+      font-size: 10px; opacity: 0.55; letter-spacing: 0.04em;
+      background: rgba(255,255,255,0.6); padding: 4px 8px; border-radius: 8px;
+      pointer-events: none;
+    }
+    body.photo #hud, body.photo .made-by { opacity: 0; pointer-events: none; }
+    h1 { font-size: 13px; margin: 0 0 8px; font-weight: 800; color: var(--accent); }
+    #labels { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
+    #labels.show { opacity: 1; }
+    .pin {
+      position: absolute; transform: translate(-50%, -100%);
+      font-size: 10px; font-weight: 700; padding: 3px 7px;
+      background: rgba(255,255,255,0.92); border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12); white-space: nowrap;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <div class="panel left">
+      <h1>Thames loop island</h1>
+      <label>River boats <input id="boatTraffic" type="range" min="0" max="6" value="4" /></label>
+      <label><input id="plinthSpin" type="checkbox" /> Rotating plinth</label>
+      <label><input id="showLabels" type="checkbox" /> Landmark labels</label>
+      <div class="row-btns">
+        <button id="btnOverview" type="button" class="on">Overview</button>
+      </div>
+    </div>
+    <div class="panel bottom">
+      <button data-preset="island" type="button" class="on">Full island</button>
+      <button data-preset="river" type="button">River loop</button>
+      <button data-preset="bridge" type="button">Bridge view</button>
+      <button data-preset="skyline" type="button">Skyline edge</button>
+    </div>
+    <div id="labels"></div>
+    <div class="made-by">Made by Grok (Playground 3D)</div>
+  </div>
+  <script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const COLORS = {
+  plinth: 0xf2ebe3,
+  plinthEdge: 0xd4c4b0,
+  grass: 0x5cb85c,
+  grassLight: 0x7ed957,
+  earth: 0x8b7355,
+  thames: 0x38aee8,
+  thamesDeep: 0x2490d4,
+  stone: 0xe8e0d4,
+  brick: 0xb5523a,
+  gold: 0xd4af37,
+  red: 0xe31c2d,
+  cab: 0x1a1a1a,
+  tubeBlue: 0x003688,
+  tubeYellow: 0xffd320,
+  shardGlass: 0x7eb8da,
+  batterseaCream: 0xf5e6c8,
+  skyTop: 0x6eb8f0,
+  flagRed: 0xcf142b,
+  duck: 0xffcc00,
+};
+
+const canvas = document.createElement("canvas");
+document.body.prepend(canvas);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = false;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+
+const scene = new THREE.Scene();
+scene.fog = null;
+
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 200);
+const HOME = { pos: new THREE.Vector3(38, 32, 42), target: new THREE.Vector3(0, 4, 0) };
+camera.position.copy(HOME.pos);
+
+const orbit = new OrbitControls(camera, canvas);
+orbit.target.copy(HOME.target);
+orbit.enableDamping = true;
+orbit.dampingFactor = 0.07;
+orbit.maxPolarAngle = Math.PI * 0.48;
+orbit.minDistance = 16;
+orbit.maxDistance = 90;
+
+const hemi = new THREE.HemisphereLight(0xfff5d6, 0x8ab4c8, 0.88);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3cc, 1.4);
+sun.position.set(22, 48, 18);
+scene.add(sun);
+
+function makeSky() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, "#3a8fd8");
+  grad.addColorStop(0.45, "#6eb8f0");
+  grad.addColorStop(1, "#ffd2a0");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 4, 512);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  scene.background = tex;
+}
+makeSky();
+
+const voxelMatCache = new Map();
+function voxelMat(color, emissive = 0x000000, emissiveInt = 0) {
+  const key = `${color}_${emissive}_${emissiveInt}`;
+  if (!voxelMatCache.has(key)) {
+    voxelMatCache.set(key, new THREE.MeshStandardMaterial({
+      color, roughness: 0.7, metalness: 0.05,
+      emissive: new THREE.Color(emissive), emissiveIntensity: emissiveInt,
+    }));
+  }
+  return voxelMatCache.get(key);
+}
+
+function addVoxel(group, x, y, z, color, sx = 1, sy = 1, sz = 1) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), voxelMat(color));
+  mesh.position.set(x, y, z);
+  mesh.castShadow = mesh.receiveShadow = true;
+  group.add(mesh);
+  return mesh;
+}
+
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
+
+function buildPlinth() {
+  const plinth = new THREE.Group();
+  const slab = new THREE.Mesh(
+    new THREE.CylinderGeometry(26, 28, 2.2, 32),
+    voxelMat(COLORS.plinth),
+  );
+  slab.position.y = -0.5;
+  slab.receiveShadow = slab.castShadow = true;
+  plinth.add(slab);
+  for (let i = 0; i < 48; i++) {
+    const ang = (i / 48) * Math.PI * 2;
+    addVoxel(plinth, Math.cos(ang) * 27, 0.55, Math.sin(ang) * 27, COLORS.plinthEdge, 0.65, 0.45, 0.65);
+  }
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2;
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.8, 1.4), voxelMat(COLORS.plinthEdge));
+    leg.position.set(Math.cos(ang) * 24, -2.2, Math.sin(ang) * 24);
+    leg.castShadow = true;
+    plinth.add(leg);
+  }
+  scene.add(plinth);
+}
+
+buildPlinth();
+
+const RIVER_CTRL = [
+  new THREE.Vector3(0, 0.35, 20),
+  new THREE.Vector3(14, 0.35, 17),
+  new THREE.Vector3(20, 0.35, 8),
+  new THREE.Vector3(19, 0.35, -4),
+  new THREE.Vector3(12, 0.35, -16),
+  new THREE.Vector3(-2, 0.35, -19),
+  new THREE.Vector3(-14, 0.35, -15),
+  new THREE.Vector3(-20, 0.35, -4),
+  new THREE.Vector3(-16, 0.35, 12),
+  new THREE.Vector3(-6, 0.35, 19),
+  new THREE.Vector3(6, 0.38, 8),
+  new THREE.Vector3(2, 0.38, 0),
+  new THREE.Vector3(-5, 0.38, -4),
+  new THREE.Vector3(4, 0.38, 12),
+];
+
+const riverCurve = new THREE.CatmullRomCurve3(RIVER_CTRL, true, "catmullrom", 0.42);
+
+function sampleRiver(t) {
+  const pos = riverCurve.getPointAt(t);
+  const tangent = riverCurve.getTangentAt(t).normalize();
+  return { pos, tangent };
+}
+
+const waterRoot = new THREE.Group();
+worldGroup.add(waterRoot);
+
+const dummy = new THREE.Object3D();
+const waterBlocks = new THREE.Group();
+waterRoot.add(waterBlocks);
+for (let i = 0; i < 220; i++) {
+  const t = i / 220;
+  const { pos, tangent } = sampleRiver(t);
+  const yaw = Math.atan2(tangent.x, tangent.z);
+  const wave = 1 + Math.sin(i * 0.4) * 0.06;
+  const block = new THREE.Mesh(
+    new THREE.BoxGeometry(1.75 * wave, 0.28, 1.75 * wave),
+    voxelMat(COLORS.thames, 0x2244aa, 0.08),
+  );
+  block.position.copy(pos);
+  block.position.y = 1.05 + Math.sin(i * 0.7) * 0.04;
+  block.rotation.set(0, yaw, 0);
+  waterBlocks.add(block);
+}
+
+function buildIslandTerrain() {
+  const terrain = new THREE.Group();
+  for (let x = -17; x <= 17; x++) {
+    for (let z = -17; z <= 17; z++) {
+      const r = Math.hypot(x, z);
+      if (r > 16.5) continue;
+      const edge = r > 14 ? COLORS.earth : COLORS.grass;
+      const h = r > 15 ? 0.6 : 1;
+      addVoxel(terrain, x, h * 0.5 + 0.6, z, edge, 1.05, h, 1.05);
+    }
+  }
+  for (let px = -5; px <= 7; px++) {
+    for (let pz = -14; pz <= -8; pz++) {
+      if (Math.hypot(px - 1, pz + 11) < 6) {
+        addVoxel(terrain, px, 1.1, pz, COLORS.grassLight, 1, 0.4, 1);
+      }
+    }
+  }
+  worldGroup.add(terrain);
+}
+buildIslandTerrain();
+
+const treeLayer = new THREE.Group();
+worldGroup.add(treeLayer);
+function placeTree(x, z) {
+  const scale = 1 + Math.random() * 0.4;
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.1 * scale, 0.55), voxelMat(COLORS.grassLight));
+  crown.position.set(x, 1.85, z);
+  crown.rotation.y = Math.random() * 6;
+  const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.55, 0.3), voxelMat(COLORS.earth));
+  trunk.position.set(x, 1.15, z);
+  treeLayer.add(trunk, crown);
+}
+for (let i = 0; i < 45; i++) {
+  const ang = Math.random() * Math.PI * 2;
+  const r = 4 + Math.random() * 10;
+  placeTree(Math.cos(ang) * r, Math.sin(ang) * r);
+}
+for (let i = 0; i < 18; i++) {
+  placeTree(-6 + Math.random() * 12, -13 + Math.random() * 5);
+}
+
+function buildBridge(at, span, name) {
+  const { pos, tangent } = sampleRiver(at);
+  const g = new THREE.Group();
+  const yaw = Math.atan2(tangent.x, tangent.z);
+  for (let s = -span; s <= span; s++) {
+    addVoxel(g, 0, 1.8, s * 0.9, COLORS.stone, 2.2, 0.35, 0.9);
+    addVoxel(g, 0, 1.35, s * 0.9, COLORS.thamesDeep, 1.8, 0.2, 0.85);
+  }
+  for (const side of [-1.2, 1.2]) {
+    for (let y = 0; y < 5; y++) {
+      addVoxel(g, side, y + 1, 0, COLORS.stone, 0.45, 1, 0.45);
+    }
+  }
+  g.position.copy(pos);
+  g.position.y = 0.2;
+  g.rotation.y = yaw;
+  g.userData.bridgeName = name;
+  worldGroup.add(g);
+  return g;
+}
+
+const bridges = [
+  buildBridge(0.08, 3, "North"),
+  buildBridge(0.33, 4, "Tower"),
+  buildBridge(0.62, 3, "West"),
+];
+
+function buildWestminster() {
+  const g = new THREE.Group();
+  g.position.set(-12, 1.2, -6);
+  g.userData.label = "Westminster";
+  for (let y = 0; y < 12; y++) addVoxel(g, 0, y, 0, COLORS.stone, 2, 1, 2);
+  for (let y = 0; y < 16; y++) addVoxel(g, 2.5, y, 0.5, COLORS.gold, 1.2, 1, 1.2);
+  addVoxel(g, 2.5, 16, 0.5, COLORS.gold, 1.6, 1, 1.6);
+  addVoxel(g, 2.5, 10, 1.1, 0xffffff, 0.9, 0.9, 0.15);
+  for (let x = -3; x <= 4; x++) {
+    for (let z = -2; z <= 3; z++) {
+      if (Math.abs(x - 2) < 2 && z > -1) continue;
+      addVoxel(g, x, 0.5, z, COLORS.brick, 1, 1, 1);
+    }
+  }
+  worldGroup.add(g);
+  return g;
+}
+
+function buildSouthBankEye() {
+  const g = new THREE.Group();
+  g.position.set(-3, 1.2, 11);
+  g.userData.label = "South Bank";
+  addVoxel(g, -2, 0.5, 0, COLORS.stone, 3, 1, 2);
+  addVoxel(g, 0, 5, 0, COLORS.stone, 0.7, 10, 0.7);
+  const rim = new THREE.Group();
+  rim.position.y = 5;
+  g.add(rim);
+  g.userData.spinner = rim;
+  for (let i = 0; i < 24; i++) {
+    const ang = (i / 24) * Math.PI * 2;
+    addVoxel(rim, Math.cos(ang) * 5.5, Math.sin(ang) * 5.5, 0, 0xffffff, 0.55, 0.45, 0.55);
+    if (i % 2 === 0) {
+      addVoxel(rim, Math.cos(ang) * 5.5, Math.sin(ang) * 5.5, 0, COLORS.tubeYellow, 0.75, 0.6, 0.75);
+    }
+  }
+  worldGroup.add(g);
+  return g;
+}
+
+function buildTowerBridgeLandmark() {
+  const g = new THREE.Group();
+  g.position.set(14, 1.2, -5);
+  g.userData.label = "Tower Bridge";
+  for (const sx of [-3.5, 3.5]) {
+    for (let y = 0; y < 11; y++) {
+      addVoxel(g, sx, y, 0, COLORS.stone, 2.2, 1, 2.2);
+      addVoxel(g, sx, y + 0.4, 0, COLORS.tubeBlue, 2.5, 0.35, 2.5);
+    }
+    addVoxel(g, sx, 11, 0, COLORS.stone, 2.6, 1.2, 2.6);
+  }
+  addVoxel(g, 0, 7, 0, COLORS.tubeBlue, 0.45, 0.35, 0.45);
+  addVoxel(g, 0, 2, 0, COLORS.shardGlass, 8, 0.5, 2);
+  worldGroup.add(g);
+  return g;
+}
+
+function buildStPauls() {
+  const g = new THREE.Group();
+  g.position.set(-1, 1.2, 3);
+  g.userData.label = "St Paul's";
+  for (let x = -2; x <= 2; x++) {
+    for (let z = -2; z <= 2; z++) addVoxel(g, x, 0.5, z, COLORS.stone, 1, 1, 1);
+  }
+  for (let y = 0; y < 4; y++) {
+    const w = 4 - y * 0.5;
+    addVoxel(g, 0, 2.2 + y, 0, COLORS.stone, w, 0.85, w);
+  }
+  worldGroup.add(g);
+  return g;
+}
+
+function buildShard() {
+  const g = new THREE.Group();
+  g.position.set(11, 1.2, 9);
+  g.userData.label = "The Shard";
+  for (let y = 0; y < 20; y++) {
+    const w = 3.5 - y * 0.1;
+    addVoxel(g, 0, y, 0, COLORS.shardGlass, w, 1, w);
+  }
+  worldGroup.add(g);
+  return g;
+}
+
+function buildBattersea() {
+  const g = new THREE.Group();
+  g.position.set(-13, 1.2, 9);
+  g.userData.label = "Battersea";
+  addVoxel(g, 0, 1, 0, COLORS.brick, 7, 2, 4);
+  for (const ox of [-2.2, -0.7, 0.7, 2.2]) {
+    for (let y = 0; y < 9; y++) addVoxel(g, ox, y + 2, 0, COLORS.batterseaCream, 1.1, 1, 1.1);
+    addVoxel(g, ox, 11, 0, 0x8b4049, 1, 0.5, 1);
+  }
+  worldGroup.add(g);
+  return g;
+}
+
+function buildBuckingham() {
+  const g = new THREE.Group();
+  g.position.set(5, 1.2, -11);
+  g.userData.label = "Buckingham";
+  for (let x = -4; x <= 4; x++) addVoxel(g, x, 0.6, 0, COLORS.stone, 1, 1.2, 1);
+  addVoxel(g, 0, 2.5, 0, COLORS.stone, 5, 1.5, 3);
+  for (const fx of [-2, 2]) {
+    const pole = addVoxel(g, fx, 3.5, 2, COLORS.gold, 0.2, 3, 0.2);
+    const flag = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.2, 0.8),
+      new THREE.MeshStandardMaterial({ color: COLORS.flagRed, side: THREE.DoubleSide }),
+    );
+    flag.position.set(fx + 0.6, 5, 2);
+    g.add(flag);
+    g.userData.flags = g.userData.flags || [];
+    g.userData.flags.push(flag);
+  }
+  worldGroup.add(g);
+  return g;
+}
+
+const landmarks = {
+  westminster: buildWestminster(),
+  southBank: buildSouthBankEye(),
+  towerBridge: buildTowerBridgeLandmark(),
+  stPauls: buildStPauls(),
+  shard: buildShard(),
+  battersea: buildBattersea(),
+  buckingham: buildBuckingham(),
+};
+
+const VIADUCT_CTRL = [
+  new THREE.Vector3(-10, 2.8, 2),
+  new THREE.Vector3(-4, 3.2, 6),
+  new THREE.Vector3(4, 3.4, 5),
+  new THREE.Vector3(10, 3, 0),
+  new THREE.Vector3(8, 2.6, -6),
+  new THREE.Vector3(0, 2.2, -8),
+  new THREE.Vector3(-8, 2.4, -4),
+];
+const viaductCurve = new THREE.CatmullRomCurve3(VIADUCT_CTRL, true, "catmullrom", 0.35);
+
+const railGroup = new THREE.Group();
+worldGroup.add(railGroup);
+for (let i = 0; i < 90; i++) {
+  const t = i / 90;
+  const pos = viaductCurve.getPointAt(t);
+  const tan = viaductCurve.getTangentAt(t).normalize();
+  const yaw = Math.atan2(tan.x, tan.z);
+  const normal = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+  for (const off of [-0.35, 0.35]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 1), voxelMat(0x777777));
+    rail.position.copy(pos).addScaledVector(normal, off);
+    rail.position.y += 0.15;
+    rail.rotation.set(0, yaw, 0);
+    railGroup.add(rail);
+  }
+}
+
+const tunnelCut = new THREE.Group();
+worldGroup.add(tunnelCut);
+for (let i = 0; i < 10; i++) {
+  const t = 0.55 + (i / 9) * 0.08;
+  const pos = viaductCurve.getPointAt(t);
+  addVoxel(tunnelCut, pos.x, pos.y + 0.5, pos.z, COLORS.brick, 2.5, 2.2, 2.5);
+}
+
+function makeTrain() {
+  const group = new THREE.Group();
+  const specs = [
+    { dx: 0, len: 1.7, col: COLORS.tubeBlue, h: 1.1 },
+    { dx: -1.9, len: 1.6, col: COLORS.tubeBlue, h: 1.05 },
+    { dx: -3.6, len: 1.6, col: COLORS.tubeBlue, h: 1.05 },
+  ];
+  for (const spec of specs) {
+    addVoxel(group, spec.dx, spec.h * 0.5, 0, spec.col, spec.len, spec.h, 1);
+    addVoxel(group, spec.dx, spec.h * 0.55, -0.55, COLORS.tubeYellow, spec.len * 0.85, 0.18, 0.1);
+  }
+  worldGroup.add(group);
+  return { group, phase: 0.12 };
+}
+
+const trainUnit = makeTrain();
+
+const boats = [];
+const boatLayer = new THREE.Group();
+worldGroup.add(boatLayer);
+
+function makeBoat(hue) {
+  const g = new THREE.Group();
+  addVoxel(g, 0, 0.25, 0, hue, 1.4, 0.35, 0.7);
+  addVoxel(g, 0, 0.55, 0.1, 0xffffff, 0.6, 0.35, 0.5);
+  return g;
+}
+
+function spawnBoats(count) {
+  while (boats.length < count) {
+    const mesh = makeBoat(0xe04040 + boats.length * 0x101010);
+    boatLayer.add(mesh);
+    boats.push({ group: mesh, phase: Math.random(), speedMul: 0.7 + Math.random() * 0.35 });
+  }
+  boats.forEach((b, i) => { b.group.visible = i < count; });
+}
+
+const ducks = [];
+const duckLayer = new THREE.Group();
+worldGroup.add(duckLayer);
+for (let d = 0; d < 6; d++) {
+  const duck = new THREE.Group();
+  addVoxel(duck, 0, 0.15, 0, COLORS.duck, 0.5, 0.3, 0.6);
+  addVoxel(duck, 0.3, 0.22, 0.2, 0xff8800, 0.25, 0.15, 0.2);
+  duckLayer.add(duck);
+  ducks.push({ group: duck, phase: d * 0.11, speedMul: 0.35 });
+}
+
+const buses = [];
+const busLayer = new THREE.Group();
+worldGroup.add(busLayer);
+for (let b = 0; b < 3; b++) {
+  const bus = new THREE.Group();
+  addVoxel(bus, 0, 0.45, 0, COLORS.red, 1.8, 0.9, 0.8);
+  addVoxel(bus, 0, 0.75, 0.25, 0xaaddff, 1.4, 0.35, 0.12);
+  busLayer.add(bus);
+  buses.push({ group: bus, phase: b * 0.33 });
+}
+
+const crowdLayer = new THREE.Group();
+worldGroup.add(crowdLayer);
+for (let c = 0; c < 40; c++) {
+  const ang = Math.random() * Math.PI * 2;
+  const r = 2 + Math.random() * 11;
+  const person = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.55, 0.25), voxelMat(0x5588cc));
+  person.position.set(Math.cos(ang) * r, 1.35, Math.sin(ang) * r);
+  crowdLayer.add(person);
+}
+
+let boatTraffic = 4;
+let plinthSpinOn = false;
+let labelsOn = false;
+let highlightPulse = 0;
+
+spawnBoats(boatTraffic);
+
+function placeOnRiver(actor, t, lift = 0.3) {
+  const { pos, tangent } = sampleRiver(t);
+  actor.position.copy(pos);
+  actor.position.y += lift;
+  actor.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0);
+}
+
+const CAM_PRESETS = {
+  island: { pos: new THREE.Vector3(24, 24, 30), target: new THREE.Vector3(0, 3.5, 2), fov: 50 },
+  river: { pos: new THREE.Vector3(28, 14, 26), target: new THREE.Vector3(4, 1.5, 10) },
+  bridge: { pos: new THREE.Vector3(32, 16, -18), target: new THREE.Vector3(14, 5, -5) },
+  skyline: { pos: new THREE.Vector3(-30, 22, 30), target: new THREE.Vector3(8, 12, 6) },
+};
+
+let camLerp = null;
+
+function goPreset(name) {
+  const p = CAM_PRESETS[name];
+  if (!p) return;
+  camLerp = {
+    fromPos: camera.position.clone(),
+    fromT: orbit.target.clone(),
+    toPos: p.pos.clone(),
+    toT: p.target.clone(),
+    t: 0,
+  };
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.classList.toggle("on", btn.dataset.preset === name);
+  });
+}
+
+function updateCamera(dt) {
+  if (camLerp) {
+    camLerp.t = Math.min(1, camLerp.t + dt * 1.3);
+    const e = 1 - Math.pow(1 - camLerp.t, 3);
+    camera.position.lerpVectors(camLerp.fromPos, camLerp.toPos, e);
+    orbit.target.lerpVectors(camLerp.fromT, camLerp.toT, e);
+    if (camLerp.t >= 1) camLerp = null;
+  }
+  orbit.update();
+}
+
+const labelEls = new Map();
+const labelsRoot = document.getElementById("labels");
+for (const lm of Object.values(landmarks)) {
+  if (!lm.userData.label) continue;
+  const el = document.createElement("div");
+  el.className = "pin";
+  el.textContent = lm.userData.label;
+  labelsRoot.appendChild(el);
+  labelEls.set(lm, el);
+}
+
+function updateLabels() {
+  labelsRoot.classList.toggle("show", labelsOn);
+  for (const [lm, el] of labelEls) {
+    const worldPos = new THREE.Vector3();
+    lm.getWorldPosition(worldPos);
+    worldPos.y += 14;
+    worldPos.project(camera);
+    const x = (worldPos.x * 0.5 + 0.5) * window.innerWidth;
+    const y = (-worldPos.y * 0.5 + 0.5) * window.innerHeight;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    el.style.display = worldPos.z < 1 ? "block" : "none";
+  }
+}
+
+let readyFlag = false;
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (plinthSpinOn) worldGroup.rotation.y += dt * 0.12;
+
+  const boatSpeed = (45 / 6000) * dt;
+  boats.forEach((boat, idx) => {
+    if (!boat.group.visible) return;
+    boat.phase = (boat.phase + boatSpeed * boat.speedMul) % 1;
+    placeOnRiver(boat.group, boat.phase, 0.35);
+  });
+
+  ducks.forEach((duck) => {
+    duck.phase = (duck.phase + boatSpeed * duck.speedMul) % 1;
+    placeOnRiver(duck.group, duck.phase, 0.18);
+  });
+
+  trainUnit.phase = (trainUnit.phase + dt * 0.04) % 1;
+  const trainPos = viaductCurve.getPointAt(trainUnit.phase);
+  const trainTan = viaductCurve.getTangentAt(trainUnit.phase);
+  trainUnit.group.position.copy(trainPos);
+  trainUnit.group.rotation.set(0, Math.atan2(trainTan.x, trainTan.z), 0);
+
+  buses.forEach((bus) => {
+    bus.phase = (bus.phase + dt * 0.06) % 1;
+    const ang = bus.phase * Math.PI * 2;
+    bus.group.position.set(Math.cos(ang) * 7, 1.35, Math.sin(ang) * 5);
+    bus.group.rotation.y = -ang + Math.PI / 2;
+  });
+
+  if (landmarks.southBank.userData.spinner) {
+    landmarks.southBank.userData.spinner.rotation.z += dt * 0.15;
+  }
+  if (landmarks.buckingham.userData.flags) {
+    for (const flag of landmarks.buckingham.userData.flags) {
+      flag.rotation.y = Math.sin(clock.elapsedTime * 2) * 0.2;
+    }
+  }
+
+  highlightPulse += dt;
+
+  tunnelCut.visible = Math.sin(clock.elapsedTime * 0.5) > 0.3;
+
+  updateCamera(dt);
+  updateLabels();
+  renderer.render(scene, camera);
+  if (!readyFlag) readyFlag = true;
+}
+
+animate();
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+document.getElementById("boatTraffic").addEventListener("input", (e) => {
+  boatTraffic = Number(e.target.value);
+  spawnBoats(boatTraffic);
+});
+document.getElementById("plinthSpin").addEventListener("change", (e) => {
+  plinthSpinOn = e.target.checked;
+});
+document.getElementById("showLabels").addEventListener("change", (e) => {
+  labelsOn = e.target.checked;
+});
+document.getElementById("btnOverview").addEventListener("click", () => goPreset("island"));
+document.querySelectorAll("[data-preset]").forEach((btn) => {
+  btn.addEventListener("click", () => goPreset(btn.dataset.preset));
+});
+
+window.__thamesIsland = {
+  ready: () => readyFlag,
+  goalReached: () => readyFlag,
+  resetHero: () => goPreset("island"),
+  frame: () => performance.now(),
+  boatCount: () => boatTraffic,
+  setRiverTraffic: (n) => {
+    boatTraffic = n;
+    document.getElementById("boatTraffic").value = String(n);
+    spawnBoats(boatTraffic);
+  },
+  setPlinthSpin: (on) => {
+    plinthSpinOn = on;
+    document.getElementById("plinthSpin").checked = on;
+  },
+  plinthSpinning: () => plinthSpinOn,
+  setLabels: (on) => {
+    labelsOn = on;
+    document.getElementById("showLabels").checked = on;
+  },
+  preset: (name) => goPreset(name),
+  overview: () => goPreset("island"),
+};
+  </script>
+</body>
+</html>
