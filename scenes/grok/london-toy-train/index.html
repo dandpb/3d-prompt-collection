@@ -496,8 +496,8 @@ function buildStPauls() {
 
 function buildShard() {
   const g = new THREE.Group();
-  g.position.set(26, 1.2, -10);
-  for (let y = 0; y < 22; y++) {
+  g.position.set(12, 1.2, -22);
+  for (let y = 0; y < 18; y++) {
     const w = 4 - y * 0.12;
     addVoxel(g, 0, y, 0, COLORS.shardGlass, w, 1, w);
   }
