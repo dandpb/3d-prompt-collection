@@ -310,7 +310,6 @@ function buildLondonEye(parent, x, z) {
   const wheel = new THREE.Group();
   const R = 11.5;
   const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.42, 12, 48), rimMat);
-  rim.rotation.x = Math.PI / 2;
   rim.castShadow = true;
   wheel.add(rim);
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.6, 16), hubMat);
@@ -322,27 +321,28 @@ function buildLondonEye(parent, x, z) {
   for (let i = 0; i < spokeN; i++) {
     const ang = (i / spokeN) * Math.PI * 2;
     const spoke = new THREE.Mesh(new THREE.BoxGeometry(R, 0.14, 0.14), spokeMat);
-    spoke.position.set(Math.cos(ang) * R * 0.5, 0, Math.sin(ang) * R * 0.5);
-    spoke.rotation.y = ang;
+    spoke.position.set(Math.cos(ang) * R * 0.5, Math.sin(ang) * R * 0.5, 0);
+    spoke.rotation.z = ang;
     wheel.add(spoke);
   }
   for (let i = 0; i < podN; i++) {
     const ang = (i / podN) * Math.PI * 2;
     const podGrp = new THREE.Group();
-    podGrp.position.set(Math.cos(ang) * R, 0, Math.sin(ang) * R);
-    podGrp.rotation.y = ang;
+    podGrp.position.set(Math.cos(ang) * R, Math.sin(ang) * R, 0);
+    podGrp.rotation.z = ang + Math.PI / 2;
     const pod = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.45, 1.0), podMat);
     pod.castShadow = true;
     podGrp.add(pod);
     wheel.add(podGrp);
   }
+  wheel.rotation.y = Math.PI / 2;
   g.add(wheel);
 
   for (let side = -1; side <= 1; side += 2) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.55, 15, 0.55), legMat);
-    leg.position.set(side * 4.2, 7.5, -5.5);
-    leg.rotation.x = -0.38;
-    leg.rotation.z = side * 0.22;
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.55, 12, 0.55), legMat);
+    leg.position.set(side * 3.5, 5.8, -4.2);
+    leg.rotation.x = -0.32;
+    leg.rotation.z = side * 0.18;
     g.add(leg);
   }
   parent.add(g);
