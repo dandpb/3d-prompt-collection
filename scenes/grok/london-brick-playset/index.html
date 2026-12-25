@@ -192,7 +192,7 @@ const LABELS = [
   { id: "buckingham", name: "Buckingham", pos: new THREE.Vector3(-58 * BRICK, 10, 26 * BRICK) },
   { id: "stpauls", name: "St Paul's", pos: new THREE.Vector3(18 * BRICK, 18, 8 * BRICK) },
   { id: "shard", name: "The Shard", pos: new THREE.Vector3(32 * BRICK, 20, -16 * BRICK) },
-  { id: "tower", name: "Tower Bridge", pos: new THREE.Vector3(46 * BRICK, 16, 0) },
+  { id: "tower", name: "Tower Bridge", pos: new THREE.Vector3(38 * BRICK, 16, -2 * BRICK) },
   { id: "battersea", name: "Battersea", pos: new THREE.Vector3(-50 * BRICK, 16, -14 * BRICK) },
 ];
 
@@ -321,10 +321,10 @@ function buildLondonEye(parent, x, z) {
   g.add(wheel);
 
   for (let side = -1; side <= 1; side += 2) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.6, 14, 0.6), legMat);
-    leg.position.set(side * 4, 7, -6);
-    leg.rotation.x = -0.35;
-    leg.rotation.z = side * 0.25;
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.55, 9.5, 0.55), legMat);
+    leg.position.set(side * 4.5, 2.2, -3.5);
+    leg.rotation.x = 0.48;
+    leg.rotation.z = side * 0.2;
     g.add(leg);
   }
   parent.add(g);
@@ -369,7 +369,7 @@ function buildTowerBridgeDecks(animRoot, ox, oz) {
 
 function poolRoadApproach(animRoot, ox, oz) {
   const mat = new THREE.MeshStandardMaterial({ color: COL.road });
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(BRICK * 22, BRICK * 0.35, BRICK * 10), mat);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(BRICK * 14, BRICK * 0.35, BRICK * 8), mat);
   deck.position.set((ox + 9) * BRICK, BRICK * 1.05, oz * BRICK);
   deck.receiveShadow = true;
   animRoot.add(deck);
@@ -506,11 +506,12 @@ function buildThamesRiver(pool) {
   const xMax = 52;
   for (let x = xMin; x <= xMax; x++) {
     const zc = thamesZAt(x);
-    for (let dz = -2; dz <= 2; dz++) {
+    for (let dz = -3; dz <= 3; dz++) {
       const z = zc + dz;
       if (Math.abs(z) > 34) continue;
-      pool.addBrick(x, 0, z, dz === 0 ? COL.water : COL.park);
-      if (Math.abs(dz) === 2) pool.addBrick(x, 0, z + (dz > 0 ? 1 : -1), COL.stone);
+      const isWater = Math.abs(dz) <= 1;
+      const isQuay = Math.abs(dz) === 2;
+      pool.addBrick(x, 0, z, isWater ? COL.water : isQuay ? COL.stone : COL.park);
     }
   }
 }
@@ -708,8 +709,8 @@ stPaulsDome.castShadow = true;
 animRoot.add(stPaulsDome);
 buildShard(pool, 32, -16);
 buildFillerCity(pool);
-const TOWER_OX = 46;
-const TOWER_OZ = 0;
+const TOWER_OX = 38;
+const TOWER_OZ = -2;
 buildTowerBridgeStatic(pool, TOWER_OX, TOWER_OZ);
 pool.build(scene);
 
