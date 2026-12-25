@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One Riverbank, Two Thousand Years</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #8eb8d8;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    #madeby {
+      position: fixed;
+      right: 12px;
+      bottom: 10px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: rgba(12, 28, 48, 0.45);
+      pointer-events: none;
+      z-index: 3;
+    }
+    #timeline {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      width: min(720px, calc(100vw - 32px));
+      padding: 12px 16px 10px;
+      border-radius: 14px;
+      background: rgba(255, 252, 245, 0.92);
+      border: 1px solid rgba(40, 70, 100, 0.14);
+      box-shadow: 0 10px 32px rgba(20, 50, 80, 0.18);
+      z-index: 4;
+    }
+  body.photo #timeline,
+    body.photo #madeby { opacity: 0; pointer-events: none; }
+    #timeline h2 {
+      margin: 0 0 8px;
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(30, 50, 70, 0.65);
+    }
+    #timeline input[type="range"] {
+      width: 100%;
+      accent-color: #c45c26;
+    }
+    .era-marks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(30, 50, 70, 0.55);
+      margin-top: 4px;
+    }
+    #eraLabel {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #2a4058;
+      margin-top: 6px;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="timeline">
+    <h2>Two thousand years · one riverbank</h2>
+    <input id="eraSlider" type="range" min="0" max="1" step="0.001" value="0.88" />
+    <div class="era-marks"><span>Roman</span><span>Victorian</span><span>Today</span></div>
+    <div id="eraLabel">Today — glass &amp; tide</div>
+  </div>
+  <div id="madeby">Made by Grok</div>
+  <script>window.__thamesRiverbankYears = window.__thamesRiverbankYears || {};</script>
+  <script type="module">
+    import * as THREE from "three";
+
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    const state = { era: 0.88, booted: false };
+    const api = window.__thamesRiverbankYears;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(DPR);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0xa8c8e8, 120, 420);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.4, 800);
+    const wideCam = {
+      position: new THREE.Vector3(-42, 14, 58),
+      target: new THREE.Vector3(8, 6, -12),
+    };
+    camera.position.copy(wideCam.position);
+    camera.lookAt(wideCam.target);
+
+    const hemi = new THREE.HemisphereLight(0xdcecff, 0x6a5840, 0.55);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xfff2dc, 1.15);
+    sun.position.set(-60, 80, 40);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -90;
+    sun.shadow.camera.right = 90;
+    sun.shadow.camera.top = 70;
+    sun.shadow.camera.bottom = -50;
+    sun.shadow.camera.far = 220;
+    scene.add(sun);
+
+    const riverGroup = new THREE.Group();
+    scene.add(riverGroup);
+
+    const riverGeo = new THREE.PlaneGeometry(220, 90, 64, 28);
+    riverGeo.rotateX(-Math.PI / 2);
+    const riverMat = new THREE.MeshStandardMaterial({
+      color: 0x2a6f8f,
+      metalness: 0.35,
+      roughness: 0.28,
+      transparent: true,
+      opacity: 0.94,
+    });
+    const river = new THREE.Mesh(riverGeo, riverMat);
+    river.position.set(18, -0.35, -8);
+    river.receiveShadow = true;
+    riverGroup.add(river);
+
+    const bankGeo = new THREE.PlaneGeometry(120, 50, 1, 1);
+    bankGeo.rotateX(-Math.PI / 2);
+    const bankMat = new THREE.MeshStandardMaterial({ color: 0x7a6a52, roughness: 0.92 });
+    const nearBank = new THREE.Mesh(bankGeo, bankMat);
+    nearBank.position.set(-18, 0.02, 22);
+    nearBank.receiveShadow = true;
+    scene.add(nearBank);
+
+    const farBank = new THREE.Mesh(bankGeo, bankMat.clone());
+    farBank.position.set(28, 0.02, -38);
+    farBank.scale.set(1.3, 1, 1);
+    scene.add(farBank);
+
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function eraWeights(t) {
+      const roman = 1 - smoothstep(0.22, 0.42, t);
+      const modern = smoothstep(0.58, 0.78, t);
+      const victorian = Math.max(0, 1 - roman - modern);
+      const sum = roman + victorian + modern || 1;
+      return { roman: roman / sum, victorian: victorian / sum, modern: modern / sum };
+    }
+
+    function scatterInstances(mesh, count, spread, yBase, rng) {
+      const dummy = new THREE.Object3D();
+      const color = new THREE.Color();
+      for (let i = 0; i < count; i++) {
+        const x = (rng() - 0.5) * spread.x + spread.ox;
+        const z = (rng() - 0.5) * spread.z + spread.oz;
+        const sy = spread.syMin + rng() * (spread.syMax - spread.syMin);
+        dummy.position.set(x, yBase + sy * 0.5, z);
+        dummy.scale.set(
+          spread.sxMin + rng() * (spread.sxMax - spread.sxMin),
+          sy,
+          spread.szMin + rng() * (spread.szMax - spread.szMin),
+        );
+        dummy.rotation.y = rng() * Math.PI * 2;
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+        if (mesh.instanceColor) {
+          color.setHSL(spread.hue0 + rng() * spread.hueSpan, 0.35 + rng() * 0.25, 0.35 + rng() * 0.25);
+          mesh.setColorAt(i, color);
+        }
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+
+    function mulberry32(seed) {
+      return function rand() {
+        seed |= 0;
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const eraLayers = { roman: new THREE.Group(), victorian: new THREE.Group(), modern: new THREE.Group() };
+    scene.add(eraLayers.roman, eraLayers.victorian, eraLayers.modern);
+
+    const romanMat = new THREE.MeshStandardMaterial({ color: 0x8b5a3c, roughness: 0.88 });
+    const romanPileGeo = new THREE.CylinderGeometry(0.15, 0.2, 2.2, 6);
+    const romanPiles = new THREE.InstancedMesh(romanPileGeo, romanMat, 520);
+    romanPiles.castShadow = true;
+    romanPiles.receiveShadow = true;
+    scatterInstances(romanPiles, 520, {
+      ox: 5, oz: -10, x: 70, z: 35,
+      sxMin: 0.8, sxMax: 1.2, syMin: 0.6, syMax: 1.4, szMin: 0.8, szMax: 1.2,
+      hue0: 0.06, hueSpan: 0.04,
+    }, 0, mulberry32(4));
+    eraLayers.roman.add(romanPiles);
+
+    const romanCrateGeo = new THREE.BoxGeometry(1, 0.8, 1);
+    const romanCrates = new THREE.InstancedMesh(romanCrateGeo, romanMat, 380);
+    romanCrates.castShadow = true;
+    scatterInstances(romanCrates, 380, {
+      ox: 0, oz: -5, x: 55, z: 28,
+      sxMin: 0.7, sxMax: 1.6, syMin: 0.5, syMax: 1.2, szMin: 0.7, szMax: 1.5,
+      hue0: 0.08, hueSpan: 0.05,
+    }, 0.4, mulberry32(8));
+    eraLayers.roman.add(romanCrates);
+
+    const wharfGeo = new THREE.BoxGeometry(48, 1.2, 8);
+    const wharf = new THREE.Mesh(wharfGeo, new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.9 }));
+    wharf.position.set(12, 0.6, -4);
+    wharf.castShadow = true;
+    wharf.receiveShadow = true;
+    eraLayers.roman.add(wharf);
+
+    const mastGeo = new THREE.CylinderGeometry(0.08, 0.12, 14, 5);
+    const mastMat = new THREE.MeshStandardMaterial({ color: 0x3d2817, roughness: 0.85 });
+    const masts = new THREE.InstancedMesh(mastGeo, mastMat, 640);
+    masts.castShadow = true;
+    scatterInstances(masts, 640, {
+      ox: 20, oz: -22, x: 85, z: 40,
+      sxMin: 0.9, sxMax: 1.1, syMin: 0.7, syMax: 1.35, szMin: 0.9, szMax: 1.1,
+      hue0: 0.07, hueSpan: 0.03,
+    }, 0, mulberry32(12));
+    eraLayers.victorian.add(masts);
+
+    const chimneyGeo = new THREE.BoxGeometry(0.9, 5, 0.9);
+    const chimneyMat = new THREE.MeshStandardMaterial({ color: 0x6e3330, roughness: 0.75 });
+    const chimneys = new THREE.InstancedMesh(chimneyGeo, chimneyMat, 420);
+    chimneys.castShadow = true;
+    scatterInstances(chimneys, 420, {
+      ox: 15, oz: -8, x: 75, z: 32,
+      sxMin: 0.8, sxMax: 1.4, syMin: 0.6, syMax: 1.8, szMin: 0.8, szMax: 1.3,
+      hue0: 0.02, hueSpan: 0.04,
+    }, 2.5, mulberry32(16));
+    eraLayers.victorian.add(chimneys);
+
+    const brickGeo = new THREE.BoxGeometry(3.5, 8, 3.5);
+    const brickMat = new THREE.MeshStandardMaterial({ color: 0x8a4d40, roughness: 0.82 });
+    const warehouses = new THREE.InstancedMesh(brickGeo, brickMat, 280);
+    warehouses.castShadow = true;
+    scatterInstances(warehouses, 280, {
+      ox: 10, oz: -5, x: 65, z: 30,
+      sxMin: 0.8, sxMax: 1.8, syMin: 0.7, syMax: 1.6, szMin: 0.8, szMax: 1.6,
+      hue0: 0.03, hueSpan: 0.05,
+    }, 4, mulberry32(20));
+    eraLayers.victorian.add(warehouses);
+
+    const glassGeo = new THREE.BoxGeometry(2.2, 1, 2.2);
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xa8d4f0,
+      metalness: 0.2,
+      roughness: 0.12,
+      transmission: 0.55,
+      thickness: 0.8,
+      transparent: true,
+      opacity: 0.92,
+    });
+    const towers = new THREE.InstancedMesh(glassGeo, glassMat, 180);
+    towers.castShadow = true;
+    scatterInstances(towers, 180, {
+      ox: 8, oz: -18, x: 70, z: 35,
+      sxMin: 1.2, sxMax: 3.5, syMin: 8, syMax: 28, szMin: 1.2, szMax: 3.2,
+      hue0: 0.55, hueSpan: 0.08,
+    }, 0, mulberry32(24));
+    eraLayers.modern.add(towers);
+
+    const windowGeo = new THREE.BoxGeometry(0.35, 0.25, 0.1);
+    const windowMat = new THREE.MeshStandardMaterial({
+      color: 0xe8f4ff,
+      emissive: 0x88bbee,
+      emissiveIntensity: 0.35,
+      metalness: 0.1,
+      roughness: 0.2,
+    });
+    const windows = new THREE.InstancedMesh(windowGeo, windowMat, 1200);
+    scatterInstances(windows, 1200, {
+      ox: 5, oz: -16, x: 72, z: 38,
+      sxMin: 0.8, sxMax: 1.2, syMin: 0.8, syMax: 1.2, szMin: 1, szMax: 1,
+      hue0: 0.58, hueSpan: 0.05,
+    }, 4, mulberry32(28));
+    eraLayers.modern.add(windows);
+
+    const shardGeo = new THREE.ConeGeometry(2.5, 38, 4);
+    const shard = new THREE.Mesh(
+      shardGeo,
+      new THREE.MeshPhysicalMaterial({
+        color: 0xb8e0ff,
+        metalness: 0.35,
+        roughness: 0.08,
+        transparent: true,
+        opacity: 0.88,
+      }),
+    );
+    shard.position.set(34, 19, -28);
+    shard.rotation.y = Math.PI / 4;
+    shard.castShadow = true;
+    eraLayers.modern.add(shard);
+
+    const domeGeo = new THREE.SphereGeometry(5, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+    const dome = new THREE.Mesh(
+      domeGeo,
+      new THREE.MeshStandardMaterial({ color: 0xc9d2e0, metalness: 0.25, roughness: 0.45 }),
+    );
+    dome.position.set(0, 0, -12);
+    dome.castShadow = true;
+    eraLayers.modern.add(dome);
+    eraLayers.victorian.add(dome.clone());
+    const romanForum = new THREE.Mesh(
+      new THREE.BoxGeometry(6, 4, 6),
+      new THREE.MeshStandardMaterial({ color: 0x9a8a70, roughness: 0.9 }),
+    );
+    romanForum.position.set(0, 2, -12);
+    romanForum.castShadow = true;
+    eraLayers.roman.add(romanForum);
+
+    function applyEra(t) {
+      const w = eraWeights(t);
+      for (const [name, group] of Object.entries(eraLayers)) {
+        const weight = w[name];
+        group.visible = weight > 0.015;
+        group.traverse((obj) => {
+          if (!obj.isMesh || !obj.material || Array.isArray(obj.material)) return;
+          const materials = obj.material;
+          if (materials.userData.baseOpacity === undefined) {
+            materials.userData.baseOpacity = materials.opacity ?? 1;
+            materials.transparent = true;
+          }
+          materials.opacity = materials.userData.baseOpacity * (0.25 + 0.75 * weight);
+        });
+        const s = 0.92 + 0.08 * weight;
+        group.scale.setScalar(s);
+        group.position.y = (1 - weight) * -0.6;
+      }
+
+      hemi.color.setRGB(
+        0.78 + w.modern * 0.12 + w.victorian * 0.05,
+        0.82 + w.roman * 0.04,
+        0.94 + w.modern * 0.02,
+      );
+      sun.color.setRGB(
+        1,
+        0.92 + w.victorian * 0.04 - w.modern * 0.02,
+        0.82 + w.roman * 0.08,
+      );
+      sun.intensity = 0.85 + w.victorian * 0.35 + w.modern * 0.15;
+      scene.fog.color.setRGB(
+        0.55 + w.modern * 0.12,
+        0.68 + w.victorian * 0.08,
+        0.82 + w.roman * 0.05,
+      );
+    }
+
+    const slider = document.getElementById("eraSlider");
+    const eraLabel = document.getElementById("eraLabel");
+    const labels = [
+      { until: 0.35, text: "Roman Londinium — timber wharf" },
+      { until: 0.65, text: "Victorian river — masts & steam" },
+      { until: 1.01, text: "Today — glass & tide" },
+    ];
+
+    function updateLabel(t) {
+      const row = labels.find((l) => t < l.until) ?? labels[labels.length - 1];
+      eraLabel.textContent = row.text;
+    }
+
+    function setEra(t) {
+      state.era = Math.min(1, Math.max(0, t));
+      slider.value = String(state.era);
+      applyEra(state.era);
+      updateLabel(state.era);
+    }
+
+    slider.addEventListener("input", () => setEra(parseFloat(slider.value)));
+
+    api.ready = () => state.booted;
+    api.preset = (name) => {
+      if (name === "wide" || name === "hero" || name === "default") {
+        camera.position.copy(wideCam.position);
+        camera.lookAt(wideCam.target);
+      }
+    };
+    api.setEra = setEra;
+    api.getEra = () => state.era;
+
+    const clock = new THREE.Clock();
+    const riverBase = riverGeo.attributes.position.array.slice();
+
+    function animateRiver(time) {
+      const pos = riverGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const ix = i * 3;
+        const x = riverBase[ix];
+        const z = riverBase[ix + 2];
+        pos.array[ix + 1] = Math.sin(x * 0.08 + time * 1.2) * 0.12 + Math.cos(z * 0.11 + time) * 0.08;
+      }
+      pos.needsUpdate = true;
+      riverGeo.computeVertexNormals();
+    }
+
+    function tick() {
+      const t = clock.getElapsedTime();
+      animateRiver(t);
+      renderer.render(scene, camera);
+      requestAnimationFrame(tick);
+    }
+
+    setEra(state.era);
+    state.booted = true;
+    tick();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
