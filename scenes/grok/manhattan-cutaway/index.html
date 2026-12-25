@@ -91,6 +91,8 @@ const sim = {
   checksumSeed: 0,
 };
 
+let neighborFacades = null;
+
 const shafts = [
   { x: 2.2, z: -14, cabY: 8, counterY: 22, speed: 3.2 },
   { x: 3.0, z: -2, cabY: 28, counterY: 12, speed: 5.5 },
@@ -597,8 +599,6 @@ function applyTimeOfDay() {
   scene.fog.near = night ? 40 : 55;
   renderer.toneMappingExposure = night ? 1.08 : 0.94;
 }
-
-let neighborFacades = null;
 
 function applySectionDepth() {
   const depthX = THREE.MathUtils.lerp(3, 15.5, sim.sectionDepth);
