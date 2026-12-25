@@ -101,9 +101,6 @@ function hillY(x, z) {
     0.008 * (z + 12) ** 2 +
     Math.sin(x * 0.07) * 1.4 +
     Math.cos(z * 0.09) * 1.1;
-  const clearing = Math.exp(-(x * x) / 400 - (z + 14) * (z + 14) / 150);
-  const meadow = 4.55;
-  h = THREE.MathUtils.lerp(h, meadow, THREE.MathUtils.clamp(clearing * 1.15, 0, 0.72));
   return Math.min(12, h);
 }
 
@@ -216,27 +213,34 @@ for (let i = 0; i < gp.count; i++) {
 ground.geometry.computeVertexNormals();
 scene.add(ground);
 
-const pondGeo = new THREE.PlaneGeometry(24, 16, 36, 22);
-pondGeo.rotateX(-Math.PI / 2);
-const pondPos = pondGeo.attributes.position;
-for (let i = 0; i < pondPos.count; i++) {
-  const px = pondPos.getX(i);
-  const pz = pondPos.getZ(i);
-  pondPos.setY(i, 0.06 * Math.sin(px * 0.4) * Math.cos(pz * 0.35));
-}
-pondGeo.computeVertexNormals();
+const meadowFill = new THREE.Mesh(
+  new THREE.CircleGeometry(17, 56),
+  new THREE.MeshStandardMaterial({
+    color: 0x4e6a4a,
+    map: forestTex(0),
+    roughness: 0.9,
+    emissive: 0x1a3020,
+    emissiveIntensity: 0.12,
+  }),
+);
+meadowFill.rotation.x = -Math.PI / 2;
+meadowFill.position.set(0, hillY(0, -14) + 0.02, -14);
+meadowFill.receiveShadow = true;
+scene.add(meadowFill);
+
+const pondGeo = new THREE.CircleGeometry(9, 48);
 const pond = new THREE.Mesh(
   pondGeo,
   new THREE.MeshStandardMaterial({
-    color: 0x7aa0c8,
-    metalness: 0.88,
-    roughness: 0.06,
-    emissive: 0x5a78a8,
-    emissiveIntensity: 0.25,
-    envMapIntensity: 1.2,
+    color: 0xb8d4f0,
+    metalness: 0.65,
+    roughness: 0.12,
+    emissive: 0x8aa8d0,
+    emissiveIntensity: 0.35,
   }),
 );
-const pondY = hillY(0, -14) + 0.06;
+pond.rotation.x = -Math.PI / 2;
+const pondY = hillY(0, -14) + 0.14;
 pond.position.set(0, pondY, -14);
 scene.add(pond);
 
@@ -290,27 +294,6 @@ for (let i = 0; i < 420; i++) {
 }
 fernMesh.instanceMatrix.needsUpdate = true;
 scene.add(fernMesh);
-
-const streamMat = new THREE.MeshStandardMaterial({
-  color: 0x7aa8d0,
-  metalness: 0.92,
-  roughness: 0.04,
-  emissive: 0x5a88b0,
-  emissiveIntensity: 0.18,
-  transparent: true,
-  opacity: 0.92,
-});
-for (const seg of [
-  { x: -18, z: -4, sx: 14, sz: 3.5, r: 0.05 },
-  { x: -6, z: -11, sx: 12, sz: 3.2, r: 0.08 },
-]) {
-  const s = new THREE.Mesh(new THREE.PlaneGeometry(seg.sx, seg.sz), streamMat);
-  s.rotation.x = -Math.PI / 2;
-  s.rotation.z = seg.r;
-  s.position.set(seg.x, pondY + 0.02, seg.z);
-  scene.add(s);
-}
-
 
 const cabinGroup = new THREE.Group();
 for (let c = 0; c < 6; c++) {
