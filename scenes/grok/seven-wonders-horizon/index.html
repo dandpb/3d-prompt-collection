@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Seven Wonders — One Horizon</title>
+  <style>
+    :root {
+      --ink: #1c2a38;
+      --panel: rgba(255, 252, 245, 0.92);
+      --line: rgba(28, 60, 90, 0.12);
+      --accent: #c9952a;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden;
+      background: #7ec8e8;
+      font-family: "Palatino Linotype", "Georgia", serif;
+      color: var(--ink);
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    #madeby {
+      position: fixed; right: 12px; bottom: 10px;
+      font-size: 11px; letter-spacing: 0.08em; text-transform: lowercase;
+      color: rgba(20, 40, 60, 0.45); pointer-events: none; z-index: 3;
+    }
+    #hud {
+      position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    }
+    .panel {
+      position: absolute; background: var(--panel);
+      border: 1px solid var(--line); border-radius: 12px;
+      padding: 10px 12px; backdrop-filter: blur(8px);
+      pointer-events: auto; font-size: 12px;
+    }
+    #controls {
+      top: 14px; left: 14px;
+      width: min(290px, calc(100vw - 28px));
+    }
+    #controls h2 {
+      margin: 0 0 8px; font-size: 11px; letter-spacing: 0.14em;
+      text-transform: uppercase; font-weight: 650; opacity: 0.6;
+    }
+    #controls label {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin: 5px 0;
+    }
+    #controls input[type="range"] { width: 110px; }
+    .row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    #controls button {
+      border: 1px solid var(--line); background: #fff; border-radius: 8px;
+      padding: 4px 8px; cursor: pointer; font-size: 10px;
+    }
+    #controls button.active {
+      background: var(--accent); color: #fff; border-color: #8a6a1a;
+    }
+    body.photo #hud, body.photo #madeby { opacity: 0; pointer-events: none; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="madeby">made by Grok</div>
+  <div id="hud">
+    <div id="controls" class="panel">
+      <h2>Seven wonders coast</h2>
+      <label><span>Sea &amp; harbor traffic</span><input id="traffic" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+      <label><span>Sail-by camera</span><input id="sailby" type="checkbox"></label>
+      <div class="row" id="presetRow">
+        <button data-preset="wide" class="active">Wide</button>
+        <button data-preset="pharos">Pharos</button>
+        <button data-preset="colossus">Colossus</button>
+        <button data-preset="pyramid">Pyramid</button>
+        <button data-preset="gardens">Gardens</button>
+        <button data-preset="artemis">Artemis</button>
+        <button data-preset="zeus">Zeus</button>
+        <button data-preset="mausoleum">Mausoleum</button>
+        <button data-preset="aerial">Aerial</button>
+      </div>
+      <div class="row">
+        <button id="resetCam" type="button">Ship deck reset (R)</button>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const COL = {
+  skyTop: 0x5ba8e8,
+  skyHaze: 0xc8e4f8,
+  seaDeep: 0x1a8fbf,
+  seaBright: 0x3ec8e0,
+  seaShallow: 0x6ee0d8,
+  sand: 0xe8d4a8,
+  olive: 0x6a8a40,
+  plain: 0xc9a86c,
+  marble: 0xf4f0e8,
+  limestone: 0xe8e0d4,
+  ochre: 0xc4953a,
+  terracotta: 0xb86040,
+  bronze: 0xb8860b,
+  gold: 0xffd54f,
+  garden: 0x3d8a48,
+  roof: 0x8b4540,
+  paintBlue: 0x2a6a9a,
+  paintRed: 0xa03030,
+  wood: 0x5c4028,
+};
+
+function bayShoreZ(xWorld) {
+  const t = THREE.MathUtils.clamp(xWorld / 450, -1, 1);
+  return 34 + 32 * Math.cos(t * Math.PI * 0.82);
+}
+function wonderOnCurve(x) {
+  return { x, z: bayShoreZ(x) - 6 };
+}
+const W = {
+  pharos: wonderOnCurve(-404),
+  colossus: { x: -158, z: -24 },
+  pyramid: wonderOnCurve(-82),
+  gardens: wonderOnCurve(48),
+  artemis: wonderOnCurve(168),
+  zeus: wonderOnCurve(268),
+  mausoleum: wonderOnCurve(360),
+};
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = null;
+
+function makeSky() {
+  const c = document.createElement("canvas");
+  c.width = 4;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, "#4a9ee8");
+  g.addColorStop(0.35, "#8ec8f0");
+  g.addColorStop(0.7, "#d8eef8");
+  g.addColorStop(1, "#fff8e8");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 4, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  scene.background = tex;
+}
+makeSky();
+
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 900);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.minDistance = 8;
+controls.maxDistance = 420;
+
+const hemi = new THREE.HemisphereLight(0xb0e0ff, 0xc9a050, 0.55);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0c8, 1.35);
+sun.position.set(-120, 95, -80);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -280;
+sun.shadow.camera.right = 280;
+sun.shadow.camera.top = 120;
+sun.shadow.camera.bottom = -120;
+sun.shadow.camera.near = 10;
+sun.shadow.camera.far = 400;
+scene.add(sun);
+
+const matMarble = new THREE.MeshStandardMaterial({ color: COL.marble, roughness: 0.55, metalness: 0.05 });
+const matLimestone = new THREE.MeshStandardMaterial({ color: COL.limestone, roughness: 0.65, metalness: 0.02 });
+const matBronze = new THREE.MeshStandardMaterial({
+  color: COL.bronze, roughness: 0.35, metalness: 0.75,
+  emissive: 0x332200, emissiveIntensity: 0.18,
+});
+const matGold = new THREE.MeshStandardMaterial({ color: COL.gold, roughness: 0.25, metalness: 0.9, emissive: 0x332200, emissiveIntensity: 0.15 });
+const matGarden = new THREE.MeshStandardMaterial({ color: COL.garden, roughness: 0.85 });
+const matSand = new THREE.MeshStandardMaterial({ color: COL.sand, roughness: 0.95 });
+const matPlain = new THREE.MeshStandardMaterial({ color: COL.plain, roughness: 0.9 });
+const matWood = new THREE.MeshStandardMaterial({ color: COL.wood, roughness: 0.8 });
+const matRoof = new THREE.MeshStandardMaterial({ color: COL.roof, roughness: 0.7 });
+const matPaint = new THREE.MeshStandardMaterial({ color: COL.ochre, roughness: 0.6 });
+
+function friezeMaterial() {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 32;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#f4f0e8";
+  ctx.fillRect(0, 0, 256, 32);
+  const bands = ["#c4953a", "#2a6a9a", "#a03030", "#c4953a", "#2a6a9a"];
+  for (let i = 0; i < bands.length; i++) {
+    ctx.fillStyle = bands[i];
+    ctx.fillRect(i * 52, 8, 48, 16);
+    ctx.strokeStyle = "rgba(0,0,0,0.15)";
+    ctx.strokeRect(i * 52, 8, 48, 16);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.05 });
+}
+const matFrieze = friezeMaterial();
+
+function seeded(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+const rand = seeded(0x7e7e07);
+
+const world = new THREE.Group();
+scene.add(world);
+
+/* --- Terrain & coastline --- */
+const coastGeo = new THREE.PlaneGeometry(900, 140, 64, 12);
+const pos = coastGeo.attributes.position;
+for (let i = 0; i < pos.count; i++) {
+  const lx = pos.getX(i);
+  const lz = pos.getY(i);
+  const xWorld = lx + 20;
+  const curve = 32 * Math.cos(THREE.MathUtils.clamp(xWorld / 450, -1, 1) * Math.PI * 0.82);
+  pos.setY(i, lz + curve);
+  let h = 0;
+  if (lz > -20) {
+    h = 2 + Math.sin(xWorld * 0.02) * 1.5 + Math.cos(xWorld * 0.008) * 2;
+    if (Math.abs(xWorld - W.pyramid.x) < 80) h += 8 * Math.exp(-((xWorld - W.pyramid.x) ** 2) / 1200);
+    if (Math.abs(xWorld - W.mausoleum.x) < 40) h += 5;
+  } else {
+    h = -0.5 + rand() * 0.3;
+  }
+  pos.setZ(i, h);
+}
+coastGeo.computeVertexNormals();
+const coast = new THREE.Mesh(coastGeo, matPlain);
+coast.rotation.x = -Math.PI / 2;
+coast.position.set(20, -0.2, 28);
+coast.receiveShadow = true;
+world.add(coast);
+
+const beach = new THREE.Mesh(new THREE.PlaneGeometry(900, 35), matSand);
+beach.rotation.x = -Math.PI / 2;
+beach.position.set(20, 0.05, -8);
+beach.receiveShadow = true;
+world.add(beach);
+
+/* Shallow shelf */
+const shallow = new THREE.Mesh(new THREE.PlaneGeometry(900, 90), new THREE.MeshStandardMaterial({
+  color: COL.seaShallow, transparent: true, opacity: 0.65, roughness: 0.3, metalness: 0.1,
+}));
+shallow.rotation.x = -Math.PI / 2;
+shallow.position.set(20, -0.15, -35);
+world.add(shallow);
+
+const water = new THREE.Mesh(
+  new THREE.PlaneGeometry(1000, 400, 48, 24),
+  new THREE.MeshStandardMaterial({ color: COL.seaBright, roughness: 0.15, metalness: 0.35 }),
+);
+water.rotation.x = -Math.PI / 2;
+water.position.set(20, -0.35, -120);
+world.add(water);
+
+/* Coastal road + caravan */
+const road = new THREE.Mesh(new THREE.BoxGeometry(820, 0.15, 4), matSand);
+road.position.set(30, 0.35, 22);
+road.receiveShadow = true;
+world.add(road);
+for (let cv = 0; cv < 14; cv++) {
+  const cx = -320 + cv * 52;
+  if (cv % 3 === 0) {
+    addBox(3.5, 2.2, 5, cx, 0.35, 22, matWood);
+    addCylinder(0.2, 0.35, 1.6, cx - 2.2, 0.35, 24, matPaint, 6);
+    addCylinder(0.2, 0.35, 1.6, cx + 2.2, 0.35, 24, matPaint, 6);
+  } else {
+    addBox(2.2, 2.8, 4.5, cx, 0.35, 21.5, matBronze);
+    addBox(1.2, 1.5, 1.2, cx, 2.2, 23, matPaint);
+  }
+}
+
+function addBox(w, h, d, x, y, z, mat, parent = world, cast = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y + h / 2, z);
+  m.castShadow = cast;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+function addCylinder(rT, rB, h, x, y, z, mat, seg = 12, parent = world) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rT, rB, h, seg), mat);
+  m.position.set(x, y + h / 2, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+/* --- Pharos: square base, octagonal mid, cylindrical beacon --- */
+const pharosGrp = new THREE.Group();
+pharosGrp.position.set(W.pharos.x, 0, W.pharos.z);
+world.add(pharosGrp);
+addBox(32, 2, 48, 0, 0, -18, matLimestone, pharosGrp);
+addBox(24, 10, 24, 0, 2, 2, matLimestone, pharosGrp);
+addBox(24, 1.2, 24, 0, 12.2, 2, matFrieze, pharosGrp);
+const octMid = addCylinder(13, 13, 24, 0, 13, 2, matLimestone, 8, pharosGrp);
+octMid.rotation.y = Math.PI / 8;
+const cylTop = addCylinder(8, 9, 20, 0, 37, 2, matLimestone, 18, pharosGrp);
+const pharosFire = new THREE.PointLight(0xffaa44, 3.5, 90);
+pharosFire.position.set(0, 62, 2);
+pharosGrp.add(pharosFire);
+const fireMesh = addBox(4, 3, 4, 0, 59, 2, matGold, pharosGrp);
+const mirrorFlash = new THREE.Mesh(
+  new THREE.BoxGeometry(2.4, 2.4, 0.15),
+  new THREE.MeshStandardMaterial({
+    color: COL.gold, roughness: 0.1, metalness: 0.95, emissive: 0xffcc66, emissiveIntensity: 0.45,
+  }),
+);
+mirrorFlash.position.set(0, 58, 5);
+pharosGrp.add(mirrorFlash);
+for (let s = 0; s < 5; s++) {
+  const smoke = addBox(1, 2 + s * 2, 1, 1.2, 61 + s * 2.5, 3, new THREE.MeshStandardMaterial({
+    color: 0xdddddd, transparent: true, opacity: 0.32 - s * 0.05,
+  }), pharosGrp, false);
+  smoke.userData.smoke = s;
+}
+
+/* --- Colossus (beside harbor mouth, on pedestal — not straddling) --- */
+const colGrp = new THREE.Group();
+colGrp.position.set(W.colossus.x, 0, W.colossus.z);
+world.add(colGrp);
+addBox(18, 6, 18, 0, 0, 2, matLimestone, colGrp);
+addBox(16, 1.2, 16, 0, 6.2, 2, matFrieze, colGrp);
+const legL = addBox(2.8, 18, 2.8, -1.4, 7, 2, matBronze, colGrp);
+const legR = addBox(2.8, 18, 2.8, 1.4, 7, 2, matBronze, colGrp);
+addBox(7, 10, 3.5, 0, 25, 2, matBronze, colGrp);
+addBox(3.5, 3.5, 3, -6.5, 27, 2, matBronze, colGrp);
+addBox(3.5, 3.5, 3, 6.5, 27, 2, matBronze, colGrp);
+addBox(4, 4, 4, 0, 34, 2, matBronze, colGrp);
+for (let r = 0; r < 10; r++) {
+  const ang = (r / 10) * Math.PI * 2;
+  const ray = addBox(0.45, 4.5, 0.45, Math.cos(ang) * 2.8, 37, 2 + Math.sin(ang) * 2.8, matGold, colGrp);
+}
+addBox(10, 4, 8, 0, 3, -12, matLimestone, colGrp);
+addBox(10, 1, 8, 0, 5.2, -12, matFrieze, colGrp);
+
+/* --- Great Pyramid --- */
+const pyrGrp = new THREE.Group();
+pyrGrp.position.set(W.pyramid.x, 0, W.pyramid.z);
+world.add(pyrGrp);
+const pyrH = 118;
+const pyrGeo = new THREE.ConeGeometry(62, pyrH, 4, 1);
+const pyr = new THREE.Mesh(pyrGeo, new THREE.MeshStandardMaterial({
+  color: 0xf8f4ec, roughness: 0.2, metalness: 0.08,
+}));
+pyr.rotation.y = Math.PI / 4;
+pyr.position.y = pyrH / 2 + 6;
+pyr.castShadow = true;
+pyrGrp.add(pyr);
+const cap = addBox(4, 4, 4, 0, pyrH + 8, 0, matGold, pyrGrp);
+const sphinx = addBox(14, 6, 22, -45, 3, 25, matLimestone, pyrGrp);
+addBox(3, 3, 6, -45, 7, 28, matLimestone, pyrGrp);
+for (let sp = 0; sp < 3; sp++) {
+  const sx = -20 + sp * 18;
+  const sh = 12 + sp * 4;
+  const mini = new THREE.Mesh(new THREE.ConeGeometry(8, sh, 4), matLimestone);
+  mini.rotation.y = Math.PI / 4;
+  mini.position.set(sx, sh / 2 + 4, 30);
+  mini.castShadow = true;
+  pyrGrp.add(mini);
+}
+const causeway = addBox(80, 0.4, 6, 25, 5.5, 35, matSand, pyrGrp);
+
+/* --- Hanging Gardens --- */
+const garGrp = new THREE.Group();
+garGrp.position.set(W.gardens.x, 0, W.gardens.z);
+world.add(garGrp);
+for (let tier = 0; tier < 5; tier++) {
+  const tw = 28 - tier * 3;
+  const th = 6;
+  const ty = tier * 7 + 2;
+  addBox(tw, th, tw, 0, ty, 0, matLimestone, garGrp);
+  for (let p = 0; p < 12 + tier * 4; p++) {
+    const px = (rand() - 0.5) * (tw - 4);
+    const pz = (rand() - 0.5) * (tw - 4);
+    const ph = 2 + rand() * 4;
+    addBox(1.2, ph, 1.2, px, ty + th + ph / 2, pz, matGarden, garGrp, false);
+  }
+  if (tier < 4) {
+    const screw = addCylinder(0.4, 0.4, 10, tw / 2 - 2, ty + th, 0, matWood, 8, garGrp);
+    screw.userData.spin = true;
+  }
+}
+const fall = addBox(1, 8, 1, 0, 20, 14, new THREE.MeshStandardMaterial({
+  color: COL.seaBright, transparent: true, opacity: 0.7,
+}), garGrp);
+
+/* --- Temple of Artemis --- */
+const artGrp = new THREE.Group();
+artGrp.position.set(W.artemis.x, 0, W.artemis.z);
+world.add(artGrp);
+addBox(50, 1.5, 35, 0, 0, 0, matMarble, artGrp);
+const colCount = 18;
+for (let i = 0; i < colCount; i++) {
+  const cx = -22 + (i % 9) * 5.5;
+  const cz = i < 9 ? -14 : 14;
+  addCylinder(0.9, 1.1, 11, cx, 1.5, cz, matMarble, 10, artGrp);
+  addBox(1.8, 0.8, 1.8, cx, 12.8, cz, matPaint, artGrp, false);
+}
+addBox(48, 1, 33, 0, 13.5, 0, matRoof, artGrp);
+for (let m = 0; m < 8; m++) {
+  addBox(2, 2, 2, -18 + m * 5, 1, -22, matPaint, artGrp, false);
+}
+
+/* --- Statue of Zeus --- */
+const zeusGrp = new THREE.Group();
+zeusGrp.position.set(W.zeus.x, 0, W.zeus.z);
+world.add(zeusGrp);
+addBox(42, 1.5, 32, 0, 0, 0, matMarble, zeusGrp);
+for (let i = 0; i < 14; i++) {
+  const cx = -16 + (i % 7) * 5.5;
+  const cz = i < 7 ? -12 : 12;
+  addCylinder(1, 1.15, 13, cx, 1.5, cz, matMarble, 10, zeusGrp);
+}
+addBox(40, 1, 30, 0, 14.5, 0, matRoof, zeusGrp);
+addBox(22, 18, 0.8, 0, 9, -15.8, matWood, zeusGrp);
+const zeusDoorL = addBox(0.8, 14, 6, -5, 8, -15.5, matWood, zeusGrp);
+const zeusDoorR = addBox(0.8, 14, 6, 5, 8, -15.5, matWood, zeusGrp);
+const zeusBody = addBox(6, 10, 4, 0, 7, -2, matGold, zeusGrp);
+addBox(4, 3, 3, 0, 14, -2, matGold, zeusGrp);
+
+/* --- Mausoleum --- */
+const mauGrp = new THREE.Group();
+mauGrp.position.set(W.mausoleum.x, 0, W.mausoleum.z);
+world.add(mauGrp);
+addBox(28, 12, 28, 0, 0, 0, matMarble, mauGrp);
+addBox(22, 8, 22, 0, 12, 0, matMarble, mauGrp);
+addBox(16, 6, 16, 0, 20, 0, matLimestone, mauGrp);
+addBox(10, 4, 10, 0, 26, 0, matLimestone, mauGrp);
+const chariot = addBox(5, 3, 8, 0, 30, 0, matBronze, mauGrp);
+addCylinder(0.3, 0.3, 2, 0, 33, 0, matGold, 8, mauGrp);
+for (let c = 0; c < 6; c++) {
+  const t = addCylinder(0.25, 0.35, 8, -10 + c * 4, 4, -22, matGarden, 6, mauGrp);
+  t.position.y = 4;
+}
+
+/* Olive groves */
+const treeDummy = new THREE.Object3D();
+const treeGeo = new THREE.CylinderGeometry(0.3, 0.5, 4, 5);
+const treeTopGeo = new THREE.SphereGeometry(2.2, 6, 5);
+const treeMat = new THREE.MeshStandardMaterial({ color: COL.olive, roughness: 0.9 });
+const TREE_N = 120;
+const treeMesh = new THREE.InstancedMesh(treeGeo, treeMat, TREE_N);
+const treeTopMesh = new THREE.InstancedMesh(treeTopGeo, treeMat, TREE_N);
+for (let i = 0; i < TREE_N; i++) {
+  const tx = -380 + rand() * 780;
+  const tz = 28 + rand() * 55;
+  if (tz < 20 || Math.abs(tx - W.pyramid.x) < 30) { i--; continue; }
+  treeDummy.position.set(tx, 2, tz);
+  treeDummy.updateMatrix();
+  treeMesh.setMatrixAt(i, treeDummy.matrix);
+  treeDummy.position.y = 5;
+  treeDummy.updateMatrix();
+  treeTopMesh.setMatrixAt(i, treeDummy.matrix);
+}
+world.add(treeMesh);
+world.add(treeTopMesh);
+
+/* Ships */
+const shipGeo = new THREE.BoxGeometry(2.2, 0.85, 5.2);
+const sailGeo = new THREE.PlaneGeometry(3.8, 4.8);
+const oarGeo = new THREE.BoxGeometry(0.08, 0.08, 3.2);
+const shipHullMat = new THREE.MeshStandardMaterial({ color: COL.wood });
+const sailMat = new THREE.MeshStandardMaterial({ color: 0xf8f4e8, side: THREE.DoubleSide });
+const SHIP_N = 55;
+const shipHull = new THREE.InstancedMesh(shipGeo, shipHullMat, SHIP_N);
+const shipSail = new THREE.InstancedMesh(sailGeo, sailMat, SHIP_N);
+const shipOar = new THREE.InstancedMesh(oarGeo, shipHullMat, SHIP_N * 2);
+/** @type {{ x: number, z: number, vx: number, vz: number, phase: number }[]} */
+const shipData = [];
+for (let i = 0; i < SHIP_N; i++) {
+  shipData.push({
+    x: -400 + rand() * 800,
+    z: -40 - rand() * 120,
+    vx: (rand() - 0.3) * 0.25,
+    vz: (rand() - 0.5) * 0.08,
+    phase: rand() * Math.PI * 2,
+  });
+}
+world.add(shipHull);
+world.add(shipSail);
+world.add(shipOar);
+
+function heroShip(x, z, yaw) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.3, z);
+  g.rotation.y = yaw;
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.2, 9.5), shipHullMat);
+  hull.position.y = 0.45;
+  hull.castShadow = true;
+  g.add(hull);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.6, 2.2, 4), shipHullMat);
+  bow.rotation.x = Math.PI / 2;
+  bow.position.set(0, 0.45, -5.6);
+  g.add(bow);
+  const stern = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 1.2), shipHullMat);
+  stern.position.set(0, 0.5, 4.8);
+  g.add(stern);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 7.5), shipHullMat);
+  mast.position.set(0, 3.8, 0.2);
+  g.add(mast);
+  const sail = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 6.5), sailMat);
+  sail.position.set(0, 5.2, 0.4);
+  g.add(sail);
+  for (const side of [-1, 1]) {
+    for (let o = 0; o < 8; o++) {
+      const oar = new THREE.Mesh(oarGeo, shipHullMat);
+      oar.position.set(side * 2.6, 0.55, -3.5 + o * 1.1);
+      oar.rotation.z = side * 0.25;
+      g.add(oar);
+    }
+  }
+  world.add(g);
+}
+heroShip(-417, -96, 0.1);
+heroShip(-409, -106, 0.06);
+heroShip(-401, -88, 0.14);
+
+const crowdDummy = new THREE.Object3D();
+const crowdGeo = new THREE.CapsuleGeometry(0.25, 0.6, 2, 5);
+const crowdMat = new THREE.MeshStandardMaterial({ color: COL.terracotta });
+const CROWD_N = 200;
+const crowdMesh = new THREE.InstancedMesh(crowdGeo, crowdMat, CROWD_N);
+/** @type {{ x: number, z: number, phase: number, spd: number }[]} */
+const crowdData = [];
+for (let i = 0; i < CROWD_N; i++) {
+  crowdData.push({
+    x: -350 + rand() * 720,
+    z: 18 + rand() * 45,
+    phase: rand() * 10,
+    spd: 0.3 + rand() * 0.6,
+  });
+}
+world.add(crowdMesh);
+
+/* Gulls */
+const gullGeo = new THREE.BufferGeometry();
+const gVert = new Float32Array([-0.8, 0, 0, 0, 0, 0.5, 0.8, 0, 0]);
+gullGeo.setAttribute("position", new THREE.BufferAttribute(gVert, 3));
+const gullMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+const GULL_N = 40;
+const gullMesh = new THREE.InstancedMesh(gullGeo, gullMat, GULL_N);
+const gullData = [];
+for (let i = 0; i < GULL_N; i++) {
+  gullData.push({
+    x: -200 + rand() * 400,
+    y: 15 + rand() * 30,
+    z: -50 - rand() * 80,
+    phase: rand() * 20,
+  });
+}
+scene.add(gullMesh);
+
+const PRESETS = {
+  wide: {
+    pos: new THREE.Vector3(-742, 28, -118),
+    target: new THREE.Vector3(-158, 22, 36),
+    fov: 46,
+  },
+  pharos: { pos: new THREE.Vector3(-300, 18, -35), target: new THREE.Vector3(W.pharos.x, 50, W.pharos.z), fov: 48 },
+  colossus: { pos: new THREE.Vector3(-180, 25, -25), target: new THREE.Vector3(W.colossus.x, 32, W.colossus.z), fov: 48 },
+  pyramid: { pos: new THREE.Vector3(-20, 45, -40), target: new THREE.Vector3(W.pyramid.x, 65, W.pyramid.z), fov: 48 },
+  gardens: { pos: new THREE.Vector3(20, 28, -20), target: new THREE.Vector3(W.gardens.x, 30, W.gardens.z), fov: 48 },
+  artemis: { pos: new THREE.Vector3(120, 22, -30), target: new THREE.Vector3(W.artemis.x, 14, W.artemis.z), fov: 48 },
+  zeus: { pos: new THREE.Vector3(230, 18, -28), target: new THREE.Vector3(W.zeus.x, 12, W.zeus.z - 5), fov: 48 },
+  mausoleum: { pos: new THREE.Vector3(320, 28, -35), target: new THREE.Vector3(W.mausoleum.x, 32, W.mausoleum.z), fov: 48 },
+  aerial: {
+    pos: new THREE.Vector3(-5, 165, 205),
+    target: new THREE.Vector3(5, 0, 32),
+    fov: 27,
+  },
+};
+
+let activePreset = "wide";
+
+function applyPreset(name) {
+  const p = PRESETS[name];
+  if (!p) return false;
+  activePreset = name;
+  if (p.fov) {
+    camera.fov = p.fov;
+    camera.updateProjectionMatrix();
+  }
+  camera.up.set(0, 1, 0);
+  camera.position.copy(p.pos);
+  camera.lookAt(p.target);
+  controls.target.copy(p.target);
+  controls.object.position.copy(camera.position);
+  controls.object.quaternion.copy(camera.quaternion);
+  controls.update();
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-preset") === name);
+  });
+  return true;
+}
+
+const state = {
+  time: 0,
+  traffic: 0.8,
+  sailby: false,
+  sailPhase: 0,
+};
+let ready = false;
+let frameCount = 0;
+
+document.getElementById("traffic").addEventListener("input", (e) => {
+  state.traffic = Number(e.target.value);
+});
+document.getElementById("sailby").addEventListener("change", (e) => {
+  state.sailby = e.target.checked;
+});
+document.querySelectorAll("[data-preset]").forEach((btn) => {
+  btn.addEventListener("click", () => applyPreset(btn.getAttribute("data-preset")));
+});
+document.getElementById("resetCam").addEventListener("click", () => applyPreset("wide"));
+window.addEventListener("keydown", (e) => {
+  if (e.key === "r" || e.key === "R") applyPreset("wide");
+});
+
+const waterBase = water.geometry.attributes.position.array.slice();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = 1 / 60;
+  state.time += dt;
+
+  if (state.sailby && activePreset === "wide") {
+    state.sailPhase += dt * 0.08;
+    const t = state.sailPhase;
+    camera.position.x = -420 + t * 35;
+    camera.position.y = 20 + Math.sin(t * 0.5) * 2;
+    camera.position.z = -95 + Math.sin(t * 0.3) * 8;
+    controls.target.set(-380 + t * 40, 35, 20);
+  }
+
+  const wpos = water.geometry.attributes.position;
+  for (let i = 0; i < wpos.count; i++) {
+    const x = waterBase[i * 3];
+    const z = waterBase[i * 3 + 1];
+    const wave = Math.sin(x * 0.08 + state.time * 1.2) * 0.35
+      + Math.cos(z * 0.06 + state.time * 0.9) * 0.25;
+    wpos.setZ(i, waterBase[i * 3 + 2] + wave);
+  }
+  wpos.needsUpdate = true;
+  water.geometry.computeVertexNormals();
+
+  pharosFire.intensity = 2 + Math.sin(state.time * 4) * 0.8;
+  fireMesh.scale.y = 0.8 + Math.sin(state.time * 6) * 0.25;
+  mirrorFlash.material.emissiveIntensity = 0.35 + Math.max(0, Math.sin(state.time * 0.7)) ** 8 * 2.8;
+  pharosGrp.children.forEach((ch) => {
+    if (ch.userData.smoke !== undefined) {
+      ch.position.y = 61 + ch.userData.smoke * 2.5 + Math.sin(state.time * 0.8 + ch.userData.smoke) * 0.5;
+    }
+  });
+  matBronze.emissiveIntensity = 0.18 + Math.sin(state.time * 0.5) * 0.08;
+
+  zeusDoorL.rotation.y = 0.55;
+  zeusDoorR.rotation.y = -0.55;
+
+  const dens = state.traffic;
+  for (let i = 0; i < SHIP_N; i++) {
+    const s = shipData[i];
+    s.x += s.vx * dens;
+    s.z += s.vz * dens;
+    if (s.x > 420) s.x = -400;
+    if (s.x < -420) s.x = 400;
+    const bob = Math.sin(state.time * 1.5 + s.phase) * 0.4;
+    const yaw = Math.atan2(s.vx, s.vz + 0.01);
+    crowdDummy.position.set(s.x, bob, s.z);
+    crowdDummy.rotation.y = yaw;
+    crowdDummy.updateMatrix();
+    shipHull.setMatrixAt(i, crowdDummy.matrix);
+    crowdDummy.position.y = bob + 3.5;
+    crowdDummy.rotation.y = yaw + 0.1;
+    crowdDummy.updateMatrix();
+    shipSail.setMatrixAt(i, crowdDummy.matrix);
+    for (const side of [-1, 1]) {
+      crowdDummy.position.set(s.x + side * 1.8, bob + 0.6, s.z);
+      crowdDummy.rotation.y = yaw;
+      crowdDummy.updateMatrix();
+      shipOar.setMatrixAt(i * 2 + (side === 1 ? 1 : 0), crowdDummy.matrix);
+    }
+  }
+  shipHull.instanceMatrix.needsUpdate = true;
+  shipSail.instanceMatrix.needsUpdate = true;
+  shipOar.instanceMatrix.needsUpdate = true;
+  shipHull.visible = dens > 0.05;
+  shipSail.visible = dens > 0.05;
+  shipOar.visible = dens > 0.05;
+
+  for (let i = 0; i < CROWD_N; i++) {
+    const c = crowdData[i];
+    c.x += Math.sin(state.time * c.spd + c.phase) * 0.02 * dens;
+    const bob = Math.abs(Math.sin(state.time * 4 + c.phase)) * 0.15;
+    crowdDummy.position.set(c.x, 0.9 + bob, c.z);
+    crowdDummy.rotation.y = state.time * 0.5 + c.phase;
+    crowdDummy.updateMatrix();
+    crowdMesh.setMatrixAt(i, crowdDummy.matrix);
+  }
+  crowdMesh.instanceMatrix.needsUpdate = true;
+  crowdMesh.visible = dens > 0.1;
+
+  for (let i = 0; i < GULL_N; i++) {
+    const g = gullData[i];
+    crowdDummy.position.set(
+      g.x + Math.sin(state.time * 0.4 + g.phase) * 8,
+      g.y + Math.sin(state.time + g.phase) * 2,
+      g.z + Math.cos(state.time * 0.3 + g.phase) * 6,
+    );
+    crowdDummy.rotation.y = state.time + g.phase;
+    crowdDummy.updateMatrix();
+    gullMesh.setMatrixAt(i, crowdDummy.matrix);
+  }
+  gullMesh.instanceMatrix.needsUpdate = true;
+
+  controls.update();
+  renderer.render(scene, camera);
+  frameCount++;
+  if (!ready && frameCount > 6) ready = true;
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+applyPreset("wide");
+animate();
+
+function pieceCount() {
+  return TREE_N * 2 + SHIP_N * 2 + CROWD_N + GULL_N
+    + colCount + 120;
+}
+
+function checksum() {
+  return ((pieceCount() * 37 + Math.round(state.time * 60)) ^ frameCount) >>> 0;
+}
+
+window.__sevenWondersHorizon = {
+  ready: () => ready,
+  frameCount: () => frameCount,
+  goalReached: () => ready && frameCount > 24,
+  preset: applyPreset,
+  wonders: ["pharos", "colossus", "pyramid", "gardens", "artemis", "zeus", "mausoleum"],
+  pieceCount,
+  checksum,
+  resetWide: () => applyPreset("wide"),
+  setTraffic: (v) => {
+    state.traffic = THREE.MathUtils.clamp(v, 0, 1);
+    document.getElementById("traffic").value = String(state.traffic);
+  },
+  setSailby: (on) => {
+    state.sailby = !!on;
+    document.getElementById("sailby").checked = state.sailby;
+  },
+  sampleFps: async () => {
+    const samples = [];
+    for (let s = 0; s < 3; s++) {
+      let n = 0;
+      const t0 = performance.now();
+      await new Promise((resolve) => {
+        function loop(t) {
+          n++;
+          if (t - t0 >= 1000) resolve();
+          else requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      });
+      samples.push(n);
+    }
+    samples.sort((a, b) => a - b);
+    return { samples, median: samples[1] };
+  },
+};
+  </script>
+</body>
+</html>

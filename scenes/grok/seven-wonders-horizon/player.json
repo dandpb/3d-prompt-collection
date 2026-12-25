@@ -1,0 +1,16 @@
+{
+  "steps": [
+    {
+      "name": "wide_deck",
+      "type": "evaluate",
+      "source": "api.preset('wide'); document.body.classList.add('photo');",
+      "waitMs": 4200
+    },
+    {
+      "name": "wide_aerial",
+      "type": "evaluate",
+      "source": "api.preset('aerial'); document.body.classList.add('photo');",
+      "waitMs": 4200
+    }
+  ]
+}
