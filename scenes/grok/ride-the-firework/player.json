@@ -1,12 +1,22 @@
 {
   "steps": [
-    { "name": "live_launch", "type": "evaluate", "source": "", "waitMs": 1400 },
-    { "name": "tube", "type": "evaluate", "source": "api.seek(0.6);", "waitMs": 500 },
-    { "name": "climb", "type": "evaluate", "source": "api.seek(3.2);", "waitMs": 600 },
-    { "name": "willow_bloom", "type": "evaluate", "source": "api.lockShell('willow'); api.seek(7.8);", "waitMs": 900 },
-    { "name": "chrysanthemum_bloom", "type": "evaluate", "source": "api.lockShell('chrysanthemum'); api.seek(6.15);", "waitMs": 900 },
-    { "name": "ring_bloom", "type": "evaluate", "source": "api.lockShell('ring'); api.seek(6.45);", "waitMs": 900 },
-    { "name": "slow_motion", "type": "evaluate", "source": "api.lockShell('willow'); api.seek(7.2); document.querySelector('#dilation').value='0.55'; document.querySelector('#dilation').dispatchEvent(new Event('input',{bubbles:true}));", "waitMs": 2200 },
-    { "name": "photo_mode", "type": "keys", "keys": "KeyH", "waitMs": 600 }
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.lockShell('willow'); api.seek(3.6, 14, -9); const p=document.getElementById('panel'); if(p) p.classList.add('hidden'); document.body.classList.add('photo');",
+      "waitMs": 1400
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); const p=document.getElementById('panel'); if(p) p.classList.remove('hidden'); api.lockShell('willow'); api.seek(9.2, 6, -14);",
+      "waitMs": 1600
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.lockShell('chrysanthemum'); api.seek(7.4, -22, 18); const p=document.getElementById('panel'); if(p) p.classList.add('hidden'); document.body.classList.add('photo');",
+      "waitMs": 1200
+    }
   ]
 }

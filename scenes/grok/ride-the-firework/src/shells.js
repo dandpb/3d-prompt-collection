@@ -95,8 +95,8 @@ function star(dir, speed, life, trail, width, gain, rand, group = 0) {
 // stars around it, so the dome has structure and dark gaps between limbs.
 function willow(rand) {
   const stars = [];
-  const limbs = 190;
-  const perFrond = 24;
+  const limbs = 320;
+  const perFrond = 28;
   for (let i = 0; i < limbs; i++) {
     const axis = fibonacci(i, limbs, rand, 0.16);
     // A few short limbs hang close to the seat and cross in front of the far wall.

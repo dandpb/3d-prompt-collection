@@ -30,6 +30,7 @@ const camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.inner
 camera.rotation.order = 'YXZ';
 
 makeSky(scene);
+scene.fog = new THREE.FogExp2(0x03050f, 0.0018);
 const city = new City(scene);
 const pool = new EmberPool(scene);
 const shock = new ShockSphere(scene);
