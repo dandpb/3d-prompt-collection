@@ -1,0 +1,22 @@
+{
+  "steps": [
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.lockShell('willow'); api.seek(3.6, 14, -9); const p=document.getElementById('panel'); if(p) p.classList.add('hidden'); document.body.classList.add('photo');",
+      "waitMs": 1400
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); const p=document.getElementById('panel'); if(p) p.classList.remove('hidden'); api.lockShell('willow'); api.seek(9.2, 6, -14);",
+      "waitMs": 1600
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.lockShell('chrysanthemum'); api.seek(7.4, -22, 18); const p=document.getElementById('panel'); if(p) p.classList.add('hidden'); document.body.classList.add('photo');",
+      "waitMs": 1200
+    }
+  ]
+}

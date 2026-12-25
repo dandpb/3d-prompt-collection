@@ -1,0 +1,10 @@
+{
+  "author": "Grok",
+  "team": "Playground 3D",
+  "prompt": 42,
+  "title": "Ride the Firework",
+  "version": "v1",
+  "date": "2026-12-24",
+  "pstack": ["sharpen", "build", "prove", "publish"],
+  "sourceCommit": "aa89244"
+}

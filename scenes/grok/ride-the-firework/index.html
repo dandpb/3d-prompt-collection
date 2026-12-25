@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ride the Firework</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #02030a; }
+  body { font: 12px/1.4 ui-sans-serif, system-ui, sans-serif; color: #e9dcc4; }
+  canvas { display: block; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  #panel {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px; white-space: nowrap;
+    padding: 8px 14px; border-radius: 999px;
+    background: rgba(8, 10, 20, 0.62); border: 1px solid rgba(255, 214, 150, 0.16);
+    backdrop-filter: blur(10px); user-select: none;
+  }
+  #panel.hidden { display: none; }
+  button {
+    font: inherit; color: inherit; background: transparent; cursor: pointer;
+    border: 1px solid transparent; border-radius: 999px; padding: 3px 10px;
+  }
+  button:hover { border-color: rgba(255, 214, 150, 0.35); }
+  button.on { background: rgba(255, 190, 90, 0.22); border-color: rgba(255, 214, 150, 0.55); }
+  .group { display: flex; align-items: center; gap: 4px; }
+  input[type=range] { width: 130px; accent-color: #ffbe5a; }
+  .meter { font-variant-numeric: tabular-nums; color: #9c927f; }
+  .meter b { color: #e9dcc4; font-weight: 600; }
+  @media (max-width: 900px) {
+    #panel { flex-wrap: wrap; justify-content: center; white-space: normal; border-radius: 16px; width: 92vw; }
+  }
+</style>
+</head>
+<body>
+<div id="panel">
+  <label class="group">Time
+    <input id="dilation" type="range" min="0" max="1" step="0.005" value="0" aria-label="Time dilation">
+    <span id="dilationOut" class="meter">1.00×</span>
+  </label>
+  <div class="group">
+    <button data-shell="auto">Auto</button>
+    <button data-shell="willow">Willow</button>
+    <button data-shell="chrysanthemum">Chrysanthemum</button>
+    <button data-shell="ring">Ring</button>
+  </div>
+  <button id="photo" title="H">Hide UI</button>
+  <span class="meter"><b id="live">0</b> embers · <span id="phase">tube</span></span>
+  <span class="meter" id="credit">Made by Grok (Playground 3D)</span>
+</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
