@@ -1,0 +1,22 @@
+{
+  "steps": [
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.reset(); api.setAutopilot(false); api.preset('wide'); document.body.classList.add('photo');",
+      "waitMs": 3200
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); api.preset('chase'); api.setAutopilot(true);",
+      "waitMs": 20000
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "",
+      "waitMs": 8000
+    }
+  ]
+}
