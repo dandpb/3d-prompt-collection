@@ -129,13 +129,13 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.66;
+    renderer.toneMappingExposure = 0.78;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const scene = new THREE.Scene();
     scene.background = null;
-    scene.fog = new THREE.FogExp2(0x3f7f5c, 0.00105);
+    scene.fog = new THREE.FogExp2(0x4a9070, 0.00185);
 
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 650);
     const timer = new THREE.Timer();
@@ -289,7 +289,7 @@
       const targetLat = lateralTargets[i % lateralTargets.length];
       const ringGrp = new THREE.Group();
       const torus = new THREE.Mesh(
-        new THREE.TorusGeometry(1.75, 0.045, 8, 24),
+        new THREE.TorusGeometry(3.4, 0.065, 10, 32),
         new THREE.MeshStandardMaterial({
           color: 0x4ecf3a,
           emissive: 0x22aa33,
@@ -315,7 +315,7 @@
           }),
         );
         const ang = (l / 8) * Math.PI * 2;
-        leaf.position.set(Math.cos(ang) * 1.78, Math.sin(ang) * 1.78, 0);
+        leaf.position.set(Math.cos(ang) * 3.45, Math.sin(ang) * 3.45, 0);
         leaf.rotation.z = ang + Math.PI / 2;
         ringGrp.add(leaf);
       }
@@ -838,6 +838,13 @@
         injected.lean = 0;
       },
       reset: resetRun,
+      setProgress(u, ringIndex = 0) {
+        state.u = THREE.MathUtils.clamp(u, 0, 0.96);
+        state.rings = Math.min(ringIndex, RING_COUNT);
+        state.phase = "running";
+        camInit = false;
+        updateRiderAndCamera(0.016);
+      },
       finished: () => state.phase === "finished",
       gatesPassed: () => state.rings,
     };

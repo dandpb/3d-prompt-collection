@@ -1,9 +1,22 @@
 {
   "steps": [
-    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 600 },
-    { "name": "autopilot_on", "type": "evaluate", "source": "api.autopilot(true);", "waitMs": 300 },
-    { "name": "mid_run", "type": "evaluate", "source": "", "waitMs": 22000 },
-    { "name": "late_run", "type": "evaluate", "source": "", "waitMs": 32000 },
-    { "name": "finish", "type": "evaluate", "source": "", "waitMs": 28000 }
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.reset(); api.autopilot(false); api.setProgress(0.08, 0); const h=document.getElementById('hud'); if(h) h.style.opacity='0';",
+      "waitMs": 1400
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "const h=document.getElementById('hud'); if(h) h.style.opacity='1'; api.autopilot(true);",
+      "waitMs": 14000
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.autopilot(false); api.setProgress(0.42, 4); const h=document.getElementById('hud'); if(h) h.style.opacity='0';",
+      "waitMs": 1200
+    }
   ]
 }
