@@ -4,11 +4,11 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 
 | # | Scene | Branch | PR | Fidelity | Polish | Play | Tech | Avg | Upgrade (crit.) | Rounds | Pass |
 |---:|---|---|---|---:|---:|---:|---:|---:|---|---:|:---:|
-| 35 | london-toy-train | `grok/london-toy-train` | TBD | 8 | 8.5 | 8.5 | 8 | 8.375 | PG3D 2:52 micro | `ea509c7` | pendente PG3D |
-| 56 | fireflies-synchrony | `grok/fireflies-synchrony` | TBD | 8 | 8 | 8.5 | 7.5 | 8.0 | PG3D terreno+onda | `cfea590` | pendente PG3D |
+| 35 | london-toy-train | `grok/london-toy-train` | TBD | 8 | 8.5 | 8.5 | 8 | 8.375 | PG3D approved wide | `ea509c7` | **closed** |
+| 56 | fireflies-synchrony | `grok/fireflies-synchrony` | TBD | 8 | 8 | 8.5 | 7.5 | 8.0 | 9d1847c params + chão | `6a7158e` | **última PG3D** |
 | 31 | rooftop-parkour | `grok/rooftop-parkour` | [#14](https://github.com/dandpb/3d-prompt-collection/pull/14) | 8 | 8.5 | 8.5 | 7.5 | 8.125 | 8.0→8.125 | `45c7fb8` | **closed** |
 | 32 | wreck-the-city | `grok/wreck-the-city` | [#1](https://github.com/dandpb/3d-prompt-collection/pull/1) | 8 | 8 | 8.5 | 8 | 8.125 | 8.125→8.125 | `5d43a81` | **closed** |
-| 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 8 | 7.5 | 8 | 8 | 7.875 | **REPROVADO** wide | `0176a85` | arena next |
+| 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 8 | 7.5 | 8 | 8 | 7.875 | PG3D REPROVADO | `0176a85` | arena A/B em voo |
 | 36 | london-brick-playset | `grok/london-brick-playset` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | PG3D 2:52 micro+ | `b0a43a6` | pendente PG3D |
 | 37 | thames-loop-island | `grok/thames-loop-island` | TBD | 8.5 | 8 | 8 | 8 | 8.125 | 8.125→8.125 | `12ebef3` | PASS |
 | 38 | rainbow-london | `grok/rainbow-london` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | 8.0→8.0 | `a77f3ad` | **closed** |
@@ -19,13 +19,13 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | 40 | giza-sandboard | `grok/giza-sandboard` | TBD | 8 | 8 | 8 | 8 | 8.0 | 8.0→8.0 detail≠oásis | `85e947c` | **closed** |
 | 41 | amazon-zipline | `grok/amazon-zipline` | [#9](https://github.com/dandpb/3d-prompt-collection/pull/9) | 8 | 8 | 8.5 | 7.5 | 8.0 | arena A+B REPROVADO | `55fa638` | **travado** (god-ray planes bloom estourado + pirulitos; ver nota) |
 | 42 | ride-the-firework | `grok/ride-the-firework` | [#15](https://github.com/dandpb/3d-prompt-collection/pull/15) | 8 | 8.5 | 8.5 | 7.5 | 8.125 | 8.125→8.125 | `a8bdb8e` | PASS |
-| 45 | starry-night | `grok/starry-night` | TBD | 8.5 | 8 | 8 | 8 | 8.125 | PG3D wide | `5caca45` | pendente PG3D |
+| 45 | starry-night | `grok/starry-night` | TBD | 8.5 | 8 | 8 | 8 | 8.125 | PG3D approved wide | `5caca45` | **closed** |
 
 | — | player+judge harness | `grok/player-agent` | [#12](https://github.com/dandpb/3d-prompt-collection/pull/12) | — | — | — | — | — | — | tools |
 
 **Wide gate:** juiz calibrado só em cima dos frames do `player.json` (mesmo wide entregue); cena fecha só com **approved by Playground 3D review** no wide.
 
-**In flight:** #2 Ancient Rome; **#4** thames-riverbank; **prioridade** PG3D **#35/#36** → **#56** → **#45**; arena **#34**; arena **#2/#1**. **Paused:** #1, #3, **#41**.
+**In flight:** #2 Ancient Rome; **#4** thames-riverbank; **prioridade** PG3D **#35** (`ea509c7`) / **#36** (`b0a43a6`) → **#56** (`cfea590`) → **#45** (`5caca45`); arena **#34** (workers A/B); arena **#2/#1**. **Paused:** #1, #3, **#41**.
 
 **#41 travado — diagnóstico (futuro):** remover planos additive de god-rays colados na câmera; ACES exposure ~1.0; fog menta suave; cabo visível; troncos grossos + copas leaf-card (não esferas pirulito). Branches `grok/amazon-zipline-arena-a/b` preservadas.
 
