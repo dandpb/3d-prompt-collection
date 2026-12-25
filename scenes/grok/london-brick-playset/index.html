@@ -313,9 +313,9 @@ function buildLondonEye(parent, x, z) {
   wheel.add(hub);
   for (let i = 0; i < 12; i++) {
     const ang = (i / 12) * Math.PI * 2;
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.1, R * 0.94, 0.1), rimMat);
-    spoke.position.set(0, Math.cos(ang) * (R * 0.47), Math.sin(ang) * (R * 0.47));
-    spoke.rotation.x = ang;
+    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, R * 0.9, 6), rimMat);
+    spoke.position.set(0, Math.cos(ang) * (R * 0.45), Math.sin(ang) * (R * 0.45));
+    spoke.rotation.x = Math.PI / 2 + ang;
     wheel.add(spoke);
   }
   const pods = 24;
@@ -720,8 +720,8 @@ buildWestminster(pool, -52, 6);
 setLabelAnchor("westminster", -52 + 3, 20, 6 + 1);
 buildBuckingham(pool, -58, 26);
 setLabelAnchor("buckingham", -58 + 8, 11, 26 + 4);
-buildBattersea(pool, -50, -14);
-setLabelAnchor("battersea", -50 + 7, 25, -14 + 5);
+buildBattersea(pool, -44, -6);
+setLabelAnchor("battersea", -44 + 7, 25, -6 + 5);
 const stPaulsSite = buildStPauls(pool, 12, 5);
 setLabelAnchor("stpauls", stPaulsSite.ox + 6, 24, stPaulsSite.oz + 6);
 const stPaulsDome = new THREE.Mesh(
