@@ -201,16 +201,22 @@ function forestTex(seed) {
   return t;
 }
 
+const meadowMat = new THREE.MeshStandardMaterial({
+  color: 0x1a2238,
+  emissive: 0x283858,
+  emissiveIntensity: 0.22,
+  map: forestTex(0),
+  roughness: 0.92,
+  metalness: 0,
+});
+const horizonPad = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), meadowMat);
+horizonPad.rotation.x = -Math.PI / 2;
+horizonPad.position.y = 4.1;
+scene.add(horizonPad);
+
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(TERRAIN_W, TERRAIN_D, 96, 72),
-  new THREE.MeshStandardMaterial({
-    color: 0x1a2238,
-    emissive: 0x283858,
-    emissiveIntensity: 0.22,
-    map: forestTex(0),
-    roughness: 0.92,
-    metalness: 0,
-  })
+  meadowMat,
 );
 ground.rotation.x = -Math.PI / 2;
 const gp = ground.geometry.attributes.position;
@@ -224,11 +230,11 @@ scene.add(ground);
 
 const pondLevel = hillY(0, -14);
 const pondMat = new THREE.MeshStandardMaterial({
-  color: 0x88a8d8,
-  metalness: 0.78,
-  roughness: 0.05,
-  emissive: 0x6a90c8,
-  emissiveIntensity: 0.35,
+  color: 0x4a6878,
+  metalness: 0.55,
+  roughness: 0.12,
+  emissive: 0x3a5870,
+  emissiveIntensity: 0.22,
   transparent: true,
   opacity: 0.92,
   depthWrite: true,
