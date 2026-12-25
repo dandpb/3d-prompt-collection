@@ -1,0 +1,34 @@
+Create a bright, color-coded voxel London in Three.js where the major landmark clusters each use a strong cheerful color family, making the whole city feel playful, clear, and instantly legible. This should be unmistakably London, but with the joyful readability of a premium toy block world.
+
+If you use Three.js, add an import map (before the module script) mapping "three" and "three/addons/" to the same pinned version, and import only via those names. Never reuse identifiers in the same scope - use descriptive variable names.
+
+#### CITY READ
+- Use an elevated overview that shows the whole compact city at once.
+- The Thames should tie everything together through the center.
+- London should be obvious from silhouette alone before the viewer notices the color system.
+
+#### COLOR SYSTEM
+- Give each landmark cluster a clear family without losing realism entirely: Westminster warm gold and red, the South Bank teal and coral, the City cool blue, Tower Bridge bright sky-blue accents, Battersea mint or cream, parks vivid green.
+- Keep the palette clean, saturated, and cheerful.
+- Avoid muddy mixing or dark cinematic grading.
+
+#### LANDMARKS
+- Include Big Ben / Westminster, the London Eye, Tower Bridge, St Paul's, The Shard, Battersea, and Buckingham Palace.
+- Keep each form crisp and readable despite the stylization.
+- Add bridges, little squares, and train lines to stitch the colored districts together.
+
+#### MOTION
+- Red buses, black cabs, boats, and trains should all move continuously.
+- Add a few bright balloons, banners, or flags for extra liveliness if they do not clutter the frame.
+- The first frame should already feel busy and sunny.
+
+#### CONTROLS
+- Saturation slider.
+- District highlight toggle.
+- Traffic density slider.
+- Camera presets: full city, Westminster cluster, river corridor, skyline edge.
+
+#### TECHNICAL
+- Use instanced blocks and repeat props heavily.
+- Prioritize legibility, silhouette, and crisp color separation.
+- Target >=55 FPS and clamp devicePixelRatio <= 2.
