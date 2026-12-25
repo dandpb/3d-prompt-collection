@@ -104,6 +104,15 @@ function hillY(x, z) {
   return Math.min(12, h);
 }
 
+function terrainY(x, z) {
+  const h = hillY(x, z);
+  const r = Math.hypot(x, z + 14);
+  if (r >= 19) return h;
+  const plateau = hillY(1, -14);
+  const edge = THREE.MathUtils.smoothstep(7, 18, r);
+  return THREE.MathUtils.lerp(plateau, h, edge);
+}
+
 const canvas = document.createElement("canvas");
 document.body.prepend(canvas);
 
@@ -115,6 +124,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.7;
 
 const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8a78b0);
 scene.fog = new THREE.FogExp2(0x8a78b0, 0.0085);
 
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.15, 260);
@@ -150,7 +160,7 @@ function makeSky() {
       top: { value: new THREE.Color(0x4a5a9a) },
       mid: { value: new THREE.Color(0x6a78b8) },
       warm: { value: new THREE.Color(0xc87858) },
-      ground: { value: new THREE.Color(0x18203a) },
+      ground: { value: new THREE.Color(0x6a5888) },
     },
     vertexShader: `varying vec3 vDir;
       void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
@@ -208,40 +218,31 @@ const gp = ground.geometry.attributes.position;
 for (let i = 0; i < gp.count; i++) {
   const x = gp.getX(i);
   const z = gp.getZ(i);
-  gp.setY(i, hillY(x, z));
+  gp.setY(i, terrainY(x, z));
 }
 ground.geometry.computeVertexNormals();
 scene.add(ground);
 
-const meadowFill = new THREE.Mesh(
-  new THREE.CircleGeometry(17, 56),
-  new THREE.MeshStandardMaterial({
-    color: 0x4e6a4a,
-    map: forestTex(0),
-    roughness: 0.9,
-    emissive: 0x1a3020,
-    emissiveIntensity: 0.12,
-  }),
-);
-meadowFill.rotation.x = -Math.PI / 2;
-meadowFill.position.set(0, hillY(0, -14) + 0.02, -14);
-meadowFill.receiveShadow = true;
-scene.add(meadowFill);
-
-const pondGeo = new THREE.CircleGeometry(9, 48);
+const pondLevel = terrainY(0, -14);
 const pond = new THREE.Mesh(
-  pondGeo,
+  new THREE.CircleGeometry(8.5, 56),
   new THREE.MeshStandardMaterial({
-    color: 0xb8d4f0,
-    metalness: 0.65,
-    roughness: 0.12,
-    emissive: 0x8aa8d0,
-    emissiveIntensity: 0.35,
+    color: 0xd0e8ff,
+    metalness: 0.55,
+    roughness: 0.08,
+    emissive: 0xa0b8e8,
+    emissiveIntensity: 0.42,
+    transparent: true,
+    opacity: 0.94,
+    depthWrite: true,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   }),
 );
 pond.rotation.x = -Math.PI / 2;
-const pondY = hillY(0, -14) + 0.14;
-pond.position.set(0, pondY, -14);
+pond.position.set(0, pondLevel + 0.07, -14);
+pond.renderOrder = 2;
 scene.add(pond);
 
 const trunkGeo = new THREE.CylinderGeometry(0.35, 0.55, 1, 6);
@@ -259,7 +260,7 @@ for (let t = 0; t < 140; t++) {
     z = -20 - rand() * (HILL_D * 0.55);
   }
   if (Math.hypot(x * 0.7, z + 20) < 6) continue;
-  const y = hillY(x, z);
+  const y = terrainY(x, z);
   const h = 9 + rand() * 14;
   const trunk = new THREE.Mesh(trunkGeo, trunkMat);
   trunk.scale.set(1, h, 1);
