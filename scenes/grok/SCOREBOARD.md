@@ -4,8 +4,8 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 
 | # | Scene | Branch | PR | Fidelity | Polish | Play | Tech | Avg | Upgrade (crit.) | Rounds | Pass |
 |---:|---|---|---|---:|---:|---:|---:|---:|---|---:|:---:|
-| 35 | london-toy-train | `grok/london-toy-train` | TBD | 8 | 8.5 | 8.5 | 8 | 8.375 | PG3D rev.2 | `748cb06` | PASS |
-| 56 | fireflies-synchrony | `grok/fireflies-synchrony` | TBD | 8 | 8 | 8.5 | 7.5 | 8.0 | PG3D 2:30 rev | `c7a2510` | PASS |
+| 35 | london-toy-train | `grok/london-toy-train` | TBD | 8 | 8.5 | 8.5 | 8 | 8.375 | PG3D 2:30 rev | `8416d30` | PASS |
+| 56 | fireflies-synchrony | `grok/fireflies-synchrony` | TBD | 8 | 8 | 8.5 | 7.5 | 8.0 | PG3D 2:30 rev | `bd57885` | PASS |
 | 31 | rooftop-parkour | `grok/rooftop-parkour` | [#14](https://github.com/dandpb/3d-prompt-collection/pull/14) | 8 | 8.5 | 8.5 | 7.5 | 8.125 | 8.0→8.125 | `45c7fb8` | **closed** |
 | 32 | wreck-the-city | `grok/wreck-the-city` | [#1](https://github.com/dandpb/3d-prompt-collection/pull/1) | 8 | 8 | 8.5 | 8 | 8.125 | 8.125→8.125 | `5d43a81` | **closed** |
 | 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 8 | 7.5 | 8 | 8 | 7.875 | **REPROVADO** wide | `0176a85` | arena next |
