@@ -447,29 +447,6 @@
       if (movable.windowMesh.instanceColor) movable.windowMesh.instanceColor.needsUpdate = true;
       world.add(movable.windowMesh);
 
-      const glowGeo = new THREE.BoxGeometry(0.2, 1.15, 1.05);
-      const glowMat = new THREE.MeshBasicMaterial({
-        vertexColors: true,
-        clippingPlanes: clipPlanes,
-        toneMapped: false,
-      });
-      const roomGlow = new THREE.InstancedMesh(glowGeo, glowMat, winIdx);
-      for (let g = 0; g < winIdx; g++) {
-        const base = windowColors[g];
-        roomGlow.setColorAt(g, base.clone().multiplyScalar(1.35));
-        const gm = new THREE.Matrix4();
-        const wy = (BLOCK.streetY + (Math.floor(g / BLOCK.bays) + 0.5) * BLOCK.floorH);
-        const bay = g % BLOCK.bays;
-        const bayW = BLOCK.zWide / BLOCK.bays;
-        const z0 = -BLOCK.zWide * 0.5 + bay * bayW + 0.25;
-        const z1 = z0 + bayW - 0.5;
-        gm.setPosition(CUT_X + 1.1, wy, (z0 + z1) * 0.5);
-        roomGlow.setMatrixAt(g, gm);
-      }
-      roomGlow.instanceMatrix.needsUpdate = true;
-      if (roomGlow.instanceColor) roomGlow.instanceColor.needsUpdate = true;
-      world.add(roomGlow);
-
       for (let s = 0; s < 3; s++) {
         addSlab(CUT_X + 1 + s * 2, CUT_X + 1.55 + s * 2, BLOCK.streetY, BLOCK.streetY + BLOCK.floors * BLOCK.floorH, -2 + s * 0.6, 2 - s * 0.6, matSteel);
       }
