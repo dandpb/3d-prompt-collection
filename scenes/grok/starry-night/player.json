@@ -1,0 +1,22 @@
+{
+  "steps": [
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.resetView(); document.body.classList.add('photo');",
+      "waitMs": 1200
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); api.flyIntoSky(4);",
+      "waitMs": 1400
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.orbit(0.35, 0.08);",
+      "waitMs": 1200
+    }
+  ]
+}
