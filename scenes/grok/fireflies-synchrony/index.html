@@ -292,21 +292,6 @@ creek.rotation.x = -Math.PI / 2;
 creek.position.set(-10, hillY(-10, 4) + 0.08, 2);
 scene.add(creek);
 
-const mistMat = new THREE.MeshBasicMaterial({
-  color: 0x8898c8,
-  transparent: true,
-  opacity: 0.12,
-  depthWrite: false,
-  side: THREE.DoubleSide,
-});
-for (let m = 0; m < 4; m++) {
-  const mist = new THREE.Mesh(new THREE.PlaneGeometry(100, 8 + m * 2), mistMat.clone());
-  mist.rotation.x = -Math.PI / 2;
-  mist.position.y = 6 + m * 3.5;
-  mist.position.z = -10 - m * 8;
-  mist.userData.drift = 0.02 + m * 0.01;
-  scene.add(mist);
-}
 
 const cabinGroup = new THREE.Group();
 for (let c = 0; c < 6; c++) {
