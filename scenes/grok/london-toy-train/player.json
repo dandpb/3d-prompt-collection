@@ -1,0 +1,22 @@
+{
+  "steps": [
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.setCutaway(true); api.setLabels(true); api.overview(); document.body.classList.add('photo');",
+      "waitMs": 3200
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); api.setCutaway(false); api.setSwitch(true); api.setSpeed(115); api.preset('bridge');",
+      "waitMs": 4500
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.setCutaway(true); api.preset('tunnel'); api.follow(0);",
+      "waitMs": 3200
+    }
+  ]
+}
