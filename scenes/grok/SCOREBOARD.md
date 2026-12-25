@@ -8,7 +8,7 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | 56 | fireflies-synchrony | `grok/fireflies-synchrony` | TBD | 8 | 8 | 8.5 | 7.5 | 8.0 | PG3D rev. | `4918abb` | PASS |
 | 31 | rooftop-parkour | `grok/rooftop-parkour` | [#14](https://github.com/dandpb/3d-prompt-collection/pull/14) | 8 | 8.5 | 8.5 | 7.5 | 8.125 | 8.0→8.125 | `45c7fb8` | **closed** |
 | 32 | wreck-the-city | `grok/wreck-the-city` | [#1](https://github.com/dandpb/3d-prompt-collection/pull/1) | 8 | 8 | 8.5 | 8 | 8.125 | 8.125→8.125 | `5d43a81` | **closed** |
-| 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 8 | 7.5 | 8 | 8 | 7.875 | 6 (cal.) | PASS |
+| 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 8 | 7.5 | 8 | 8 | 7.875 | PG3D crit. cut+facades | `0176a85` | PASS |
 | 36 | london-brick-playset | `grok/london-brick-playset` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | PG3D rev. | `2e9562c` | **closed** |
 | 37 | thames-loop-island | `grok/thames-loop-island` | TBD | 8.5 | 8 | 8 | 8 | 8.125 | 8.125→8.125 | `12ebef3` | PASS |
 | 38 | rainbow-london | `grok/rainbow-london` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | 8.0→8.0 | `a77f3ad` | **closed** |
@@ -25,7 +25,7 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 
 **Wide gate:** juiz calibrado só em cima dos frames do `player.json` (mesmo wide entregue); cena fecha só com **approved by Playground 3D review** no wide.
 
-**In flight:** #2 Ancient Rome; **#4** thames-riverbank; crítico Claude **#45 #41 #34** → arena **#2/#1/#3**. **Paused:** #1, #3.
+**In flight:** #2 Ancient Rome; **#4** thames-riverbank; PG3D re-verify **#35/#36/#56**; **#41** wide; arena **#2/#1/#3**. **Paused:** #1, #3.
 
 _Queue: #1 → #63 README order (skip #31 built on #14). Step 3 re-polish for batch #32–#41, #45, #56 pending._
 
