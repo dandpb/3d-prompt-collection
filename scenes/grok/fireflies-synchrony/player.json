@@ -3,20 +3,27 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.setCoupling(1); api.preset('hero'); document.body.classList.add('photo');",
+      "source": "api.setCoupling(1); api.setDensity(1); api.preset('hero');",
+      "screenshot": false,
       "waitMs": 5200
+    },
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.freezeForPhoto(true); api.setWaveTime(6.35); document.body.classList.add('photo');",
+      "waitMs": 1200
     },
     {
       "name": "medium_section",
       "type": "evaluate",
-      "source": "document.body.classList.remove('photo'); api.setCoupling(1); api.preset('ridge');",
-      "waitMs": 5000
+      "source": "api.releaseWaveTime(); api.freezeForPhoto(false); document.body.classList.remove('photo'); api.preset('ridge');",
+      "waitMs": 4800
     },
     {
       "name": "detail_cut",
       "type": "evaluate",
-      "source": "api.setCoupling(0.92); api.preset('trail'); document.body.classList.add('photo');",
-      "waitMs": 2200
+      "source": "api.freezeForPhoto(true); api.setWaveTime(6.2); api.preset('trail'); document.body.classList.add('photo');",
+      "waitMs": 1200
     }
   ]
 }

@@ -104,15 +104,6 @@ function hillY(x, z) {
   return Math.min(12, h);
 }
 
-function terrainY(x, z) {
-  const h = hillY(x, z);
-  const r = Math.hypot(x, z + 14);
-  if (r >= 19) return h;
-  const plateau = hillY(1, -14);
-  const edge = THREE.MathUtils.smoothstep(7, 18, r);
-  return THREE.MathUtils.lerp(plateau, h, edge);
-}
-
 const canvas = document.createElement("canvas");
 document.body.prepend(canvas);
 
@@ -121,11 +112,11 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.7;
+renderer.toneMappingExposure = 0.82;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x8a78b0);
-scene.fog = new THREE.FogExp2(0x8a78b0, 0.0085);
+scene.background = new THREE.Color(0x2e2848);
+scene.fog = new THREE.FogExp2(0x4a4088, 0.011);
 
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.15, 260);
 const presets = {
@@ -148,7 +139,7 @@ controls.update();
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.16, 0.28, 0.95);
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.34, 0.36, 0.82);
 composer.addPass(bloom);
 
 function makeSky() {
@@ -205,9 +196,9 @@ function forestTex(seed) {
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(HILL_W * 2, HILL_D * 2, 80, 60),
   new THREE.MeshStandardMaterial({
-    color: 0x3d5238,
-    emissive: 0x1a2818,
-    emissiveIntensity: 0.18,
+    color: 0x121820,
+    emissive: 0x0c1424,
+    emissiveIntensity: 0.1,
     map: forestTex(0),
     roughness: 0.92,
     metalness: 0,
@@ -218,28 +209,26 @@ const gp = ground.geometry.attributes.position;
 for (let i = 0; i < gp.count; i++) {
   const x = gp.getX(i);
   const z = gp.getZ(i);
-  gp.setY(i, terrainY(x, z));
+  gp.setY(i, hillY(x, z));
 }
 ground.geometry.computeVertexNormals();
 scene.add(ground);
 
-const pondLevel = terrainY(0, -14);
-const pond = new THREE.Mesh(
-  new THREE.CircleGeometry(8.5, 56),
-  new THREE.MeshStandardMaterial({
-    color: 0xd0e8ff,
-    metalness: 0.55,
-    roughness: 0.08,
-    emissive: 0xa0b8e8,
-    emissiveIntensity: 0.42,
-    transparent: true,
-    opacity: 0.94,
-    depthWrite: true,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
-  }),
-);
+const pondLevel = hillY(0, -14);
+const pondMat = new THREE.MeshStandardMaterial({
+  color: 0x88a8d8,
+  metalness: 0.78,
+  roughness: 0.05,
+  emissive: 0x6a90c8,
+  emissiveIntensity: 0.35,
+  transparent: true,
+  opacity: 0.92,
+  depthWrite: true,
+  polygonOffset: true,
+  polygonOffsetFactor: -1,
+  polygonOffsetUnits: -1,
+});
+const pond = new THREE.Mesh(new THREE.CircleGeometry(8.5, 56), pondMat);
 pond.rotation.x = -Math.PI / 2;
 pond.position.set(0, pondLevel + 0.07, -14);
 pond.renderOrder = 2;
@@ -260,7 +249,7 @@ for (let t = 0; t < 140; t++) {
     z = -20 - rand() * (HILL_D * 0.55);
   }
   if (Math.hypot(x * 0.7, z + 20) < 6) continue;
-  const y = terrainY(x, z);
+    const y = hillY(x, z);
   const h = 9 + rand() * 14;
   const trunk = new THREE.Mesh(trunkGeo, trunkMat);
   trunk.scale.set(1, h, 1);
@@ -271,30 +260,6 @@ for (let t = 0; t < 140; t++) {
   treeGroup.add(trunk, canopy);
 }
 scene.add(treeGroup);
-
-const fernGeo = new THREE.PlaneGeometry(1.2, 0.9);
-fernGeo.rotateX(-Math.PI / 2);
-const fernMat = new THREE.MeshStandardMaterial({
-  color: 0x2d4a28,
-  map: forestTex(1),
-  transparent: true,
-  opacity: 0.85,
-  side: THREE.DoubleSide,
-  depthWrite: false,
-});
-const fernMesh = new THREE.InstancedMesh(fernGeo, fernMat, 420);
-const fMat = new THREE.Matrix4();
-const fPos = new THREE.Vector3();
-for (let i = 0; i < 420; i++) {
-  const x = (rand() - 0.5) * HILL_W * 0.85;
-  const z = (rand() - 0.5) * HILL_D * 0.85;
-  const y = hillY(x, z) + 0.15;
-  fPos.set(x, y, z);
-  fMat.compose(fPos, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * TWO_PI, 0)), new THREE.Vector3(0.7 + rand(), 0.7 + rand(), 0.7 + rand()));
-  fernMesh.setMatrixAt(i, fMat);
-}
-fernMesh.instanceMatrix.needsUpdate = true;
-scene.add(fernMesh);
 
 const cabinGroup = new THREE.Group();
 for (let c = 0; c < 6; c++) {
@@ -312,7 +277,7 @@ for (let c = 0; c < 6; c++) {
 }
 scene.add(cabinGroup);
 
-scene.add(new THREE.HemisphereLight(0x8090c0, 0x243828, 0.48));
+scene.add(new THREE.HemisphereLight(0x6878b0, 0x141c28, 0.38));
 const moon = new THREE.DirectionalLight(0x9aa8d8, 0.28);
 moon.position.set(-30, 50, 20);
 scene.add(moon);
@@ -329,8 +294,8 @@ function seedFlies(n) {
   flyCount = Math.min(MAX_FLIES, Math.max(400, Math.floor(n)));
   for (let i = 0; i < flyCount; i++) {
     const x = (rand() - 0.5) * HILL_W * 0.75;
-    const z = (rand() - 0.5) * HILL_D * 0.7 - 4;
-    const y = hillY(x, z) + 1.2 + rand() * 6;
+    const z = (rand() - 0.5) * HILL_D * 0.65 - 8;
+    const y = hillY(x, z) + 0.8 + rand() * 7.5;
     positions[i * 3] = x;
     positions[i * 3 + 1] = y;
     positions[i * 3 + 2] = z;
@@ -342,7 +307,7 @@ function seedFlies(n) {
     velocities[i * 3 + 2] = (rand() - 0.5) * 0.4;
   }
 }
-seedFlies(5200);
+seedFlies(6400);
 
 function makeFlyGeometry(n) {
   const geo = new THREE.BufferGeometry();
@@ -372,15 +337,15 @@ const flyMat = new THREE.ShaderMaterial({
     varying float vGlow;
     void main(){
       float waveFront = dot(position.xz, uWave) * 0.11 - uTime * 2.2;
-      float waveBand = pow(max(0.0, sin(waveFront)), 4.0);
+      float waveBand = pow(max(0.0, sin(waveFront)), 2.8);
       float pulse = pow(max(0.0, sin(aPhase)), 3.0);
       float rebelMix = mix(0.4, 1.0, aRebel);
-      vGlow = pulse * rebelMix * uGlobal * (0.35 + 0.65 * waveBand);
+      vGlow = pulse * rebelMix * uGlobal * (0.42 + 0.78 * waveBand);
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
       gl_Position = projectionMatrix * mv;
       float dist = max(-mv.z, 1.0);
-      float px = (7.0 + 24.0 * vGlow) * (280.0 / dist);
-      gl_PointSize = clamp(px, 2.0, 10.0);
+      float px = (9.0 + 30.0 * vGlow) * (300.0 / dist);
+      gl_PointSize = clamp(px, 2.5, 15.0);
     }
   `,
   fragmentShader: `
@@ -560,13 +525,18 @@ document.getElementById("panelToggle").addEventListener("click", () => {
 });
 
 let ready = false;
+let simTimeFrozen = -1;
+let simFrozen = false;
 const clock = new THREE.Clock();
 
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
-  stepFlies(dt);
-  flyMat.uniforms.uTime.value = performance.now() * 0.001;
+  if (!simFrozen) stepFlies(dt);
+  if (simTimeFrozen < 0) flyMat.uniforms.uTime.value = performance.now() * 0.001;
+  const waveFlash = Math.pow(Math.max(0, Math.sin(flyMat.uniforms.uTime.value * 2.2)), 2.4);
+  pondMat.emissiveIntensity = 0.22 + waveFlash * 0.55 + orderR * 0.4;
+  pondMat.color.setHSL(0.58, 0.42, 0.38 + waveFlash * 0.18 + orderR * 0.12);
   syncPct.textContent = String(Math.round(orderR * 100));
   scene.children.forEach((ch) => {
     if (ch.userData.drift) ch.position.x = Math.sin(performance.now() * 0.0002 * ch.userData.drift) * 4;
@@ -627,6 +597,17 @@ window.__sync = {
       controls.target.copy(p.target);
       controls.update();
     }
+  },
+  setWaveTime(seconds) {
+    simTimeFrozen = seconds;
+    flyMat.uniforms.uTime.value = seconds;
+  },
+  releaseWaveTime() {
+    simTimeFrozen = -1;
+    simFrozen = false;
+  },
+  freezeForPhoto(on = true) {
+    simFrozen = on;
   },
   waitForOrder(min, timeoutMs = 8000) {
     return new Promise((resolve) => {
