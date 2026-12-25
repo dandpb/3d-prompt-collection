@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Venice Canal Speedboat Run</title>
+  <style>
+    :root {
+      --ink: #1b2838;
+      --panel: rgba(255, 253, 248, 0.93);
+      --line: rgba(30, 80, 120, 0.14);
+      --accent: #00b4d8;
+      --gold: #f4a259;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #87ceeb; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #hud {
+      position: fixed; inset: 0; pointer-events: none;
+      font-family: "Nunito", "Segoe UI", system-ui, sans-serif; color: var(--ink);
+    }
+    .panel {
+      pointer-events: auto;
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: 14px; box-shadow: 0 8px 28px rgba(20, 60, 100, 0.14);
+    }
+    .top {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 18px; align-items: center; padding: 10px 18px;
+      font-weight: 800; font-size: 15px; letter-spacing: 0.02em;
+    }
+    .top span { color: var(--accent); }
+    .top .gold { color: var(--gold); }
+    .left {
+      position: absolute; top: 14px; left: 14px; padding: 10px 12px;
+      font-size: 11px; line-height: 1.5; max-width: min(220px, 40vw);
+    }
+    .left kbd {
+      display: inline-block; min-width: 1.4em; text-align: center;
+      background: #fff; border-radius: 6px; padding: 1px 5px;
+      box-shadow: inset 0 0 0 1px var(--line); font-size: 10px;
+    }
+    .status {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      padding: 16px 28px; font-size: 22px; font-weight: 800; text-align: center;
+      opacity: 0; transition: opacity 0.35s; pointer-events: none;
+    }
+    .status.show { opacity: 1; }
+    .reset-btn {
+      pointer-events: auto;
+      position: absolute; bottom: 14px; right: 14px;
+      appearance: none; border: 0; cursor: pointer;
+      background: #fff; color: var(--ink);
+      border-radius: 10px; padding: 8px 14px;
+      font: 700 12px/1 "Nunito", sans-serif;
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .reset-btn:hover { background: #fff8f0; }
+    .made-by {
+      position: absolute; bottom: 14px; left: 14px;
+      font-size: 10px; opacity: 0.5; letter-spacing: 0.04em;
+      background: rgba(255,255,255,0.55); padding: 4px 8px; border-radius: 8px;
+    }
+    body.photo #hud, body.photo .made-by { opacity: 0; pointer-events: none; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <div class="panel top">
+      <div>⏱ <span id="timer">90.0</span>s</div>
+      <div>Gates <span class="gold" id="gates">0</span>/<span id="gateTotal">6</span></div>
+    </div>
+    <div class="panel left">
+      <div><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> steer</div>
+      <div><kbd>Shift</kbd> boost · <kbd>R</kbd> reset run</div>
+    </div>
+    <div id="banner" class="panel status"></div>
+    <button id="btnReset" class="reset-btn" type="button">Reset (R)</button>
+    <div class="made-by">Made by Grok (Playground 3D)</div>
+  </div>
+  <script type="module">
+import * as THREE from "three";
+
+const C = {
+  sky: 0x87ceeb,
+  waterDeep: 0x1e8fbf,
+  waterBright: 0x4ec5e8,
+  plaster: 0xf3e5d0,
+  plasterWarm: 0xe8c9a8,
+  terracotta: 0xc56b4e,
+  ochre: 0xd4a056,
+  roof: 0x8b3e2f,
+  stone: 0xcfc6bc,
+  wood: 0x5c3d28,
+  gondola: 0x1a1a1a,
+  poleRed: 0xe63946,
+  poleWhite: 0xf8f9fa,
+  gateGlow: 0x00f5ff,
+  gateGold: 0xffd166,
+  laundry: [0xff6b6b, 0x4ecdc4, 0xffe66d, 0xc77dff, 0xffffff],
+};
+
+const TIME_LIMIT = 90;
+const GATE_COUNT = 6;
+const FINISH_Z = 400;
+
+const canvas = document.createElement("canvas");
+document.body.prepend(canvas);
+
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  alpha: false,
+  preserveDrawingBuffer: true,
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(C.sky, 1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+
+const scene = new THREE.Scene();
+function makeSunsetSky() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, "#5ba3ff");
+  g.addColorStop(0.45, "#f4c4a8");
+  g.addColorStop(0.75, "#ffb347");
+  g.addColorStop(1, "#fff0d8");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 4, 512);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  scene.background = tex;
+}
+makeSunsetSky();
+scene.fog = new THREE.Fog(0xd4e8e4, 55, 130);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.4, 700);
+
+const hemi = new THREE.HemisphereLight(0xb8e6ff, 0x8b6914, 0.82);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0cc, 1.35);
+sun.position.set(40, 80, -30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -80;
+sun.shadow.camera.right = 80;
+sun.shadow.camera.top = 80;
+sun.shadow.camera.bottom = -80;
+scene.add(sun);
+
+function seeded(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/** @type {{ x: number, z: number, width: number, yaw: number }[]} */
+const courseSamples = [];
+function buildCourseSamples() {
+  courseSamples.length = 0;
+  const pts = [
+    [0, 0], [0, 50], [2, 100], [-1, 150], [3, 200], [0, 250],
+    [-2, 300], [1, 350], [0, 400], [0, 430],
+  ];
+  for (let i = 0; i < pts.length; i++) {
+    const [x, z] = pts[i];
+    const yaw = i < pts.length - 1
+      ? Math.atan2(pts[i + 1][0] - x, pts[i + 1][1] - z)
+      : courseSamples[i - 1]?.yaw ?? 0;
+    courseSamples.push({ x, z, width: 14, yaw });
+  }
+}
+buildCourseSamples();
+
+function nearestSample(x, z) {
+  let best = courseSamples[0];
+  let bestD = Infinity;
+  for (const s of courseSamples) {
+    const d = (s.x - x) ** 2 + (s.z - z) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = s;
+    }
+  }
+  return best;
+}
+
+const matCache = new Map();
+function m(color, opts = {}) {
+  const key = `${color}-${opts.emissive ?? 0}-${opts.metal ?? 0}-${opts.trans ?? 0}`;
+  if (!matCache.has(key)) {
+    matCache.set(
+      key,
+      new THREE.MeshStandardMaterial({
+        color,
+        emissive: opts.emissive ?? 0x000000,
+        emissiveIntensity: opts.emissiveIntensity ?? 0,
+        metalness: opts.metal ?? 0,
+        roughness: opts.rough ?? 0.55,
+        transparent: !!opts.trans,
+        opacity: opts.trans ?? 1,
+        side: opts.dbl ? THREE.DoubleSide : THREE.FrontSide,
+      }),
+    );
+  }
+  return matCache.get(key);
+}
+
+function box(w, h, d, color, parent, px = 0, py = 0, pz = 0) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m(color));
+  mesh.position.set(px, py + h * 0.5, pz);
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+const waterUniforms = { uTime: { value: 0 } };
+const waterMat = new THREE.MeshStandardMaterial({
+  color: 0x2a9d8f,
+  roughness: 0.06,
+  metalness: 0.42,
+  emissive: new THREE.Color(0x1a6b60),
+  emissiveIntensity: 0.22,
+});
+const waterGeo = new THREE.PlaneGeometry(14, 130, 2, 48);
+waterGeo.rotateX(-Math.PI / 2);
+const water = new THREE.Mesh(waterGeo, waterMat);
+water.position.set(0, 0.02, 58);
+water.receiveShadow = true;
+scene.add(water);
+
+/** @type {THREE.Group[]} */
+const gates = [];
+const cityGroup = new THREE.Group();
+scene.add(cityGroup);
+
+const palazzoTex = new Map();
+function palazzoFacadeMaterial(variant) {
+  const v = variant % 4;
+  if (!palazzoTex.has(v)) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    const bases = ["#e8c9a8", "#f3e5d0", "#c56b4e", "#d4a056"];
+    ctx.fillStyle = bases[v];
+    ctx.fillRect(0, 0, 128, 256);
+    for (let row = 0; row < 12; row++) {
+      ctx.fillStyle = "rgba(0,0,0,0.08)";
+      ctx.fillRect(0, row * 21, 128, 2);
+      for (let col = 0; col < 3; col++) {
+        const x0 = 10 + col * 38;
+        const y0 = 6 + row * 21;
+        ctx.fillStyle = "#6a8fc0";
+        ctx.beginPath();
+        ctx.arc(x0 + 10, y0 + 10, 9, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = "#2e7d4a";
+        ctx.fillRect(x0 + 4, y0 + 10, 12, 8);
+        if (row % 3 === 1) {
+          ctx.fillStyle = "rgba(207,198,188,0.9)";
+          ctx.fillRect(x0 - 2, y0 + 14, 28, 4);
+        }
+      }
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    palazzoTex.set(v, tex);
+  }
+  return new THREE.MeshStandardMaterial({
+    map: palazzoTex.get(v),
+    roughness: 0.72,
+    metalness: 0.05,
+  });
+}
+
+function palazzoWall(x, z, faceIn, rng) {
+  const h = 11 + rng() * 5;
+  const grp = new THREE.Group();
+  grp.position.set(x, 0, z);
+  grp.rotation.y = faceIn > 0 ? -Math.PI / 2 : Math.PI / 2;
+  const facade = palazzoFacadeMaterial(Math.floor(rng() * 40 + z));
+  const body = new THREE.Mesh(new THREE.BoxGeometry(4.4, h, 5.6), facade);
+  body.position.y = h * 0.5;
+  body.castShadow = body.receiveShadow = true;
+  grp.add(body);
+  box(4.2, 0.9, 5.8, C.roof, grp, 0, h, 0);
+  cityGroup.add(grp);
+}
+
+function gondola(parent, x, z, rot) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.12, z);
+  g.rotation.y = rot;
+  const hullMat = m(C.gondola, { rough: 0.68 });
+  const bow = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.32, 1.4), hullMat);
+  bow.position.set(0, 0.2, 1.45);
+  bow.rotation.x = -0.22;
+  bow.castShadow = true;
+  g.add(bow);
+  const mid = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.38, 2.0), hullMat);
+  mid.position.set(0, 0.18, 0.1);
+  mid.castShadow = true;
+  g.add(mid);
+  const stern = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.3, 1.1), hullMat);
+  stern.position.set(0, 0.2, -1.35);
+  stern.rotation.x = 0.18;
+  stern.castShadow = true;
+  g.add(stern);
+  box(0.07, 1.65, 0.07, C.wood, g, 0, 0.85, -1.55);
+  for (let i = 0; i < 7; i++) {
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 0.14, 0.2),
+      m(i % 2 ? C.poleRed : C.poleWhite),
+    );
+    stripe.position.set(0, 0.95 + i * 0.12, -1.62);
+    g.add(stripe);
+  }
+  parent.add(g);
+}
+
+function mooringPole(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 3.4, 10), m(C.wood));
+  pole.position.y = 1.7;
+  pole.castShadow = true;
+  g.add(pole);
+  for (let i = 0; i < 12; i++) {
+    const ring = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.2, 0.2, 0.14, 10),
+      m(i % 2 ? C.poleRed : C.poleWhite),
+    );
+    ring.position.y = 0.55 + i * 0.26;
+    g.add(ring);
+  }
+  cityGroup.add(g);
+}
+
+function laundryLine(x1, z1, x2, z2, rng) {
+  const midX = (x1 + x2) * 0.5;
+  const midZ = (z1 + z2) * 0.5;
+  const len = Math.hypot(x2 - x1, z2 - z1);
+  const rope = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.025, 0.025, len, 4),
+    m(0xddddcc, { rough: 0.9 }),
+  );
+  rope.position.set(midX, 6.5, midZ);
+  rope.rotation.z = Math.PI / 2;
+  rope.rotation.y = Math.atan2(z2 - z1, x2 - x1);
+  cityGroup.add(rope);
+  const clothN = 4 + Math.floor(rng() * 3);
+  for (let i = 0; i < clothN; i++) {
+    const t = (i + 0.5) / clothN;
+    const cx = x1 + (x2 - x1) * t;
+    const cz = z1 + (z2 - z1) * t;
+    const col = C.laundry[Math.floor(rng() * C.laundry.length)];
+    box(1.1, 0.7, 0.04, col, cityGroup, cx, 6.2, cz);
+  }
+}
+
+function buildBridgeGate(z, centerX, index) {
+  const gate = new THREE.Group();
+  gate.position.set(centerX, 0, z);
+  const span = 18;
+  const archH = 9;
+  box(1.6, 0.35, 2.4, C.stone, gate, -span * 0.45, 0, 0);
+  box(1.6, 0.35, 2.4, C.stone, gate, span * 0.45, 0, 0);
+  box(1.4, archH + 2, 2.2, C.stone, gate, -span * 0.45, 0.35, 0);
+  box(1.4, archH + 2, 2.2, C.stone, gate, span * 0.45, 0.35, 0);
+  const arch = new THREE.Mesh(
+    new THREE.TorusGeometry(span * 0.45, 0.55, 12, 32, Math.PI),
+    m(C.stone),
+  );
+  arch.position.set(0, archH, 0);
+  arch.rotation.z = 0;
+  arch.castShadow = true;
+  gate.add(arch);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(5.5, 0.22, 12, 40),
+    m(index === 0 ? C.gateGold : C.gateGlow, {
+      emissive: index === 0 ? C.gateGold : C.gateGlow,
+      emissiveIntensity: index === 0 ? 1.65 : 1.35,
+    }),
+  );
+  ring.position.set(0, 4.2, 0);
+  ring.rotation.x = Math.PI / 2;
+  gate.add(ring);
+  gate.userData.ring = ring;
+  gate.userData.passed = false;
+  gate.userData.z = z;
+  gate.userData.index = index;
+  scene.add(gate);
+  gates.push(gate);
+
+  box(span, 0.5, 6, C.stone, gate, 0, archH + 0.5, 0);
+  return gate;
+}
+
+const VENICE_LAYOUT = Number(new URLSearchParams(location.search).get("wideLayout")) || 1;
+// wideLayout 1: canal chase with bridge ahead (arena pick)
+
+function buildStoneBridge(z) {
+  const br = new THREE.Group();
+  br.position.set(0, 0, z);
+  box(1.2, 7.5, 2, C.stone, br, -7.2, 0, 0);
+  box(1.2, 7.5, 2, C.stone, br, 7.2, 0, 0);
+  const arch = new THREE.Mesh(
+    new THREE.TorusGeometry(7, 0.65, 10, 24, Math.PI),
+    m(C.stone),
+  );
+  arch.position.set(0, 7, 0);
+  arch.rotation.z = 0;
+  br.add(arch);
+  box(15, 0.55, 3, C.stone, br, 0, 7.8, 0);
+  box(14.5, 0.35, 0.55, C.stone, br, 0, 8.15, 0);
+  cityGroup.add(br);
+}
+
+function buildCity() {
+  const rng = seeded(39);
+  gondola(cityGroup, -4.5, 12, Math.PI / 2);
+  gondola(cityGroup, 4.8, 22, -Math.PI / 2);
+  gondola(cityGroup, -3.2, 31, Math.PI / 2);
+  mooringPole(-6.5, 10);
+  mooringPole(6.5, 14);
+  mooringPole(-6.2, 28);
+  for (let z = -4; z < 105; z += 3.2) {
+    palazzoWall(-8.2, z, 1, rng);
+    palazzoWall(8.2, z, -1, rng);
+    if (Math.floor(z) % 20 === 4 && z > 35) {
+      mooringPole(-6.2, z);
+      mooringPole(6.2, z + 2);
+    }
+    if (Math.floor(z) % 28 === 10) {
+      laundryLine(-6, z, 6, z + 6, rng);
+    }
+  }
+  buildStoneBridge(VENICE_LAYOUT === 2 ? 48 : 40);
+
+  const gateZs = [88, 130, 190, 250, 310, 370];
+  gateZs.forEach((gz, i) => {
+    const sample = nearestSample(0, gz);
+    buildBridgeGate(gz, sample.x, i);
+  });
+
+  const dock = new THREE.Group();
+  dock.position.set(0, 0, FINISH_Z);
+  box(10, 1, 8, C.wood, dock, 0, 0.5, 0);
+  for (let i = -3; i <= 3; i++) {
+    box(0.5, 2.2, 0.5, C.wood, dock, i * 1.3, 1.1, -3);
+  }
+  const banner = new THREE.Mesh(
+    new THREE.PlaneGeometry(6, 2),
+    m(C.gateGold, { emissive: C.gateGold, emissiveIntensity: 0.35 }),
+  );
+  banner.position.set(0, 5, 0);
+  dock.add(banner);
+  dock.userData.finish = true;
+  scene.add(dock);
+}
+
+function sideOffset(sample, lateral) {
+  return {
+    x: sample.x + Math.cos(sample.yaw + Math.PI / 2) * lateral,
+    z: sample.z + Math.sin(sample.yaw + Math.PI / 2) * lateral,
+  };
+}
+
+buildCity();
+
+// Boat
+const boat = new THREE.Group();
+const hull = new THREE.Mesh(
+  new THREE.BoxGeometry(1.5, 0.45, 3.2),
+  m(0xffffff, { rough: 0.35 }),
+);
+hull.position.y = 0.35;
+hull.castShadow = true;
+boat.add(hull);
+const cockpit = new THREE.Mesh(
+  new THREE.BoxGeometry(0.9, 0.5, 1.2),
+  m(0xe63946, { rough: 0.4 }),
+);
+cockpit.position.set(0, 0.75, -0.2);
+boat.add(cockpit);
+const motor = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.5), m(0x333333));
+motor.position.set(0, 0.55, 1.55);
+boat.add(motor);
+scene.add(boat);
+
+const wakePts = [];
+const wakeMax = 48;
+for (let i = 0; i < wakeMax; i++) {
+  const seg = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.35, 0.9),
+    m(0xffffff, { trans: 0.35 }),
+  );
+  seg.rotation.x = -Math.PI / 2;
+  seg.visible = false;
+  scene.add(seg);
+  wakePts.push({ mesh: seg, life: 0 });
+}
+
+/** @type {typeof boatState} */
+const boatState = {
+  x: 0,
+  z: 4,
+  yaw: 0,
+  speed: 22,
+  vx: 0,
+  vz: 0,
+};
+
+let steerInput = 0;
+let boosting = false;
+let phase = "playing";
+let timeLeft = TIME_LIMIT;
+let gatesPassed = 0;
+let prevBoatZ = boatState.z;
+
+const timerEl = document.getElementById("timer");
+const gatesEl = document.getElementById("gates");
+const gateTotalEl = document.getElementById("gateTotal");
+const bannerEl = document.getElementById("banner");
+gateTotalEl.textContent = String(GATE_COUNT);
+
+function syncHud() {
+  timerEl.textContent = Math.max(0, timeLeft).toFixed(1);
+  gatesEl.textContent = String(gatesPassed);
+}
+
+function showBanner(text, show) {
+  bannerEl.textContent = text;
+  bannerEl.classList.toggle("show", show);
+}
+
+function resetRun() {
+  boatState.x = 0;
+  boatState.z = 4;
+  boatState.yaw = 0;
+  boatState.speed = 22;
+  boatState.vx = 0;
+  boatState.vz = 0;
+  timeLeft = TIME_LIMIT;
+  gatesPassed = 0;
+  phase = "playing";
+  prevBoatZ = boatState.z;
+  gates.forEach((g) => {
+    g.userData.passed = false;
+    if (g.userData.ring) {
+      g.userData.ring.material.emissiveIntensity = 1.4;
+    }
+  });
+  wakePts.forEach((w) => {
+    w.life = 0;
+    w.mesh.visible = false;
+  });
+  showBanner("", false);
+  syncHud();
+  boat.position.set(boatState.x, 0.12, boatState.z);
+  boat.rotation.y = boatState.yaw;
+  snapCamera();
+  renderer.render(scene, camera);
+}
+
+let wakeSpawn = 0;
+function spawnWake(x, z, yaw) {
+  const slot = wakePts.find((w) => w.life <= 0);
+  if (!slot) return;
+  slot.life = 1;
+  slot.mesh.visible = true;
+  slot.mesh.position.set(
+    x - Math.sin(yaw) * 0.6,
+    0.05,
+    z - Math.cos(yaw) * 0.6,
+  );
+  slot.mesh.rotation.z = -yaw;
+}
+
+function updateBoat(dt) {
+  const turnRate = 2.2;
+  boatState.yaw += steerInput * turnRate * dt;
+
+  const thrust = (boosting ? 1.45 : 1) * boatState.speed;
+  boatState.vx = Math.sin(boatState.yaw) * thrust;
+  boatState.vz = Math.cos(boatState.yaw) * thrust;
+
+  const sample = nearestSample(boatState.x, boatState.z);
+
+  boatState.x += boatState.vx * dt;
+  boatState.z += boatState.vz * dt;
+
+  const halfW = sample.width * 0.42;
+  const lx = boatState.x - sample.x;
+  const lz = boatState.z - sample.z;
+  const lateral = lx * Math.cos(sample.yaw) - lz * Math.sin(sample.yaw);
+  const centerPull = -lateral * 4.5 * dt;
+  boatState.vx += Math.cos(sample.yaw + Math.PI / 2) * centerPull;
+  boatState.vz += Math.sin(sample.yaw + Math.PI / 2) * centerPull;
+
+  if (Math.abs(lateral) > halfW) {
+    const clamp = Math.sign(lateral) * halfW;
+    const fix = clamp - lateral;
+    boatState.x += fix * Math.cos(sample.yaw);
+    boatState.z -= fix * Math.sin(sample.yaw);
+    boatState.vx *= 0.55;
+    boatState.vz *= 0.92;
+  }
+
+  if (boatState.z < -2) {
+    boatState.z = -2;
+    boatState.vz = Math.max(0, boatState.vz);
+  }
+  if (boatState.z > FINISH_Z + 30) {
+    boatState.z = FINISH_Z + 30;
+    boatState.vz = Math.min(boatState.vz, 0);
+  }
+
+  const bob = Math.sin(waterUniforms.uTime.value * 3 + boatState.z * 0.1) * 0.04;
+  boat.position.set(boatState.x, 0.12 + bob, boatState.z);
+  boat.rotation.y = boatState.yaw;
+
+  wakeSpawn -= dt;
+  if (wakeSpawn <= 0 && Math.hypot(boatState.vx, boatState.vz) > 5) {
+    spawnWake(boatState.x, boatState.z, boatState.yaw);
+    wakeSpawn = 0.06;
+  }
+  wakePts.forEach((w) => {
+    if (w.life <= 0) return;
+    w.life -= dt * 0.85;
+    w.mesh.material.opacity = 0.35 * w.life;
+    if (w.life <= 0) w.mesh.visible = false;
+  });
+}
+
+function checkGates() {
+  const movingForward = boatState.z > prevBoatZ;
+  for (const gate of gates) {
+    if (gate.userData.passed) continue;
+    const gz = gate.userData.z;
+    if (movingForward && prevBoatZ < gz && boatState.z >= gz - 0.5) {
+      const tol = 6.5;
+      if (Math.abs(boatState.x - gate.position.x) < tol) {
+        gate.userData.passed = true;
+        gatesPassed++;
+        if (gate.userData.ring) {
+          gate.userData.ring.material.emissiveIntensity = 0.15;
+        }
+        syncHud();
+      }
+    }
+  }
+  prevBoatZ = boatState.z;
+
+  if (gatesPassed >= GATE_COUNT && boatState.z >= FINISH_Z - 4) {
+    phase = "won";
+    showBanner("Dock reached!", true);
+  }
+}
+
+function updateGame(dt) {
+  if (phase !== "playing") return;
+  timeLeft -= dt;
+  if (timeLeft <= 0) {
+    timeLeft = 0;
+    phase = "lost";
+    showBanner("Time's up — press R", true);
+  }
+  syncHud();
+  updateBoat(dt);
+  checkGates();
+}
+
+const camDesired = new THREE.Vector3();
+const camLook = new THREE.Vector3();
+let cameraMode = "chase";
+const wideChase = { pos: new THREE.Vector3(-12, 24, -8), look: new THREE.Vector3(2, 5, 55) };
+
+function updateCamera(dt) {
+  if (cameraMode === "wide") {
+    return;
+  }
+  const fwd = new THREE.Vector3(Math.sin(boatState.yaw), 0, Math.cos(boatState.yaw));
+  camLook.copy(boat.position).addScaledVector(fwd, 6);
+  camDesired.copy(boat.position).addScaledVector(fwd, -14).add(new THREE.Vector3(0, 7.5, 0));
+  camera.position.lerp(camDesired, Math.min(1, dt * 4));
+  camera.lookAt(camLook);
+}
+
+function snapCamera() {
+  updateCamera(1);
+  camera.position.copy(camDesired);
+  camera.lookAt(camLook);
+}
+
+const keys = new Set();
+window.addEventListener("keydown", (e) => {
+  keys.add(e.code);
+  if (e.code === "KeyR") resetRun();
+  if (e.code === "ArrowLeft" || e.code === "KeyA") steerInput = -1;
+  if (e.code === "ArrowRight" || e.code === "KeyD") steerInput = 1;
+});
+window.addEventListener("keyup", (e) => {
+  keys.delete(e.code);
+  if ((e.code === "ArrowLeft" || e.code === "KeyA") && !keys.has("ArrowRight") && !keys.has("KeyD")) {
+    steerInput = 0;
+  }
+  if ((e.code === "ArrowRight" || e.code === "KeyD") && !keys.has("ArrowLeft") && !keys.has("KeyA")) {
+    steerInput = 0;
+  }
+});
+
+document.getElementById("btnReset").addEventListener("click", resetRun);
+
+let readyFlag = false;
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  waterUniforms.uTime.value += dt;
+  const shimmer = 0.18 + Math.sin(waterUniforms.uTime.value * 2.1) * 0.08;
+  waterMat.emissiveIntensity = shimmer;
+  waterMat.metalness = 0.38 + Math.sin(waterUniforms.uTime.value * 1.7) * 0.06;
+  boosting = keys.has("ShiftLeft") || keys.has("ShiftRight");
+
+  gates.forEach((g) => {
+    if (!g.userData.passed && g.userData.ring) {
+      const pulse = 1.2 + Math.sin(waterUniforms.uTime.value * 4 + g.userData.index) * 0.35;
+      g.userData.ring.material.emissiveIntensity = pulse;
+    }
+  });
+
+  updateGame(dt);
+  updateCamera(dt);
+  renderer.render(scene, camera);
+  if (!readyFlag) readyFlag = true;
+}
+
+resetRun();
+animate();
+syncHud();
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+window.__veniceSpeedboat = {
+  ready: () => readyFlag,
+  goalReached: () => readyFlag && gatesPassed >= 1,
+  resetHero: () => resetRun(),
+  reset: () => resetRun(),
+  steer: (v) => { steerInput = Math.max(-1, Math.min(1, v)); },
+  boost: (on) => { boosting = on; },
+  state: () => ({
+    phase,
+    timeLeft,
+    gatesPassed,
+    gateTotal: GATE_COUNT,
+    x: boatState.x,
+    z: boatState.z,
+    yaw: boatState.yaw,
+  }),
+  setBoat: (x, z, yaw = 0) => {
+    boatState.x = x;
+    boatState.z = z;
+    boatState.yaw = yaw;
+    prevBoatZ = z - 1;
+  },
+  tick: (seconds) => {
+    const dt = 0.016;
+    const steps = Math.ceil(seconds / dt);
+    for (let i = 0; i < steps; i++) {
+      prevBoatZ = boatState.z;
+      waterUniforms.uTime.value += dt;
+      updateGame(dt);
+    }
+    updateCamera(dt);
+  },
+  gatesRemaining: () => GATE_COUNT - gatesPassed,
+  preset(name) {
+    if (name === "bridge" || name === "detail") {
+      cameraMode = "wide";
+      camera.position.set(-7.5, 4.2, 33);
+      camera.lookAt(0, 6.2, 40);
+      camera.fov = 46;
+      camera.updateProjectionMatrix();
+    } else if (name === "canal" || name === "medium") {
+      cameraMode = "wide";
+      camera.position.set(-1.2, 5.8, 56);
+      camera.lookAt(0.3, 4.2, 118);
+      camera.fov = 52;
+      camera.updateProjectionMatrix();
+    } else if (name === "wide") {
+      cameraMode = "wide";
+      if (VENICE_LAYOUT === 2) {
+        camera.position.set(0, 15, -9);
+        camera.lookAt(0, 1.8, 50);
+        camera.fov = 62;
+      } else if (VENICE_LAYOUT === 3) {
+        camera.position.set(0, 17, -12);
+        camera.lookAt(0, 2, 46);
+        camera.fov = 58;
+      } else {
+        camera.position.set(-4, 10, 2);
+        camera.lookAt(0, 3.5, 48);
+        camera.fov = 56;
+      }
+      camera.updateProjectionMatrix();
+    } else {
+      cameraMode = "chase";
+      snapCamera();
+    }
+    renderer.render(scene, camera);
+  },
+};
+  </script>
+</body>
+</html>
