@@ -253,7 +253,7 @@ for (let i = 0; i < 220; i++) {
   const yaw = Math.atan2(tangent.x, tangent.z);
   const wave = 1 + Math.sin(i * 0.4) * 0.06;
   const block = new THREE.Mesh(
-    new THREE.BoxGeometry(1.15 * wave, 0.22, 1.15 * wave),
+    new THREE.BoxGeometry(1.75 * wave, 0.28, 1.75 * wave),
     voxelMat(COLORS.thames, 0x2244aa, 0.08),
   );
   block.position.copy(pos);
@@ -361,9 +361,9 @@ function buildSouthBankEye() {
   g.userData.spinner = rim;
   for (let i = 0; i < 24; i++) {
     const ang = (i / 24) * Math.PI * 2;
-    addVoxel(rim, Math.cos(ang) * 5.5, 0, Math.sin(ang) * 5.5, 0xffffff, 0.55, 0.45, 0.55);
+    addVoxel(rim, 0, Math.cos(ang) * 5.5, Math.sin(ang) * 5.5, 0xffffff, 0.55, 0.45, 0.55);
     if (i % 2 === 0) {
-      addVoxel(rim, Math.cos(ang) * 5.5, 0, Math.sin(ang) * 5.5, COLORS.tubeYellow, 0.75, 0.6, 0.75);
+      addVoxel(rim, 0, Math.cos(ang) * 5.5, Math.sin(ang) * 5.5, COLORS.tubeYellow, 0.75, 0.6, 0.75);
     }
   }
   worldGroup.add(g);
@@ -578,7 +578,7 @@ function placeOnRiver(actor, t, lift = 0.3) {
 }
 
 const CAM_PRESETS = {
-  island: { pos: new THREE.Vector3(38, 32, 42), target: new THREE.Vector3(0, 4, 0) },
+  island: { pos: new THREE.Vector3(24, 24, 30), target: new THREE.Vector3(0, 3.5, 2), fov: 50 },
   river: { pos: new THREE.Vector3(28, 14, 26), target: new THREE.Vector3(4, 1.5, 10) },
   bridge: { pos: new THREE.Vector3(32, 16, -18), target: new THREE.Vector3(14, 5, -5) },
   skyline: { pos: new THREE.Vector3(-30, 22, 30), target: new THREE.Vector3(8, 12, 6) },

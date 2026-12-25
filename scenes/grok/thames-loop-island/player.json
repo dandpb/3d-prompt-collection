@@ -9,7 +9,7 @@
     {
       "name": "medium_section",
       "type": "evaluate",
-      "source": "document.body.classList.remove('photo'); api.setLabels(true); api.preset('loop'); api.setRiverTraffic(0.85);",
+      "source": "document.body.classList.remove('photo'); api.setLabels(true); api.preset('river'); api.setRiverTraffic(0.85);",
       "waitMs": 2800
     },
     {
