@@ -113,7 +113,7 @@ const COLORS = {
   grass: 0x4cae50,
   grassLight: 0x66bb6a,
   grassDark: 0x388e3c,
-  thames: 0x3aa7e0,
+  thames: 0x22c8ff,
   quay: 0xc9b896,
   red: 0xe31c2d,
   tubeBlue: 0x003688,
@@ -430,18 +430,23 @@ function thamesZAt(x) {
   return Math.sin(x * 0.19) * 7.5 + Math.cos(x * 0.068) * 2.8;
 }
 
+const waterMat = voxelMat(COLORS.thames, 0x0a5088, 0.35);
 const riverGroup = new THREE.Group();
 const quayGroup = new THREE.Group();
-for (let ix = -31; ix <= 31; ix += 1) {
+for (let ix = -33; ix <= 33; ix += 0.92) {
   const zc = thamesZAt(ix);
   for (let dz = -3; dz <= 3; dz++) {
     const z = zc + dz * 0.95;
-    if (Math.abs(z) > 22) continue;
+    if (Math.abs(z) > 24) continue;
     const adz = Math.abs(dz);
     if (adz <= 2) {
-      addVoxel(riverGroup, ix, 0.84, z, COLORS.thames, 1.05, 0.22, 1.05);
+      const w = new THREE.Mesh(voxelGeo, waterMat);
+      w.position.set(ix, 1.16, z);
+      w.scale.set(1.08, 0.28, 1.08);
+      w.receiveShadow = true;
+      riverGroup.add(w);
     } else if (adz === 3) {
-      addVoxel(quayGroup, ix, 0.83, z, COLORS.quay, 1.05, 0.14, 1.05);
+      addVoxel(quayGroup, ix, 1.1, z, COLORS.quay, 1.05, 0.12, 1.05);
     }
   }
 }
@@ -528,25 +533,17 @@ function buildLondonEye() {
   hub.position.y = 7;
   hub.rotation.z = Math.PI / 2;
   g.add(hub);
-  for (let s = 0; s < 16; s++) {
-    const ang = (s / 16) * Math.PI * 2;
-    addVoxel(g, 0, 7 + Math.cos(ang) * (R * 0.5), Math.sin(ang) * (R * 0.5), 0xffffff, R * 0.55, 0.1, 0.1);
-  }
-  for (let s = 0; s < 8; s++) {
-    const ang = (s / 8) * Math.PI * 2;
-    addVoxel(g, 0, 7 + Math.cos(ang) * (R * 0.25), Math.sin(ang) * (R * 0.25), 0xffffff, R * 0.28, 0.14, 0.14);
-  }
-  const inner = new THREE.Mesh(new THREE.TorusGeometry(R - 0.45, 0.12, 8, 48), rimMat);
+  const inner = new THREE.Mesh(new THREE.TorusGeometry(R - 0.42, 0.1, 8, 48), rimMat);
   inner.position.y = 7;
   inner.rotation.y = Math.PI / 2;
   g.add(inner);
-  const wheelFace = new THREE.Mesh(
-    new THREE.CircleGeometry(R - 0.35, 40),
-    new THREE.MeshStandardMaterial({ color: 0xf2f6ff, roughness: 0.88, side: THREE.DoubleSide }),
-  );
-  wheelFace.position.y = 7;
-  wheelFace.rotation.y = Math.PI / 2;
-  g.add(wheelFace);
+  for (let s = 0; s < 12; s++) {
+    const ang = (s / 12) * Math.PI * 2;
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.1, R * 0.92, 0.1), rimMat);
+    spoke.position.set(0, 7 + Math.cos(ang) * (R * 0.46), Math.sin(ang) * (R * 0.46));
+    spoke.rotation.x = ang;
+    g.add(spoke);
+  }
   for (let i = 0; i < 32; i++) {
     const ang = (i / 32) * Math.PI * 2;
     addVoxel(g, 0, 7 + Math.cos(ang) * R, Math.sin(ang) * R, COLORS.tubeYellow, 0.85, 0.65, 0.85);
@@ -772,7 +769,7 @@ function updateCamera(dt) {
 }
 
 function updateTunnelVisibility() {
-  tunnelGroup.visible = !cutawayEnabled;
+  tunnelGroup.visible = cutawayEnabled && !document.body.classList.contains("photo");
 }
 
 let readyFlag = false;
