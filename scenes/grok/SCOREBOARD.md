@@ -9,7 +9,7 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | 31 | rooftop-parkour | `grok/rooftop-parkour` | [#14](https://github.com/dandpb/3d-prompt-collection/pull/14) | 8 | 8.5 | 8.5 | 7.5 | 8.125 | 8.0→8.125 | `45c7fb8` | **closed** |
 | 32 | wreck-the-city | `grok/wreck-the-city` | [#1](https://github.com/dandpb/3d-prompt-collection/pull/1) | 8 | 8 | 8.5 | 8 | 8.125 | 8.125→8.125 | `5d43a81` | **closed** |
 | 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 8 | 7.5 | 8 | 8 | 7.875 | **REPROVADO** wide | `0176a85` | arena next |
-| 36 | london-brick-playset | `grok/london-brick-playset` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | PG3D wide rev | `2d10824` | pendente PG3D |
+| 36 | london-brick-playset | `grok/london-brick-playset` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | PG3D 2:52 micro | `c8ef9b1` | pendente PG3D |
 | 37 | thames-loop-island | `grok/thames-loop-island` | TBD | 8.5 | 8 | 8 | 8 | 8.125 | 8.125→8.125 | `12ebef3` | PASS |
 | 38 | rainbow-london | `grok/rainbow-london` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | 8.0→8.0 | `a77f3ad` | **closed** |
 | 39 | venice-speedboat | `grok/venice-speedboat` | #8 | 8 | 7.5 | 8.5 | 8 | 8.0 | 8.0→8.0 | `a037d47` | **closed** |
@@ -17,7 +17,7 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | 2 | ancient-rome-voxel | `grok/ancient-rome-voxel` | #18 | — | — | — | — | — | WIP | revisão wide (Circus sul, Tibre, sem tábuas) |
 | 3 | seven-wonders-horizon | `grok/seven-wonders-horizon` | #17 | — | — | — | — | — | — | **travado** (deck/aerial não passam must-haves) |
 | 40 | giza-sandboard | `grok/giza-sandboard` | TBD | 8 | 8 | 8 | 8 | 8.0 | 8.0→8.0 detail≠oásis | `85e947c` | **closed** |
-| 41 | amazon-zipline | `grok/amazon-zipline` | [#9](https://github.com/dandpb/3d-prompt-collection/pull/9) | 8 | 8 | 8.5 | 7.5 | 8.0 | PG3D wide cam | `53ad43a` | PASS |
+| 41 | amazon-zipline | `grok/amazon-zipline` | [#9](https://github.com/dandpb/3d-prompt-collection/pull/9) | 8 | 8 | 8.5 | 7.5 | 8.0 | arena-A graft | `55fa638` | pendente PG3D |
 | 42 | ride-the-firework | `grok/ride-the-firework` | [#15](https://github.com/dandpb/3d-prompt-collection/pull/15) | 8 | 8.5 | 8.5 | 7.5 | 8.125 | 8.125→8.125 | `a8bdb8e` | PASS |
 | 45 | starry-night | `grok/starry-night` | TBD | 8.5 | 8 | 8 | 8 | 8.125 | PG3D crit. | `5caca45` | PASS |
 
