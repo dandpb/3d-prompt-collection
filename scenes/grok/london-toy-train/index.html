@@ -126,7 +126,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xb8ddf5, 55, 130);
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 420);
-const HOME = { pos: new THREE.Vector3(34, 30, 40), target: new THREE.Vector3(0, 4, 0) };
+const HOME = { pos: new THREE.Vector3(42, 34, 50), target: new THREE.Vector3(0, 2.5, -6) };
 camera.position.copy(HOME.pos);
 
 const orbit = new OrbitControls(camera, canvas);
@@ -382,12 +382,37 @@ treeMesh.count = trunkMesh.count = treeIdx;
 treeMesh.instanceMatrix.needsUpdate = trunkMesh.instanceMatrix.needsUpdate = true;
 
 const riverGroup = new THREE.Group();
-for (let ix = -32; ix < 34; ix += 1.2) {
-  const wave = Math.sin(ix * 0.3) * 0.15;
-  addVoxel(riverGroup, ix, 0.85 + wave, 1.5, COLORS.thames, 1.1, 0.25, 2.2);
-  addVoxel(riverGroup, ix, 0.85 + wave * 0.8, -1.2, COLORS.thames, 1.1, 0.22, 2);
+const grassGroup = new THREE.Group();
+for (let ix = -32; ix < 32; ix += 1.1) {
+  const zc = Math.sin(ix * 0.2) * 7 + Math.cos(ix * 0.07) * 2.5;
+  addVoxel(riverGroup, ix, 0.86, zc, COLORS.thames, 1.2, 0.22, 2.5);
+  addVoxel(grassGroup, ix, 0.82, zc + 2.2, COLORS.grass, 1.4, 0.12, 1.2);
+  addVoxel(grassGroup, ix, 0.82, zc - 2.2, COLORS.grass, 1.4, 0.12, 1.2);
 }
-scene.add(riverGroup);
+scene.add(riverGroup, grassGroup);
+
+const houseMesh = new THREE.InstancedMesh(
+  new THREE.BoxGeometry(1.4, 1.1, 1.2),
+  voxelMat(COLORS.brick),
+  110,
+);
+houseMesh.castShadow = true;
+scene.add(houseMesh);
+let houseIdx = 0;
+for (let h = 0; h < 140 && houseIdx < 110; h++) {
+  const x = -30 + Math.random() * 58;
+  const z = -20 + Math.random() * 38;
+  if (Math.hypot(x, z) < 9) continue;
+  const zr = Math.sin(x * 0.2) * 7 + Math.cos(x * 0.07) * 2.5;
+  if (Math.abs(z - zr) < 2.8) continue;
+  dummy.position.set(x, 1.35, z);
+  dummy.rotation.set(0, Math.random() * Math.PI, 0);
+  dummy.scale.set(0.85 + Math.random() * 0.35, 0.9 + Math.random() * 0.5, 0.85 + Math.random() * 0.35);
+  dummy.updateMatrix();
+  houseMesh.setMatrixAt(houseIdx++, dummy.matrix);
+}
+houseMesh.count = houseIdx;
+houseMesh.instanceMatrix.needsUpdate = true;
 
 function buildWestminster() {
   const g = new THREE.Group();
@@ -426,9 +451,8 @@ function buildTowerBridge() {
     }
     addVoxel(g, sx, 12, 0, COLORS.stone, 3, 1.5, 3);
   }
-  for (let x = -5; x <= 5; x++) {
-    addVoxel(g, x, 8, 0, COLORS.tubeBlue, 0.5, 0.4, 0.5);
-  }
+  addVoxel(g, 0, 8.6, 0, COLORS.stone, 11.5, 0.35, 2.8);
+  for (let x = -5; x <= 5; x++) addVoxel(g, x, 7.8, 0, COLORS.tubeBlue, 0.45, 0.35, 0.45);
   addVoxel(g, 0, 2, 0, COLORS.shardGlass, 10, 0.6, 2.5);
   scene.add(g);
   return g;
@@ -438,17 +462,15 @@ function buildLondonEye() {
   const g = new THREE.Group();
   g.position.set(20, 1.2, 10);
   addVoxel(g, 0, 6, 0, COLORS.stone, 0.8, 12, 0.8);
-  const rim = new THREE.Mesh(
-    new THREE.TorusGeometry(7, 0.35, 8, 48),
-    voxelMat(0xffffff),
-  );
+  const R = 7;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.35, 10, 48), voxelMat(0xffffff));
   rim.position.y = 6;
   g.add(rim);
-  for (let i = 0; i < 20; i++) {
-    const ang = (i / 20) * Math.PI * 2;
-    const px = Math.cos(ang) * 7;
-    const py = 6 + Math.sin(ang) * 7;
-    addVoxel(g, px, py, 0, COLORS.tubeYellow, 0.9, 0.7, 0.9);
+  for (let i = 0; i < 24; i++) {
+    const ang = (i / 24) * Math.PI * 2;
+    const px = Math.cos(ang) * R;
+    const py = 6 + Math.sin(ang) * R;
+    addVoxel(g, px, py, 0, COLORS.tubeYellow, 0.85, 0.65, 0.85);
   }
   scene.add(g);
   return g;
@@ -474,7 +496,7 @@ function buildStPauls() {
 
 function buildShard() {
   const g = new THREE.Group();
-  g.position.set(22, 1.2, 20);
+  g.position.set(26, 1.2, -10);
   for (let y = 0; y < 22; y++) {
     const w = 4 - y * 0.12;
     addVoxel(g, 0, y, 0, COLORS.shardGlass, w, 1, w);
@@ -588,7 +610,7 @@ function placeTrain(train, t, speed) {
 }
 
 const CAM_PRESETS = {
-  table: { pos: new THREE.Vector3(34, 30, 40), target: new THREE.Vector3(0, 4, 0) },
+  table: { pos: new THREE.Vector3(42, 34, 50), target: new THREE.Vector3(0, 2.5, -6) },
   bridge: { pos: new THREE.Vector3(38, 18, -22), target: new THREE.Vector3(26, 6, -14) },
   station: { pos: new THREE.Vector3(-8, 12, -18), target: new THREE.Vector3(-16, 3, -6) },
   tunnel: { pos: new THREE.Vector3(-8, 10, 6), target: new THREE.Vector3(-6, 4, 2) },
