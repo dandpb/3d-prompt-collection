@@ -84,7 +84,7 @@
       <button type="button" id="btn-jump">Jump</button>
       <button type="button" id="btn-reset">Reset</button>
     </div>
-    <div class="made-by panel">made by Grok</div>
+    <div class="made-by panel">Made by Grok (Playground 3D)</div>
     <div class="toast" id="toast"></div>
   </div>
   <script type="module">
@@ -170,9 +170,10 @@ function makeSky() {
   canvas.height = 512;
   const ctx = canvas.getContext("2d");
   const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, "#4da3ff");
-  g.addColorStop(0.55, "#9fd4ff");
-  g.addColorStop(1, "#eef7ff");
+  g.addColorStop(0, "#3a8fd8");
+  g.addColorStop(0.45, "#9fd4ff");
+  g.addColorStop(0.88, "#ffd8a8");
+  g.addColorStop(1, "#fff3e6");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 4, 512);
   const tex = new THREE.CanvasTexture(canvas);
@@ -180,7 +181,7 @@ function makeSky() {
   scene.background = tex;
 }
 makeSky();
-scene.fog = new THREE.Fog(0xd4e8ff, 120, 320);
+scene.fog = new THREE.Fog(0xe8d4c0, 110, 310);
 
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 400);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -489,6 +490,28 @@ function buildCity() {
   }
   scene.add(traffic);
   scene.userData.traffic = traffic;
+
+  const lineMat = new THREE.MeshStandardMaterial({ color: 0xd8cfc4, roughness: 0.9 });
+  const clothMat = new THREE.MeshStandardMaterial({
+    color: 0xff6b6b,
+    side: THREE.DoubleSide,
+    roughness: 0.95,
+  });
+  for (let i = 0; i < 14; i++) {
+    const z = startZ + 18 + rng() * (endZ - startZ - 36);
+    const side = rng() > 0.5 ? 1 : -1;
+    const x0 = side * (11 + rng() * 4);
+    const x1 = x0 + side * (2.5 + rng() * 2);
+    const y = 16 + rng() * 22;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 6), lineMat);
+    pole.position.set(x0, y, z);
+    canyon.add(pole);
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.9), clothMat);
+    cloth.position.set((x0 + x1) * 0.5, y + 0.35, z + (rng() - 0.5) * 0.4);
+    cloth.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    cloth.rotation.z = (rng() - 0.5) * 0.08;
+    canyon.add(cloth);
+  }
 }
 
 function buildEmpireState() {

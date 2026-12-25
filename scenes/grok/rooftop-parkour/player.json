@@ -10,7 +10,7 @@
       "name": "medium_section",
       "type": "evaluate",
       "source": "document.body.classList.remove('photo'); api.preset('chase'); api.setAutopilot(true);",
-      "waitMs": 12000
+      "waitMs": 20000
     },
     {
       "name": "detail_cut",
