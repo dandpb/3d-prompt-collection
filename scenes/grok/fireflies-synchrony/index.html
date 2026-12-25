@@ -110,7 +110,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.92;
+renderer.toneMappingExposure = 0.78;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x1a2248, 0.012);
@@ -136,7 +136,7 @@ controls.update();
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.28, 0.35, 0.86);
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.22, 0.32, 0.92);
 composer.addPass(bloom);
 
 function makeSky() {
@@ -352,7 +352,9 @@ const flyMat = new THREE.ShaderMaterial({
       vGlow = pulse * rebelMix * uGlobal;
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
       gl_Position = projectionMatrix * mv;
-      gl_PointSize = 18.0 + 52.0 * vGlow;
+      float dist = max(-mv.z, 1.0);
+      float px = (7.0 + 24.0 * vGlow) * (280.0 / dist);
+      gl_PointSize = clamp(px, 2.0, 14.0);
     }
   `,
   fragmentShader: `

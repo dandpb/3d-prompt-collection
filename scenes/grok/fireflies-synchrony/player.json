@@ -1,9 +1,22 @@
 {
   "steps": [
-    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 600 },
-    { "name": "low_coupling", "type": "evaluate", "source": "api.setCoupling(0.08);", "waitMs": 2200 },
-    { "name": "full_sync", "type": "evaluate", "source": "api.setCoupling(1);", "waitMs": 14000 },
-    { "name": "trail_close", "type": "evaluate", "source": "api.preset('trail');", "waitMs": 1600 },
-    { "name": "finish", "type": "evaluate", "source": "", "waitMs": 800 }
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.setCoupling(0.35); api.preset('hero'); document.body.classList.add('photo');",
+      "waitMs": 2800
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); api.setCoupling(1); api.preset('ridge');",
+      "waitMs": 5000
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.setCoupling(0.92); api.preset('trail'); document.body.classList.add('photo');",
+      "waitMs": 2200
+    }
   ]
 }
