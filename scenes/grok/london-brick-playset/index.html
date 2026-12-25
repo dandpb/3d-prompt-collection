@@ -598,7 +598,7 @@ function spawnBoats(scene) {
   const agents = [];
   const pts = [];
   for (let x = -60; x <= 70; x += 4) {
-    pts.push(new THREE.Vector3(x * BRICK, BRICK * 0.4, thamesZ(x) * BRICK));
+    pts.push(new THREE.Vector3(x * BRICK, BRICK * 0.4, thamesZAt(x) * BRICK));
   }
   const curve = new THREE.CatmullRomCurve3(pts);
   for (let i = 0; i < 4; i++) {
