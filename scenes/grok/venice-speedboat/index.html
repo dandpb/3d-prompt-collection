@@ -84,7 +84,7 @@
     </div>
     <div id="banner" class="panel status"></div>
     <button id="btnReset" class="reset-btn" type="button">Reset (R)</button>
-    <div class="made-by">made by Grok</div>
+    <div class="made-by">Made by Grok (Playground 3D)</div>
   </div>
   <script type="module">
 import * as THREE from "three";
@@ -127,6 +127,8 @@ renderer.setClearColor(C.sky, 1);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 
 const scene = new THREE.Scene();
 function makeSunsetSky() {
@@ -150,9 +152,9 @@ scene.fog = new THREE.Fog(0xd4e8e4, 55, 130);
 
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.4, 700);
 
-const hemi = new THREE.HemisphereLight(0xb8e6ff, 0x8b6914, 0.65);
+const hemi = new THREE.HemisphereLight(0xb8e6ff, 0x8b6914, 0.82);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff3d6, 1.15);
+const sun = new THREE.DirectionalLight(0xfff0cc, 1.35);
 sun.position.set(40, 80, -30);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -306,22 +308,30 @@ function palazzoWall(x, z, faceIn, rng) {
 
 function gondola(parent, x, z, rot) {
   const g = new THREE.Group();
-  g.position.set(x, 0.15, z);
+  g.position.set(x, 0.12, z);
   g.rotation.y = rot;
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.35, 4.2), m(C.gondola, { rough: 0.7 }));
-  hull.position.y = 0.15;
-  hull.castShadow = true;
-  g.add(hull);
-  box(0.08, 1.8, 0.08, C.wood, g, 0, 0.9, -1.6);
-  const ferro = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.5, 0.15), m(C.poleWhite));
-  ferro.position.set(0, 1.15, -1.7);
-  g.add(ferro);
-  for (let i = 0; i < 5; i++) {
+  const hullMat = m(C.gondola, { rough: 0.68 });
+  const bow = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.32, 1.4), hullMat);
+  bow.position.set(0, 0.2, 1.45);
+  bow.rotation.x = -0.22;
+  bow.castShadow = true;
+  g.add(bow);
+  const mid = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.38, 2.0), hullMat);
+  mid.position.set(0, 0.18, 0.1);
+  mid.castShadow = true;
+  g.add(mid);
+  const stern = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.3, 1.1), hullMat);
+  stern.position.set(0, 0.2, -1.35);
+  stern.rotation.x = 0.18;
+  stern.castShadow = true;
+  g.add(stern);
+  box(0.07, 1.65, 0.07, C.wood, g, 0, 0.85, -1.55);
+  for (let i = 0; i < 7; i++) {
     const stripe = new THREE.Mesh(
-      new THREE.BoxGeometry(0.16, 0.12, 0.16),
+      new THREE.BoxGeometry(0.2, 0.14, 0.2),
       m(i % 2 ? C.poleRed : C.poleWhite),
     );
-    stripe.position.set(0, 1.0 + i * 0.11, -1.7);
+    stripe.position.set(0, 0.95 + i * 0.12, -1.62);
     g.add(stripe);
   }
   parent.add(g);
@@ -330,16 +340,16 @@ function gondola(parent, x, z, rot) {
 function mooringPole(x, z) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.8, 8), m(C.wood));
-  pole.position.y = 1.4;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 3.4, 10), m(C.wood));
+  pole.position.y = 1.7;
   pole.castShadow = true;
   g.add(pole);
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 12; i++) {
     const ring = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.15, 0.15, 0.1, 8),
+      new THREE.CylinderGeometry(0.2, 0.2, 0.14, 10),
       m(i % 2 ? C.poleRed : C.poleWhite),
     );
-    ring.position.y = 0.5 + i * 0.25;
+    ring.position.y = 0.55 + i * 0.26;
     g.add(ring);
   }
   cityGroup.add(g);
@@ -372,22 +382,28 @@ function buildBridgeGate(z, centerX, index) {
   gate.position.set(centerX, 0, z);
   const span = 18;
   const archH = 9;
-  box(1.4, archH + 2, 2.2, C.stone, gate, -span * 0.45, 0, 0);
-  box(1.4, archH + 2, 2.2, C.stone, gate, span * 0.45, 0, 0);
+  box(1.6, 0.35, 2.4, C.stone, gate, -span * 0.45, 0, 0);
+  box(1.6, 0.35, 2.4, C.stone, gate, span * 0.45, 0, 0);
+  box(1.4, archH + 2, 2.2, C.stone, gate, -span * 0.45, 0.35, 0);
+  box(1.4, archH + 2, 2.2, C.stone, gate, span * 0.45, 0.35, 0);
   const arch = new THREE.Mesh(
-    new THREE.TorusGeometry(span * 0.45, 0.55, 10, 24, Math.PI),
+    new THREE.TorusGeometry(span * 0.45, 0.55, 12, 32, Math.PI),
     m(C.stone),
   );
   arch.position.set(0, archH, 0);
-  arch.rotation.z = Math.PI;
+  arch.rotation.z = 0;
   arch.castShadow = true;
   gate.add(arch);
   const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(5.5, 0.18, 12, 32),
-    m(C.gateGlow, { emissive: C.gateGlow, emissiveIntensity: 1.4 }),
+    new THREE.TorusGeometry(5.5, 0.22, 12, 40),
+    m(index === 0 ? C.gateGold : C.gateGlow, {
+      emissive: index === 0 ? C.gateGold : C.gateGlow,
+      emissiveIntensity: index === 0 ? 1.65 : 1.35,
+    }),
   );
   ring.position.set(0, 4.2, 0);
   ring.rotation.x = Math.PI / 2;
+  gate.add(ring);
   gate.userData.ring = ring;
   gate.userData.passed = false;
   gate.userData.z = z;
@@ -412,9 +428,10 @@ function buildStoneBridge(z) {
     m(C.stone),
   );
   arch.position.set(0, 7, 0);
-  arch.rotation.z = Math.PI;
+  arch.rotation.z = 0;
   br.add(arch);
   box(15, 0.55, 3, C.stone, br, 0, 7.8, 0);
+  box(14.5, 0.35, 0.55, C.stone, br, 0, 8.15, 0);
   cityGroup.add(br);
 }
 
@@ -783,8 +800,20 @@ window.__veniceSpeedboat = {
   },
   gatesRemaining: () => GATE_COUNT - gatesPassed,
   preset(name) {
-    cameraMode = name === "wide" ? "wide" : "chase";
-    if (cameraMode === "wide") {
+    if (name === "bridge" || name === "detail") {
+      cameraMode = "wide";
+      camera.position.set(-7.5, 4.2, 33);
+      camera.lookAt(0, 6.2, 40);
+      camera.fov = 46;
+      camera.updateProjectionMatrix();
+    } else if (name === "canal" || name === "medium") {
+      cameraMode = "wide";
+      camera.position.set(-1.2, 5.8, 56);
+      camera.lookAt(0.3, 4.2, 118);
+      camera.fov = 52;
+      camera.updateProjectionMatrix();
+    } else if (name === "wide") {
+      cameraMode = "wide";
       if (VENICE_LAYOUT === 2) {
         camera.position.set(0, 15, -9);
         camera.lookAt(0, 1.8, 50);
@@ -794,12 +823,13 @@ window.__veniceSpeedboat = {
         camera.lookAt(0, 2, 46);
         camera.fov = 58;
       } else {
-        camera.position.set(0, 12, -6);
-        camera.lookAt(0, 2, 44);
-        camera.fov = 58;
+        camera.position.set(-4, 10, 2);
+        camera.lookAt(0, 3.5, 48);
+        camera.fov = 56;
       }
       camera.updateProjectionMatrix();
     } else {
+      cameraMode = "chase";
       snapCamera();
     }
     renderer.render(scene, camera);

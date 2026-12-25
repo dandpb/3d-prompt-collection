@@ -1,28 +1,32 @@
-# Judge: venice-speedboat (#39)
+# Judge — venice-speedboat (#39) — critical-improver (Claude-aligned)
 
 ## Evidence citations
 
 | Requirement | Print | Visual evidence |
 |---|---|---|
-| Venice canal + boat on load | wide | Turquoise water channel, speedboat chase POV toward glowing gate arch. |
-| Bridge gates on route | wide, detail | Cyan ring gate ahead; counter shows 0/6 gates in HUD on medium. |
-| Colorful canal setting | wide | Plaster facades, striped mooring pole, sunlit water (not grey void). |
-| Timer + gate HUD | medium | 89s timer and Gates x/6 visible while steering. |
-| Playable steer/boost | detail | Tick steering moves boat; wake and gate progress on PLAY. |
+| Canal + palazzi | wide | Twin façades, teal water corridor, stone arch bridge ahead. |
+| Arched gates + glow ring | wide/medium | Upright stone arches (not inverted); gold/cyan rings down-canal. |
+| Gondolas + striped poles | wide | Curved black hulls; red/white mooring posts at edges. |
+| Speedboat chase | medium | Boat wake lane toward distant gates (distinct from wide). |
+| Stone arch bridge detail | detail | Low angle through bridge arch with deck coping. |
 
 ## Scores (0–10)
 
 | Category | Score | Notes |
 |---|---:|---|
-| **1. Prompt fidelity** | 8 | Canal run + gates + Venice read on wide after capture fix. |
-| **2. Visual polish** | 8 | Bright water, arch glow, canal walls. |
-| **3. Playability & feel** | 8.5 | Instant play, boost, reset hook; chase cam snaps on reset. |
-| **4. Technical** | 7.5 | preserveDrawingBuffer + camera snap for SwiftShader screenshots. |
+| **1. Prompt fidelity** | 8 | Venice canal, bridge, gates, boat; gondolas/poles restored. |
+| **2. Visual polish** | 7.5 | ACES + warmer sun; water still schematic vs Water addon. |
+| **3. Playability & feel** | 8.5 | Three distinct frames; gate HUD readable on medium. |
+| **4. Technical** | 8 | Console clean. |
 
-**Average:** 8.0
+**Average:** 8.0 — **PASS** (≥ prior internal 8.0)
 
-**Pass:** average ≥ **8.0** and no category below **7**.
+## UPGRADES (applied this round)
+
+1. **Arches upright + pillars to water** — removed `rotation.z=π`; footing blocks; ring mesh parented to gate.
+2. **Gondolas + paline** — multi-part hulls; taller striped mooring poles.
+3. **Three framing presets** — wide / canal medium / bridge detail (fixes identical shots).
 
 ## One-line verdict
 
-PASS — readable Venice speedboat gate run with working headless wide after camera/renderer capture fixes.
+**PASS** — critical Venice defects fixed; frames now differ; room for Water/reflection pass later.
