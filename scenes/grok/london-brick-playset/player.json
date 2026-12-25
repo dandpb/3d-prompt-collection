@@ -3,13 +3,13 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.preset('hero'); api.setLabels(true); document.body.classList.add('photo'); document.getElementById('traffic').value='0.9';",
+      "source": "api.preset('hero'); api.setLabels(false); document.body.classList.add('photo'); document.getElementById('traffic').value='0.9';",
       "waitMs": 3200
     },
     {
       "name": "medium_section",
       "type": "evaluate",
-      "source": "document.body.classList.remove('photo'); api.preset('river');",
+      "source": "document.body.classList.remove('photo'); api.setLabels(true); api.preset('river');",
       "waitMs": 2800
     },
     {
