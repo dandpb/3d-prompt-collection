@@ -1,0 +1,10 @@
+{
+  "steps": [
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "document.body.classList.add('photo'); api.preset('wide'); api.setEra(0.52);",
+      "waitMs": 2800
+    }
+  ]
+}

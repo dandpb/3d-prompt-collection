@@ -1,0 +1,3 @@
+# One Riverbank, Two Thousand Years (#4)
+
+Prototype scaffold for prompt **#4**: a fixed Thames bank vantage where one time slider (0–1) morphs Roman timber wharf, Victorian masts, and a modern glass skyline while the river mesh stays constant. Hook `window.__thamesRiverbankYears` exposes `preset('wide')` and `setEra(t)` for the shared player; serve `index.html` over HTTP and drag the timeline or call the API.
