@@ -479,7 +479,7 @@ function fillLot(pool, lot, palette, seed) {
       const bd = step;
       if (blockCrossesThames(ix, iz, bw, bd)) continue;
       const pick = lotHash(bx, bz, seed);
-      if (pick < 0.03) continue;
+      if (pick < 0.08) continue;
       const buildingH = 3 + Math.floor(pick * maxH);
       const ci = Math.floor(pick * 17) % palette.length;
       const body = palette[ci];
@@ -671,12 +671,6 @@ function makeSky(scene) {
   const skyTex = new THREE.CanvasTexture(canvas);
   skyTex.colorSpace = THREE.SRGBColorSpace;
   scene.background = skyTex;
-  for (let c = 0; c < 8; c++) {
-    cloudGroup.add(
-      makeBrickCloud(-120 + c * 32 + (c % 2) * 8, 38 + (c % 3) * 6, -60 + c * 18, c * 1.7 + 3),
-    );
-  }
-  scene.add(cloudGroup);
 }
 
 /** @param {THREE.Curve3} curve @param {THREE.Color} color */
@@ -767,9 +761,9 @@ controls.maxPolarAngle = Math.PI * 0.48;
 
 const presets = {
   hero: {
-    pos: new THREE.Vector3(6, 52, 82),
-    target: new THREE.Vector3(2, 8, 0),
-    fov: 40,
+    pos: new THREE.Vector3(4, 31, 47),
+    target: new THREE.Vector3(2, 9, 0),
+    fov: 41,
   },
   westminster: { pos: new THREE.Vector3(-6, 26, 34), target: new THREE.Vector3(-20, 12, 10), fov: 48 },
   river: { pos: new THREE.Vector3(4, 24, 36), target: new THREE.Vector3(8, 3, -2), fov: 48 },
