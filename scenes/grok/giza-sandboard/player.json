@@ -1,0 +1,22 @@
+{
+  "steps": [
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.reset(); api.preset('wide'); document.body.classList.add('photo');",
+      "waitMs": 1100
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); api.preset('ride');",
+      "waitMs": 900
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.preset('gate'); document.body.classList.add('photo');",
+      "waitMs": 1100
+    }
+  ]
+}
