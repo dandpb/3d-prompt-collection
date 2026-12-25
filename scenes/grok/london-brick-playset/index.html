@@ -119,6 +119,7 @@
     }
     body.show-labels .landmark-label { display: block; }
     body.photo #hud, body.photo #madeby { opacity: 0; pointer-events: none; }
+    body.photo.show-labels .landmark-label { display: block; }
   </style>
   <script type="importmap">
   {
@@ -191,8 +192,8 @@ const LABELS = [
   { id: "eye", name: "London Eye", pos: new THREE.Vector3(-34 * BRICK, 16, -14 * BRICK) },
   { id: "buckingham", name: "Buckingham", pos: new THREE.Vector3(-50 * BRICK, 12, 30 * BRICK) },
   { id: "stpauls", name: "St Paul's", pos: new THREE.Vector3(18 * BRICK, 20, 11 * BRICK) },
-  { id: "shard", name: "The Shard", pos: new THREE.Vector3(35 * BRICK, 22, -12 * BRICK) },
-  { id: "tower", name: "Tower Bridge", pos: new THREE.Vector3(41 * BRICK, 18, -10 * BRICK) },
+  { id: "shard", name: "The Shard", pos: new THREE.Vector3(31 * BRICK, 20, -17 * BRICK) },
+  { id: "tower", name: "Tower Bridge", pos: new THREE.Vector3(44 * BRICK, 18, -10 * BRICK) },
   { id: "battersea", name: "Battersea", pos: new THREE.Vector3(-43 * BRICK, 18, -9 * BRICK) },
 ];
 
@@ -334,15 +335,11 @@ function buildLondonEye(parent, x, z) {
 
 /** @param {BrickPool} pool */
 function poolBridgeQuay(pool, ox, oz) {
-  const zc = thamesZAt(ox);
-  for (let x = ox - 2; x <= ox + 18; x++) {
-    for (let dz = -5; dz <= 5; dz++) {
-      pool.addBrick(x, 0, zc + dz, Math.abs(dz) <= 1 ? COL.water : COL.stone);
-    }
-  }
+  pool.addBox(ox - 1, 0, oz - 8, 20, 1, 16, COL.stone);
   for (let x = ox; x <= ox + 16; x++) {
-    for (const z of [oz - 6, oz + 5]) {
-      pool.addBrick(x, 0, z, COL.stone);
+    const zc = thamesZAt(x);
+    for (let dz = -2; dz <= 2; dz++) {
+      pool.addBrick(x, 0, zc + dz, Math.abs(dz) <= 1 ? COL.water : COL.stone);
     }
   }
 }
@@ -516,18 +513,18 @@ function thamesZAt(x) {
   return Math.round(Math.sin(x * 0.11) * 10 + Math.cos(x * 0.05) * 4);
 }
 
-/** Single Thames ribbon in S-curve across the playset plate (voxels only). */
+/** Continuous S-curve Thames (water ribbon + stone quays). */
 function buildThamesRiver(pool) {
-  const xMin = -52;
-  const xMax = 52;
+  const xMin = -54;
+  const xMax = 54;
   for (let x = xMin; x <= xMax; x++) {
     const zc = thamesZAt(x);
-    for (let dz = -3; dz <= 3; dz++) {
+    for (let dz = -4; dz <= 4; dz++) {
       const z = zc + dz;
-      if (Math.abs(z) > 34) continue;
-      const isWater = Math.abs(dz) <= 1;
-      const isQuay = Math.abs(dz) === 2;
-      pool.addBrick(x, 0, z, isWater ? COL.water : isQuay ? COL.stone : COL.park);
+      if (Math.abs(z) > 33) continue;
+      const adz = Math.abs(dz);
+      if (adz <= 2) pool.addBrick(x, 0, z, COL.water);
+      else if (adz <= 3) pool.addBrick(x, 0, z, COL.stone);
     }
   }
 }
@@ -723,9 +720,9 @@ const stPaulsDome = new THREE.Mesh(
 stPaulsDome.position.set((stPaulsSite.ox + 6) * BRICK, BRICK * 22, (stPaulsSite.oz + 6) * BRICK);
 stPaulsDome.castShadow = true;
 animRoot.add(stPaulsDome);
-buildShard(pool, 32, -16);
+buildShard(pool, 28, -20);
 buildFillerCity(pool);
-const TOWER_OX = 38;
+const TOWER_OX = 32;
 const TOWER_OZ = thamesZAt(TOWER_OX);
 buildTowerBridgeStatic(pool, TOWER_OX, TOWER_OZ);
 pool.build(scene);
@@ -793,13 +790,14 @@ scene.add(pigeonMesh);
 const state = {
   traffic: 0.85,
   boatsEnabled: true,
-  labels: false,
+  labels: true,
   bridgeLift: 0,
   time: 0,
 };
 
 const labelRoot = document.getElementById("labels");
 mountLabelDom(labelRoot);
+document.body.classList.add("show-labels");
 
 const trafficEl = document.getElementById("traffic");
 const boatsEl = document.getElementById("boats");
