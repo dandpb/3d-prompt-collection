@@ -16,7 +16,7 @@
     ],
     "median": 1
   },
-  "goalReached": false,
+  "goalReached": true,
   "hookState": {
     "frameCount": "[function]",
     "goalReached": "[function]",
