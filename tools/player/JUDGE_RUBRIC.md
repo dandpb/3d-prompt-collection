@@ -2,43 +2,40 @@
 
 ## Mandatory inputs
 
-You receive **prompt text** plus exactly these **three screenshots** (filenames):
+Prompt text + **`wide_establishing`**, **`medium_section`**, **`detail_cut`** + `PLAY.json` (+ optional `play.webm`).
 
-1. **`wide_establishing`** — full context; viewer must identify the scene from this image alone.
-2. **`medium_section`** — mid framing of the hero subject.
-3. **`detail_cut`** — close detail (materials, motion, or interaction).
+## Evidence citations (required before scores)
 
-Optional: `play.webm`, `PLAY.json`.
+For each **concrete** prompt requirement, cite **which print(s)** show it and give a **one-line visual evidence** quote (what you literally see). Example: *wide — "three limestone pyramids with sharp triangular silhouettes in the upper third, left/center/right"*.
 
-## Per-print element map (required before scores)
+**Automatic caps (apply after citations):**
 
-List **concrete prompt requirements** (street/skyline, landmarks, layers, motion, controls, mood, etc.). For **each** of the three prints, mark which requirements are **visible** in that frame.
+- If a **must-have** element for the scene type has **no convincing evidence** on `wide_establishing`, set **Fidelity ≤ 5** (do not average above 7 on fidelity).
+- If **> ~40%** of `wide_establishing` is a **flat single-color wash** (blank fog/sky slab, void, or one haze color with no structure), set **Polish ≤ 5**.
 
-Rules:
-
-- **Fidelity > 7** only if **`wide_establishing` alone** makes the scene unmistakable (not a crop of debris or void).
-- **Empty void / flat untextured background** with no horizon or context → cap **Polish at 6** unless the prompt explicitly demands abstract void.
-- Do not score until the per-print map is complete.
+**Pass bar:** Fidelity > 7 only if `wide_establishing` **alone** identifies the scene **with cited evidence** for its defining landmarks.
 
 ## Scores (0–10)
 
 | Category | Score | Notes |
 |---|---:|---|
-| **1. Prompt fidelity** — checklist + wide-alone legibility | | |
-| **2. Visual polish** — lighting, materials, atmosphere; penalize voids, placeholders | | |
-| **3. Playability & feel** — instant start, controls, juice, clear goal | | |
-| **4. Technical** — console, FPS, glitches | | |
+| **1. Prompt fidelity** | | Evidence-backed; auto-cap if wide misses landmarks |
+| **2. Visual polish** | | Auto-cap if wide is flat wash |
+| **3. Playability & feel** | | |
+| **4. Technical** | | |
 
 **Average:**
 
-**Pass:** average ≥ **8.0** and **no** category below **7**.
+**Pass:** average ≥ **8.0** and no category below **7** (after caps).
 
-## Top 5 fixes (ranked by visual impact)
+## UPGRADES (critical-improver round)
 
-1.
-2.
-3.
-4.
-5.
+List the **3 highest uau-per-cost** increments vs the original prompt (missing must-haves, light/atmosphere, life/motion, game feel, UI). Each item: **title**, **cost** (S/M/L), **evidence gap** (which frame lacks it), **fix hint**.
+
+1.–3.
+
+## Top 5 fixes
+
+1.–5.
 
 ## One-line verdict

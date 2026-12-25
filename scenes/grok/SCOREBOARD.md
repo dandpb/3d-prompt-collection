@@ -2,17 +2,17 @@
 
 Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 
-| # | Scene | Branch | PR | Fidelity | Polish | Play | Tech | Avg | Rounds | Pass |
-|---:|---|---|---|---:|---:|---:|---:|---:|---:|:---:|
-| 35 | london-toy-train | `grok/london-toy-train` | TBD | 8 | 8 | 8.5 | 8 | 8.125 | 2 | PASS |
+| # | Scene | Branch | PR | Fidelity | Polish | Play | Tech | Avg | Upgrade (crit.) | Rounds | Pass |
+|---:|---|---|---|---:|---:|---:|---:|---:|---|---:|:---:|
+| 35 | london-toy-train | `grok/london-toy-train` | TBD | 8 | 8.5 | 8.5 | 8 | 8.375 | 8.125→8.375 | `9cbabc3` | PASS |
 | 56 | fireflies-synchrony | `grok/fireflies-synchrony` | TBD | 8 | 8 | 8.5 | 7.5 | 8.0 | 2 | PASS |
-| 31 | rooftop-parkour | `grok/rooftop-parkour` | [#14](https://github.com/dandpb/3d-prompt-collection/pull/14) | 8 | 8 | 8.5 | 7.5 | 8.0 | `2225438` | **closed** (approved by Playground 3D review) |
-| 32 | wreck-the-city | `grok/wreck-the-city` | [#1](https://github.com/dandpb/3d-prompt-collection/pull/1) | 8 | 8 | 8.5 | 8 | 8.125 | `73a4156` | **closed** (approved by Playground 3D review) |
+| 31 | rooftop-parkour | `grok/rooftop-parkour` | [#14](https://github.com/dandpb/3d-prompt-collection/pull/14) | 8 | 8.5 | 8.5 | 7.5 | 8.125 | 8.0→8.125 | `45c7fb8` | **closed** |
+| 32 | wreck-the-city | `grok/wreck-the-city` | [#1](https://github.com/dandpb/3d-prompt-collection/pull/1) | 8 | 8 | 8.5 | 8 | 8.125 | 8.125→8.125 | `5d43a81` | **closed** |
 | 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 8 | 7.5 | 8 | 8 | 7.875 | 6 (cal.) | PASS |
 | 36 | london-brick-playset | `grok/london-brick-playset` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | `73fa32a` | **closed** (approved by Playground 3D review) |
 | 37 | thames-loop-island | `grok/thames-loop-island` | TBD | 8.5 | 8 | 8 | 8 | 8.125 | 1 (cal.) | PASS |
-| 38 | rainbow-london | `grok/rainbow-london` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | `8c135c1` | **closed** (approved by Playground 3D review) |
-| 39 | venice-speedboat | `grok/venice-speedboat` | #8 | 8 | 8 | 8.5 | 7.5 | 8.0 | `9238255` | **closed** (approved by Playground 3D review) |
+| 38 | rainbow-london | `grok/rainbow-london` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | 8.0→TBD | crit. WIP | **closed** |
+| 39 | venice-speedboat | `grok/venice-speedboat` | #8 | 8 | 7.5 | 8.5 | 8 | 8.0 | 8.0→8.0 | `a037d47` | **closed** |
 | 1 | billion-piece-manhattan | `grok/billion-piece-manhattan` | #16 | — | — | — | — | — | arena A/B | **travado** (wide: sem grade/ilha inteira/pontes após arena 2×) |
 | 2 | ancient-rome-voxel | `grok/ancient-rome-voxel` | #18 | — | — | — | — | — | WIP | revisão wide (Circus sul, Tibre, sem tábuas) |
 | 3 | seven-wonders-horizon | `grok/seven-wonders-horizon` | #17 | — | — | — | — | — | — | **travado** (deck/aerial não passam must-haves) |
