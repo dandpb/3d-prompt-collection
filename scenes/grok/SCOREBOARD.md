@@ -5,11 +5,12 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | # | Scene | Branch | PR | Fidelity | Polish | Play | Tech | Avg | Upgrade (crit.) | Rounds | Pass |
 |---:|---|---|---|---:|---:|---:|---:|---:|---|---:|:---:|
 | 35 | london-toy-train | `grok/london-toy-train` | TBD | 8 | 8.5 | 8.5 | 8 | 8.375 | PG3D approved wide | `ea509c7` | **closed** |
-| 56 | fireflies-synchrony | `grok/fireflies-synchrony` | TBD | 8 | 8 | 8.5 | 7.5 | 8.0 | 9d1847c params + chão | `6a7158e` | **última PG3D** |
+| 56 | fireflies-synchrony | `grok/fireflies-synchrony` | TBD | 8 | 8 | 8.5 | 7.5 | 8.0 | chão liso; sem onda | `6a7158e` | **travado** |
 | 31 | rooftop-parkour | `grok/rooftop-parkour` | [#14](https://github.com/dandpb/3d-prompt-collection/pull/14) | 8 | 8.5 | 8.5 | 7.5 | 8.125 | 8.0→8.125 | `45c7fb8` | **closed** |
 | 32 | wreck-the-city | `grok/wreck-the-city` | [#1](https://github.com/dandpb/3d-prompt-collection/pull/1) | 8 | 8 | 8.5 | 8 | 8.125 | 8.125→8.125 | `5d43a81` | **closed** |
-| 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 8 | 7.5 | 8 | 8 | 7.875 | arena A→canonical | TBD | PG3D wide |
-| 36 | london-brick-playset | `grok/london-brick-playset` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | labels off wide; Eye | `1f94e2f` | pendente PG3D |
+| 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 8 | 7.5 | 8 | 8 | 7.875 | grade + pretos flutuando | `8877ee7` | **travado** |
+| 36 | london-brick-playset | `grok/london-brick-playset` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | PG3D approved wide | `1f94e2f` | **closed** |
+| 4 | thames-two-thousand-years | `grok/thames-two-thousand-years` | TBD | — | — | — | — | — | fila nova | WIP | build |
 | 37 | thames-loop-island | `grok/thames-loop-island` | TBD | 8.5 | 8 | 8 | 8 | 8.125 | 8.125→8.125 | `12ebef3` | PASS |
 | 38 | rainbow-london | `grok/rainbow-london` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | 8.0→8.0 | `a77f3ad` | **closed** |
 | 39 | venice-speedboat | `grok/venice-speedboat` | #8 | 8 | 7.5 | 8.5 | 8 | 8.0 | 8.0→8.0 | `a037d47` | **closed** |
@@ -25,11 +26,15 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 
 **Wide gate:** juiz calibrado só em cima dos frames do `player.json` (mesmo wide entregue); cena fecha só com **approved by Playground 3D review** no wide.
 
-**Notas PG3D 3:08:** #35 `ea509c7` e #45 `5caca45` **approved** → closed. #45 retoque opcional depois: vórtice duplo no céu, colinas atrás da aldeia. #36 micro-fix Eye/pernas → `1f94e2f`. #56 reprovado `cfea590` → última tentativa `6a7158e` (params 9d1847c).
+**PG3D 3:18:** #36 `1f94e2f` **approved** → closed. #56 `6a7158e` **travado** (chão roxo, pontos sem onda; futuro: faixa sincronia + encosta/samambaias/riacho). #34 `8877ee7` **travado** (wide ≠ salas; relatar só PNG visível).
 
-**#34 arena:** A `968840f` ✓ (104 janelas, metro, skyline); B `8c9cf4a` reprovado (moiré, sem sala). Graft A → `grok/manhattan-cutaway` (SHA após push).
+**Fila README:** **#4** em diante — pular fechados #31–42 (exc. PASS), #45; travados #1,#3,#34,#41,#56; **#2** ainda WIP à parte.
 
-**In flight:** #2 Ancient Rome; **#4** thames-riverbank; PG3D **#34**, **#36** (`1f94e2f`), **#56 última** (`6a7158e`); fila **#4+**. **Closed PG3D:** #35, #45. **Paused:** #1, #3, **#41** (travado); **#56** → travado se reprovar de novo.
+**Em voo:** **#4** `grok/thames-two-thousand-years`. **Closed PG3D:** #35, #36, #45 + batch closed anteriores.
+
+**#56 travado — diagnóstico:** onda de sincronia como faixa brilhante visível; encosta com samambaias e riacho no lugar de chão liso roxo.
+
+**#34 travado — diagnóstico:** corte frontal com salas/móveis ancorados no volume (não instâncias flutuantes no vazio).
 
 **#41 travado — diagnóstico (futuro):** remover planos additive de god-rays colados na câmera; ACES exposure ~1.0; fog menta suave; cabo visível; troncos grossos + copas leaf-card (não esferas pirulito). Branches `grok/amazon-zipline-arena-a/b` preservadas.
 
