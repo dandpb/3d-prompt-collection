@@ -16,6 +16,20 @@
     html, body { margin: 0; height: 100%; overflow: hidden; background: #a8d4f5; }
     canvas { display: block; width: 100%; height: 100%; }
     body.photo #hud { opacity: 0; pointer-events: none; }
+    body.photo .made-by { opacity: 0.42; }
+    #labels {
+      position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    }
+    .landmark-label {
+      position: absolute; transform: translate(-50%, -100%);
+      padding: 3px 8px; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.9); border: 1px solid var(--line);
+      font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; white-space: nowrap; display: none;
+      color: var(--ink);
+    }
+    body.show-labels .landmark-label { display: block; }
+    body.photo.show-labels .landmark-label { display: block; }
     #hud {
       position: fixed; inset: 0; pointer-events: none;
       font-family: "Nunito", "Segoe UI", system-ui, sans-serif; color: var(--ink);
@@ -65,7 +79,8 @@
   }
   </script>
 </head>
-<body>
+<body class="show-labels">
+  <div id="labels"></div>
   <div id="hud">
     <div class="panel left">
       <h1>London toy railway</h1>
@@ -95,9 +110,11 @@ const COLORS = {
   woodDark: 0x9a6535,
   rail: 0x888888,
   sleeper: 0x5c3d28,
-  grass: 0x5cb85c,
-  grassLight: 0x7ed957,
+  grass: 0x4cae50,
+  grassLight: 0x66bb6a,
+  grassDark: 0x388e3c,
   thames: 0x3aa7e0,
+  quay: 0xc9b896,
   red: 0xe31c2d,
   tubeBlue: 0x003688,
   tubeYellow: 0xffd320,
@@ -123,7 +140,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xb8ddf5, 55, 130);
+scene.fog = new THREE.Fog(0xc8e8ff, 85, 200);
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 420);
 const HOME = { pos: new THREE.Vector3(42, 34, 50), target: new THREE.Vector3(0, 2.5, -6) };
@@ -192,37 +209,46 @@ function addVoxel(group, x, y, z, color, sx = 1, sy = 1, sz = 1) {
 function buildTable() {
   const table = new THREE.Group();
   const top = new THREE.Mesh(
-    new THREE.BoxGeometry(72, 1.2, 52),
-    voxelMat(COLORS.woodDark),
+    new THREE.BoxGeometry(72, 1.05, 52),
+    voxelMat(COLORS.grassDark),
   );
-  top.position.y = 0.6;
+  top.position.y = 0.58;
   top.receiveShadow = true;
-  top.castShadow = true;
   table.add(top);
   const grassTop = new THREE.Mesh(
-    new THREE.BoxGeometry(68, 0.35, 48),
+    new THREE.BoxGeometry(70, 0.4, 50),
     voxelMat(COLORS.grass),
   );
-  grassTop.position.y = 1.05;
+  grassTop.position.y = 1.06;
   grassTop.receiveShadow = true;
   table.add(grassTop);
-  for (let gx = -30; gx <= 30; gx += 2.2) {
-    for (let gz = -20; gz <= 20; gz += 2.2) {
-      if (Math.abs(gx) > 29 && Math.abs(gz) > 19) continue;
+  for (let gx = -33; gx <= 33; gx += 2) {
+    for (let gz = -23; gz <= 23; gz += 2) {
       const tuft = new THREE.Mesh(
-        new THREE.BoxGeometry(1.8, 0.18, 1.8),
-        voxelMat(COLORS.grassLight),
+        new THREE.BoxGeometry(1.65, 0.16, 1.65),
+        voxelMat(Math.random() > 0.5 ? COLORS.grassLight : COLORS.grass),
       );
-      tuft.position.set(gx, 1.18, gz);
+      tuft.position.set(gx, 1.2, gz);
       tuft.receiveShadow = true;
       table.add(tuft);
     }
   }
+  const trimH = 0.2;
+  for (const z of [25.5, -25.5]) {
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(72, trimH, 0.85), voxelMat(COLORS.woodDark));
+    rim.position.set(0, 0.34, z);
+    table.add(rim);
+  }
+  for (const x of [35.5, -35.5]) {
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.85, trimH, 52), voxelMat(COLORS.woodDark));
+    rim.position.set(x, 0.34, 0);
+    table.add(rim);
+  }
   const apron = new THREE.Mesh(
-    new THREE.BoxGeometry(74, 0.35, 54),
-    voxelMat(COLORS.woodDark),
+    new THREE.BoxGeometry(74, 0.25, 54),
+    voxelMat(COLORS.grassDark),
   );
-  apron.position.y = 0.15;
+  apron.position.y = 0.12;
   table.add(apron);
   for (const [lx, lz] of [[-32, -22], [32, -22], [-32, 22], [32, 22]]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.5, 2.2), voxelMat(COLORS.woodDark));
@@ -400,17 +426,26 @@ scatterTrees(18, 34, 12, 22, 25);
 treeMesh.count = trunkMesh.count = treeIdx;
 treeMesh.instanceMatrix.needsUpdate = trunkMesh.instanceMatrix.needsUpdate = true;
 
-const riverGroup = new THREE.Group();
-const grassGroup = new THREE.Group();
-for (let ix = -32; ix < 32; ix += 1.05) {
-  const zc = Math.sin(ix * 0.2) * 7 + Math.cos(ix * 0.07) * 2.5;
-  for (const dz of [-1.1, 0, 1.1]) {
-    addVoxel(riverGroup, ix, 0.84, zc + dz, COLORS.thames, 1.15, 0.2, 1.15);
-  }
-  addVoxel(grassGroup, ix, 0.82, zc + 2.5, COLORS.grass, 1.4, 0.12, 1.2);
-  addVoxel(grassGroup, ix, 0.82, zc - 2.5, COLORS.grass, 1.4, 0.12, 1.2);
+function thamesZAt(x) {
+  return Math.sin(x * 0.19) * 7.5 + Math.cos(x * 0.068) * 2.8;
 }
-scene.add(riverGroup, grassGroup);
+
+const riverGroup = new THREE.Group();
+const quayGroup = new THREE.Group();
+for (let ix = -31; ix <= 31; ix += 1) {
+  const zc = thamesZAt(ix);
+  for (let dz = -3; dz <= 3; dz++) {
+    const z = zc + dz * 0.95;
+    if (Math.abs(z) > 22) continue;
+    const adz = Math.abs(dz);
+    if (adz <= 2) {
+      addVoxel(riverGroup, ix, 0.84, z, COLORS.thames, 1.05, 0.22, 1.05);
+    } else if (adz === 3) {
+      addVoxel(quayGroup, ix, 0.83, z, COLORS.quay, 1.05, 0.14, 1.05);
+    }
+  }
+}
+scene.add(riverGroup, quayGroup);
 
 const houseMesh = new THREE.InstancedMesh(
   new THREE.BoxGeometry(1.4, 1.1, 1.2),
@@ -424,8 +459,8 @@ for (let h = 0; h < 220 && houseIdx < 140; h++) {
   const x = -30 + Math.random() * 58;
   const z = -20 + Math.random() * 38;
   if (Math.hypot(x, z) < 9) continue;
-  const zr = Math.sin(x * 0.2) * 7 + Math.cos(x * 0.07) * 2.5;
-  if (Math.abs(z - zr) < 2.8) continue;
+  const zr = thamesZAt(x);
+  if (Math.abs(z - zr) < 4.2) continue;
   dummy.position.set(x, 1.35, z);
   dummy.rotation.set(0, Math.random() * Math.PI, 0);
   dummy.scale.set(0.85 + Math.random() * 0.35, 0.9 + Math.random() * 0.5, 0.85 + Math.random() * 0.35);
@@ -505,6 +540,13 @@ function buildLondonEye() {
   inner.position.y = 7;
   inner.rotation.y = Math.PI / 2;
   g.add(inner);
+  const wheelFace = new THREE.Mesh(
+    new THREE.CircleGeometry(R - 0.35, 40),
+    new THREE.MeshStandardMaterial({ color: 0xf2f6ff, roughness: 0.88, side: THREE.DoubleSide }),
+  );
+  wheelFace.position.y = 7;
+  wheelFace.rotation.y = Math.PI / 2;
+  g.add(wheelFace);
   for (let i = 0; i < 32; i++) {
     const ang = (i / 32) * Math.PI * 2;
     addVoxel(g, 0, 7 + Math.cos(ang) * R, Math.sin(ang) * R, COLORS.tubeYellow, 0.85, 0.65, 0.85);
@@ -533,7 +575,7 @@ function buildStPauls() {
 
 function buildShard() {
   const g = new THREE.Group();
-  g.position.set(2, 1.2, -28);
+  g.position.set(-22, 1.2, -24);
   for (let y = 0; y < 18; y++) {
     const w = 4 - y * 0.12;
     addVoxel(g, 0, y, 0, COLORS.shardGlass, w, 1, w);
@@ -564,6 +606,49 @@ const landmarks = {
   shard: buildShard(),
   battersea: buildBattersea(),
 };
+
+const LABEL_SPECS = [
+  { id: "westminster", name: "Westminster", pos: new THREE.Vector3(-21, 18, -12) },
+  { id: "eye", name: "London Eye", pos: new THREE.Vector3(20, 16, 8) },
+  { id: "bridge", name: "Tower Bridge", pos: new THREE.Vector3(26, 14, -14) },
+  { id: "stpauls", name: "St Paul's", pos: new THREE.Vector3(-4, 12, 16) },
+  { id: "shard", name: "The Shard", pos: new THREE.Vector3(-22, 20, -24) },
+  { id: "battersea", name: "Battersea", pos: new THREE.Vector3(-26, 14, 14) },
+];
+
+const labelRoot = document.getElementById("labels");
+const labelTmp = new THREE.Vector3();
+let labelsEnabled = true;
+
+function mountLabels() {
+  for (const spec of LABEL_SPECS) {
+    const el = document.createElement("div");
+    el.className = "landmark-label";
+    el.dataset.id = spec.id;
+    el.textContent = spec.name;
+    labelRoot.appendChild(el);
+  }
+}
+mountLabels();
+
+function updateLabelDom() {
+  if (!labelsEnabled) return;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  for (const spec of LABEL_SPECS) {
+    const el = labelRoot.querySelector(`[data-id="${spec.id}"]`);
+    if (!el) continue;
+    labelTmp.copy(spec.pos);
+    labelTmp.project(camera);
+    if (labelTmp.z > 1) {
+      el.style.display = "none";
+      continue;
+    }
+    el.style.display = "block";
+    el.style.left = `${(labelTmp.x * 0.5 + 0.5) * w}px`;
+    el.style.top = `${(-labelTmp.y * 0.5 + 0.5) * h}px`;
+  }
+}
 
 function buildStation(name, x, z) {
   const st = new THREE.Group();
@@ -647,7 +732,7 @@ function placeTrain(train, t, speed) {
 }
 
 const CAM_PRESETS = {
-  table: { pos: new THREE.Vector3(52, 42, 58), target: new THREE.Vector3(0, 2.5, -4), fov: 40 },
+  table: { pos: new THREE.Vector3(58, 46, 64), target: new THREE.Vector3(2, 3, 0), fov: 38 },
   bridge: { pos: new THREE.Vector3(38, 18, -22), target: new THREE.Vector3(26, 6, -14) },
   station: { pos: new THREE.Vector3(-8, 12, -18), target: new THREE.Vector3(-16, 3, -6) },
   tunnel: { pos: new THREE.Vector3(-8, 10, 6), target: new THREE.Vector3(-6, 4, 2) },
@@ -716,6 +801,7 @@ function animate() {
   landmarks.eye.rotation.y += dt * 0.08;
   updateCamera(dt);
   updateTunnelVisibility();
+  updateLabelDom();
   renderer.render(scene, camera);
   if (!readyFlag) readyFlag = true;
 }
@@ -764,6 +850,10 @@ window.__londonTrain = {
   preset: (name) => goPreset(name),
   follow: (i) => { followTrainIndex = i; },
   overview: () => goPreset("table"),
+  setLabels: (on) => {
+    labelsEnabled = !!on;
+    document.body.classList.toggle("show-labels", labelsEnabled);
+  },
   switchBlend: () => switchBlend,
 };
   </script>
