@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Manhattan Cutaway — Arena B</title>
+  <style>
+    :root {
+      --ink: #1a2838;
+      --sky: #9cb8dc;
+      --panel: rgba(250, 252, 255, 0.92);
+      --line: rgba(40, 60, 90, 0.14);
+      --accent: #3a88c8;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--sky); }
+    canvas { display: block; width: 100%; height: 100%; }
+    #hud {
+      position: fixed; inset: 0; pointer-events: none;
+      font-family: "IBM Plex Sans", "Segoe UI", sans-serif; color: var(--ink);
+    }
+    .bar {
+      pointer-events: auto;
+      position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: 14px; padding: 8px 12px;
+      box-shadow: 0 8px 28px rgba(30, 50, 80, 0.1);
+      max-width: calc(100vw - 16px);
+    }
+    .row { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; }
+    label { opacity: 0.75; min-width: 42px; }
+    input[type="range"] { width: 88px; accent-color: var(--accent); cursor: pointer; }
+    button {
+      appearance: none; border: 0; cursor: pointer;
+      background: #fff; color: var(--ink);
+      border-radius: 8px; padding: 6px 9px;
+      font: 600 11px/1 "IBM Plex Sans", "Segoe UI", sans-serif;
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    button:hover { background: #f0f6ff; }
+    button.on { background: var(--accent); color: #fff; box-shadow: none; }
+    .tag {
+      position: absolute; top: 12px; right: 12px;
+      font-size: 10px; opacity: 0.45; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    body.photo #hud { opacity: 0; pointer-events: none; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <div class="tag">Arena B · wider setback · tungsten</div>
+    <div class="bar">
+      <div class="row"><label>Time</label><input id="timeSlider" type="range" min="0" max="1000" value="420" /></div>
+      <div class="row"><label>Depth</label><input id="depthSlider" type="range" min="0" max="1000" value="280" /></div>
+      <div class="row"><label>Life</label><input id="lifeSlider" type="range" min="0" max="1000" value="880" /></div>
+      <button id="btnHero" type="button">Hero</button>
+      <button id="btnPlatform" type="button">Platform</button>
+      <button id="btnUtil" type="button">Utilities</button>
+      <button id="btnStack" type="button">Stack</button>
+      <button id="btnPhoto" type="button">Photo</button>
+    </div>
+  </div>
+  <script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const TUNGSTEN = new THREE.Color(0xffb878);
+const COOL_STREET = new THREE.Color(0xc8dcf0);
+const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 11);
+const clipPlanes = [clipPlane];
+
+const sim = {
+  clock: 0,
+  timeOfDay: 0.42,
+  sectionDepth: 0.28,
+  activity: 0.88,
+  localPhase: 0.22,
+  expressPhase: 0.38,
+  doorsOpen: false,
+  steam: 0,
+  checksumSeed: 34002,
+};
+
+let litRoomCount = 0;
+let bilateralNeighbors = null;
+
+const elevatorShafts = [
+  { x: 3.4, z: -4, cabY: 14, counterY: 26, speed: 4.2 },
+  { x: 5.2, z: 2, cabY: 32, counterY: 10, speed: 5.8 },
+  { x: 7.8, z: 7, cabY: 22, counterY: 18, speed: 3.9 },
+  { x: 4.0, z: -11, cabY: 40, counterY: 8, speed: 4.6 },
+];
+
+const movers = {
+  localTrain: null,
+  expressTrain: null,
+  elevatorCabs: [],
+  elevatorCounters: [],
+  streetActors: [],
+  steamPuffs: [],
+};
+
+const presets = {
+  wide: { pos: [-48, 22, 2], target: [8, 18, 0], fov: 28 },
+  medium: { pos: [-28, 11, 1], target: [8, 10, 0], fov: 27 },
+  detail: { pos: [-18, 4.5, -5], target: [7, 3, -4], fov: 25 },
+  hero: { pos: [-38, 18, 0], target: [8, 16, 0], fov: 27 },
+  platform: { pos: [-26, -3, 8], target: [6, -8.5, 2], fov: 32 },
+  utilities: { pos: [-30, 2, -10], target: [6, -6, -10], fov: 32 },
+  stack: { pos: [-34, 38, -6], target: [7, 28, 0], fov: 30 },
+};
+
+function makeMat(color, opts = {}) {
+  const { rough, metal, ...rest } = opts;
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness: rough ?? 0.74,
+    metalness: metal ?? 0.06,
+    clippingPlanes: clipPlanes,
+    ...rest,
+  });
+}
+
+function makeMatOpen(color, opts = {}) {
+  const { rough, metal, ...rest } = opts;
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness: rough ?? 0.78,
+    metalness: metal ?? 0.05,
+    ...rest,
+  });
+}
+
+const matCut = makeMat(0xc5ddf5, { rough: 0.84, emissive: 0x203050, emissiveIntensity: 0.1 });
+const matConcrete = makeMat(0xc4bfb6);
+const matBrick = makeMat(0x9a5a48);
+const matSteel = makeMat(0x6e7680, { metal: 0.5, rough: 0.38 });
+const matBedrock = makeMat(0x4e5568);
+const matLimestone = makeMat(0x8a9078);
+const matCoolGlass = makeMat(0x98b8d8, { metal: 0.35, rough: 0.18, transparent: true, opacity: 0.42 });
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.localClippingEnabled = true;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.92;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = COOL_STREET.clone();
+scene.fog = new THREE.Fog(0xb8cce8, 70, 220);
+
+function buildSkyGradient() {
+  const geo = new THREE.SphereGeometry(240, 32, 16);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      top: { value: new THREE.Color(0x5a98d8) },
+      mid: { value: new THREE.Color(0xb8d4f0) },
+      low: { value: new THREE.Color(0xe8f0f8) },
+    },
+    vertexShader: `varying vec3 vPos; void main(){ vPos=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec3 vPos; uniform vec3 top,mid,low;
+      void main(){ float h=normalize(vPos).y; vec3 c=mix(low,mid,smoothstep(-0.05,0.35,h)); c=mix(c,top,smoothstep(0.3,0.88,h)); gl_FragColor=vec4(c,1.);}`,
+  });
+  scene.add(new THREE.Mesh(geo, mat));
+}
+buildSkyGradient();
+
+const camera = new THREE.PerspectiveCamera(28, window.innerWidth / window.innerHeight, 0.4, 300);
+camera.position.set(-48, 22, 2);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(8, 18, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.minDistance = 16;
+controls.maxDistance = 100;
+controls.minPolarAngle = 0.12;
+controls.maxPolarAngle = Math.PI * 0.46;
+controls.minAzimuthAngle = -Math.PI * 0.32;
+controls.maxAzimuthAngle = Math.PI * 0.38;
+
+const sun = new THREE.DirectionalLight(0xd8e8ff, 1.1);
+sun.position.set(22, 38, 14);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 2;
+sun.shadow.camera.far = 130;
+sun.shadow.camera.left = -45;
+sun.shadow.camera.right = 45;
+sun.shadow.camera.top = 55;
+sun.shadow.camera.bottom = -35;
+scene.add(sun);
+scene.add(new THREE.AmbientLight(0x88a8c8, 0.55));
+scene.add(new THREE.HemisphereLight(0xd0e8ff, 0x586868, 0.42));
+
+const world = new THREE.Group();
+scene.add(world);
+
+function slab(x0, x1, y0, y1, z0, z1, mat = matConcrete) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0),
+    mat,
+  );
+  mesh.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5);
+  mesh.castShadow = mesh.receiveShadow = true;
+  world.add(mesh);
+  return mesh;
+}
+
+function cutDots(xFace, y0, y1, z0, z1) {
+  const geo = new THREE.SphereGeometry(0.055, 4, 4);
+  const mesh = new THREE.InstancedMesh(geo, matCut, 32);
+  const m = new THREE.Matrix4();
+  let i = 0;
+  for (let yi = 0; yi < 4; yi++) {
+    for (let zi = 0; zi < 4; zi++) {
+      m.setPosition(
+        xFace,
+        THREE.MathUtils.lerp(y0 + 0.2, y1 - 0.2, yi / 3),
+        THREE.MathUtils.lerp(z0 + 0.25, z1 - 0.25, zi / 3),
+      );
+      mesh.setMatrixAt(i++, m);
+    }
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  world.add(mesh);
+}
+
+function warmWindowOnCut(xCut, yMid, zPos, h, warmth) {
+  const win = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.75, h),
+    new THREE.MeshStandardMaterial({
+      color: 0xfff0d8,
+      emissive: TUNGSTEN.clone(),
+      emissiveIntensity: 0.45 + warmth * 0.55,
+      clippingPlanes: clipPlanes,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide,
+    }),
+  );
+  win.position.set(xCut + 0.02, yMid, zPos);
+  win.rotation.y = Math.PI / 2;
+  world.add(win);
+  litRoomCount += 1;
+  sim.checksumSeed += Math.floor(warmth * 97 + yMid);
+}
+
+function furnishRoom(x0, x1, y0, y1, z0, z1, kind) {
+  slab(x0, x1, y0, y0 + 0.16, z0, z1, matCut);
+  cutDots(x0 + 0.03, y0, y1, z0, z1);
+  const propN = Math.max(3, Math.floor((x1 - x0) * (z1 - z0) * 0.55));
+  const pal = {
+    apt: 0xc08868,
+    office: 0x6888a8,
+    retail: 0xd0a040,
+    mech: 0x808890,
+    diner: 0xd06858,
+    lobby: 0xd8d4c8,
+    boiler: 0x706050,
+    studio: 0xb878a8,
+    clinic: 0x78b0a0,
+    parking: 0x909090,
+    vault: 0x98a0a8,
+    laundry: 0x88a8c8,
+  };
+  const mesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.32, 0.22, 0.32),
+    makeMat(pal[kind] ?? 0x908070),
+    propN,
+  );
+  const m = new THREE.Matrix4();
+  for (let p = 0; p < propN; p++) {
+    m.makeRotationY(Math.random() * 6.28);
+    m.setPosition(
+      THREE.MathUtils.lerp(x0 + 0.35, x1 - 0.35, Math.random()),
+      y0 + 0.32,
+      THREE.MathUtils.lerp(z0 + 0.35, z1 - 0.35, Math.random()),
+    );
+    mesh.setMatrixAt(p, m);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  world.add(mesh);
+  const warmth = kind === "diner" || kind === "apt" ? 0.85 : kind === "office" ? 0.55 : 0.45;
+  if (kind !== "parking" && kind !== "vault") {
+    warmWindowOnCut(x0 + 0.04, (y0 + y1) * 0.52, (z0 + z1) * 0.5, (y1 - y0) * 0.5, warmth);
+  }
+}
+
+function stackRooms(x0, x1, z0, z1, floors) {
+  for (const fl of floors) {
+    slab(x0, x1, fl.y0, fl.y1, z0, z1, matConcrete);
+    slab(x0, x0 + 0.12, fl.y0, fl.y1, z0, z1, matCut);
+    furnishRoom(x0 + 0.14, x1 - 0.2, fl.y0, fl.y1, z0 + 0.15, z1 - 0.15, fl.kind);
+  }
+}
+
+function setbackBounds(y) {
+  if (y < 18) return { z0: -11, z1: 11, x0: 1.2, x1: 13.5 };
+  if (y < 34) return { z0: -8.5, z1: 8.5, x0: 2, x1: 13 };
+  if (y < 48) return { z0: -6, z1: 6, x0: 2.8, x1: 12.2 };
+  return { z0: -4, z1: 4, x0: 3.6, x1: 11.4 };
+}
+
+function buildSetbackTower() {
+  const floorKinds = ["lobby", "retail", "diner", "apt", "apt", "office", "apt", "studio", "clinic", "office", "apt", "apt", "mech", "boiler"];
+  let y = -2;
+  let idx = 0;
+  while (y < 52) {
+    const h = y < 6 ? 3.4 : 3.1;
+    const b = setbackBounds(y);
+    const bays = 3;
+    const dz = (b.z1 - b.z0) / bays;
+    for (let bay = 0; bay < bays; bay++) {
+      const z0 = b.z0 + bay * dz;
+      const z1 = z0 + dz - 0.12;
+      const kind = floorKinds[idx % floorKinds.length];
+      stackRooms(b.x0, b.x1, z0, z1, [{ y0: y, y1: y + h, kind }]);
+    }
+    y += h;
+    idx += 1;
+  }
+  const crown = new THREE.Mesh(
+    new THREE.BoxGeometry(6.5, 2.8, 6.5),
+    makeMat(0x707880, { metal: 0.25 }),
+  );
+  crown.position.set(7.5, 54.2, 0);
+  crown.castShadow = true;
+  world.add(crown);
+}
+
+function buildSideWing() {
+  const floors = [
+    { y0: -2.5, y1: 0.5, kind: "parking" },
+    { y0: 0.5, y1: 3.8, kind: "lobby" },
+    { y0: 3.8, y1: 7, kind: "retail" },
+    { y0: 7, y1: 10.2, kind: "diner" },
+    { y0: 10.2, y1: 13.4, kind: "apt" },
+    { y0: 13.4, y1: 16.6, kind: "apt" },
+    { y0: 16.6, y1: 19.8, kind: "apt" },
+    { y0: 19.8, y1: 23, kind: "studio" },
+    { y0: 23, y1: 26.2, kind: "office" },
+    { y0: 26.2, y1: 29.4, kind: "laundry" },
+  ];
+  stackRooms(0.4, 10.5, -19, -12, floors);
+}
+
+function buildBedrockAndFoundations() {
+  slab(0, 14, -30, -20, -24, 24, matBedrock);
+  for (let band = 0; band < 4; band++) {
+    const bandMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(13, 0.35, 22),
+      makeMat(0x606878),
+    );
+    bandMesh.position.set(7, -28 + band * 1.8, 0);
+    world.add(bandMesh);
+  }
+  for (let z = -16; z <= 16; z += 7) {
+    const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.1, 7, 10), matConcrete);
+    pier.position.set(5.5, -16.5, z);
+    world.add(pier);
+  }
+  slab(0, 14, -18, -16, -22, 22, matLimestone);
+}
+
+function buildUtilities() {
+  const utilY = -6.5;
+  slab(0.2, 13.5, utilY, utilY + 1, -21, 21, makeMat(0x828078));
+  const hues = [0xd05048, 0x48a0d0, 0xe8c848, 0x78c888, 0xa878d8];
+  for (let pipeIdx = 0; pipeIdx < 12; pipeIdx++) {
+    const pipe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.2 + (pipeIdx % 2) * 0.06, 0.2, 30, 8),
+      makeMat(hues[pipeIdx % hues.length], { metal: 0.22 }),
+    );
+    pipe.rotation.z = Math.PI / 2;
+    pipe.position.set(6.5, utilY - 0.5 - (pipeIdx % 3) * 0.32, -17 + pipeIdx * 2.8);
+    world.add(pipe);
+  }
+  const sewer = new THREE.Mesh(new THREE.BoxGeometry(11, 1.2, 2), makeMat(0x424248, { rough: 0.95 }));
+  sewer.position.set(6, utilY - 1.6, 11);
+  world.add(sewer);
+}
+
+function buildSubway() {
+  const platY = -9.5;
+  slab(0, 13, platY, platY + 0.32, -5, 11, makeMat(0xe0dcd2, { rough: 0.42 }));
+  for (let col = 0; col < 6; col++) {
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 3.4, 10), matSteel);
+    column.position.set(2 + col * 2, platY + 1.7, -1 + (col % 3) * 3);
+    world.add(column);
+  }
+  const ringGeo = new THREE.TorusGeometry(2.35, 0.32, 8, 20);
+  for (let ringIdx = 0; ringIdx < 7; ringIdx++) {
+    const ring = new THREE.Mesh(ringGeo, makeMat(0x5a6470, { metal: 0.58 }));
+    ring.rotation.y = Math.PI / 2;
+    ring.position.set(7, -10.8, -17 + ringIdx * 5.5);
+    world.add(ring);
+  }
+  const localGroup = new THREE.Group();
+  for (let car = 0; car < 5; car++) {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.1, 2.35), makeMat(0xc83830));
+    body.position.set(car * 4.5, 0, 0);
+    localGroup.add(body);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.3, 2.36), makeMat(0xeee8e0));
+    band.position.set(car * 4.5, 0.35, 0);
+    localGroup.add(band);
+  }
+  localGroup.position.set(-8, -10.8, 2);
+  world.add(localGroup);
+  movers.localTrain = localGroup;
+
+  const expressGroup = new THREE.Group();
+  const expressBody = new THREE.Mesh(new THREE.BoxGeometry(24, 2.3, 2.5), makeMat(0x305878));
+  expressBody.position.set(11, 0, 0);
+  expressGroup.add(expressBody);
+  const headlamp = new THREE.PointLight(0xffe8c8, 2.4, 16);
+  headlamp.position.set(-2, 0.4, 0);
+  expressGroup.add(headlamp);
+  expressGroup.position.set(-12, -19.5, 5);
+  world.add(expressGroup);
+  movers.expressTrain = expressGroup;
+
+  const sideGallery = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.2, 2), makeMat(0x586068));
+  sideGallery.position.set(12, -11.2, -13);
+  world.add(sideGallery);
+}
+
+function buildElevators() {
+  for (const shaftDef of elevatorShafts) {
+    const shaftMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 54, 1.5),
+      makeMat(0x9098a0, { rough: 0.86 }),
+    );
+    shaftMesh.position.set(shaftDef.x, 25, shaftDef.z);
+    world.add(shaftMesh);
+    const cabMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.25, 1.65, 1.25),
+      makeMat(0xd8d0c0, { metal: 0.12 }),
+    );
+    cabMesh.position.set(shaftDef.x, shaftDef.cabY, shaftDef.z);
+    world.add(cabMesh);
+    movers.elevatorCabs.push({ mesh: cabMesh, shaft: shaftDef });
+    const counterMesh = new THREE.Mesh(new THREE.BoxGeometry(0.85, 2.6, 0.85), matSteel);
+    counterMesh.position.set(shaftDef.x + 0.85, shaftDef.counterY, shaftDef.z);
+    world.add(counterMesh);
+    movers.elevatorCounters.push({ mesh: counterMesh, shaft: shaftDef });
+  }
+}
+
+function buildCoolStreet() {
+  slab(-1, 15, -0.38, 0, -26, 26, makeMat(0x484850, { rough: 0.96 }));
+  slab(-1, 15, 0.02, 0.2, -26, 26, makeMat(0x9098a0, { rough: 0.88 }));
+  const stripe = new THREE.Mesh(
+    new THREE.PlaneGeometry(52, 0.85),
+    makeMat(0xe8e0a0),
+  );
+  stripe.rotation.x = -Math.PI / 2;
+  stripe.position.set(7, 0.11, 0);
+  world.add(stripe);
+  const streetGlow = new THREE.PointLight(0xb0c8e8, 0.65, 28);
+  streetGlow.position.set(6, 3.5, 0);
+  world.add(streetGlow);
+  const actors = [];
+  for (let actorIdx = 0; actorIdx < 18; actorIdx++) {
+    const isTaxi = actorIdx % 4 === 0;
+    const actorMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(isTaxi ? 1.9 : 0.34, isTaxi ? 0.65 : 0.88, isTaxi ? 0.95 : 0.34),
+      makeMat(isTaxi ? 0xf0c828 : (actorIdx % 5 === 0 ? 0x5080b0 : 0x888888)),
+    );
+    actorMesh.position.set(isTaxi ? 0.42 : 0.1, isTaxi ? 0.38 : 0.44, -22 + actorIdx * 2.6);
+    world.add(actorMesh);
+    actors.push({ mesh: actorMesh, t: actorIdx / 18, speed: 0.028 + (actorIdx % 3) * 0.01, isTaxi });
+  }
+  movers.streetActors = actors;
+}
+
+function buildSkyline() {
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const shellMat = makeMatOpen(0x94a4b4, { rough: 0.88 });
+  const count = 320;
+  const mesh = new THREE.InstancedMesh(geo, shellMat, count);
+  const mtx = new THREE.Matrix4();
+  const col = new THREE.Color();
+  for (let skylineIdx = 0; skylineIdx < count; skylineIdx++) {
+    const bx = -42 - Math.random() * 60;
+    const bz = -80 + Math.random() * 160;
+    const bh = 32 + Math.random() * 95;
+    const bw = 3.5 + Math.random() * 12;
+    mtx.makeScale(bw, bh, bw * (0.55 + Math.random() * 0.35));
+    mtx.setPosition(bx, bh * 0.5, bz);
+    mesh.setMatrixAt(skylineIdx, mtx);
+    col.setHSL(0.58, 0.1, 0.34 + Math.random() * 0.22);
+    mesh.setColorAt(skylineIdx, col);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+}
+
+function buildBilateralNeighborSlices() {
+  const group = new THREE.Group();
+  const defs = [
+    { z: -21.5, sign: -1, h: 30, w: 2.2, d: 8, col: 0x8a5048 },
+    { z: -20, sign: -1, h: 42, w: 2.4, d: 9, col: 0x687080 },
+    { z: 21.5, sign: 1, h: 28, w: 2.1, d: 7.5, col: 0x7a5848 },
+    { z: 20, sign: 1, h: 44, w: 2.5, d: 8.5, col: 0x6088a8 },
+  ];
+  for (const sliceDef of defs) {
+    const shell = new THREE.Mesh(
+      new THREE.BoxGeometry(sliceDef.w, sliceDef.h, sliceDef.d),
+      makeMatOpen(sliceDef.col, { rough: 0.84 }),
+    );
+    shell.position.set(15.5, sliceDef.h * 0.5, sliceDef.z);
+    shell.castShadow = true;
+    group.add(shell);
+    const rows = Math.floor(sliceDef.h / 2.6);
+    for (let row = 0; row < rows; row++) {
+      const win = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.65, 1.05),
+        makeMatOpen(0xfff0d8, {
+          emissive: new THREE.Color(0xffa050),
+          emissiveIntensity: 0.14,
+        }),
+      );
+      win.position.set(
+        14.35,
+        1.1 + row * 2.5,
+        sliceDef.z + sliceDef.sign * (sliceDef.d * 0.5 + 0.02),
+      );
+      win.rotation.y = sliceDef.sign > 0 ? -Math.PI / 2 : Math.PI / 2;
+      group.add(win);
+    }
+  }
+  return group;
+}
+
+buildBedrockAndFoundations();
+buildUtilities();
+buildSubway();
+buildSetbackTower();
+buildSideWing();
+buildElevators();
+buildCoolStreet();
+buildSkyline();
+bilateralNeighbors = buildBilateralNeighborSlices();
+scene.add(bilateralNeighbors);
+bilateralNeighbors.visible = sim.sectionDepth > 0.78;
+
+let sceneReady = false;
+
+function applyTimeOfDay() {
+  const t = sim.timeOfDay;
+  const dusk = t > 0.55;
+  sun.intensity = THREE.MathUtils.lerp(0.55, 1.15, Math.sin(t * Math.PI));
+  sun.color.setHSL(0.58, dusk ? 0.2 : 0.12, 0.72);
+  sun.position.y = THREE.MathUtils.lerp(10, 48, t);
+  scene.background.setHSL(0.58, 0.28, THREE.MathUtils.lerp(0.42, 0.74, t));
+  scene.fog.color.copy(scene.background);
+  renderer.toneMappingExposure = dusk ? 1.02 : 0.9;
+}
+
+function applySectionDepth() {
+  const depthX = THREE.MathUtils.lerp(2.5, 14.5, sim.sectionDepth);
+  clipPlane.constant = depthX;
+  if (bilateralNeighbors) bilateralNeighbors.visible = sim.sectionDepth > 0.78;
+}
+
+function tickElevators(dt) {
+  for (let cabIdx = 0; cabIdx < movers.elevatorCabs.length; cabIdx++) {
+    const cabEntry = movers.elevatorCabs[cabIdx];
+    const counterEntry = movers.elevatorCounters[cabIdx];
+  const shaftData = cabEntry.shaft;
+    shaftData.cabY += shaftData.speed * dt * (cabIdx % 2 === 0 ? 1 : -1);
+    if (shaftData.cabY > 50) shaftData.cabY = 5;
+    if (shaftData.cabY < 5) shaftData.cabY = 50;
+    shaftData.counterY = 52 - shaftData.cabY;
+    cabEntry.mesh.position.y = shaftData.cabY;
+    counterEntry.mesh.position.y = shaftData.counterY;
+  }
+}
+
+function tickTrains(dt) {
+  sim.localPhase += dt * 0.085 * sim.activity;
+  if (sim.localPhase > 1) sim.localPhase -= 1;
+  const dwell = sim.localPhase > 0.34 && sim.localPhase < 0.56;
+  sim.doorsOpen = dwell;
+  if (movers.localTrain) {
+    movers.localTrain.position.x = THREE.MathUtils.lerp(-8, 11, sim.localPhase);
+  }
+  sim.expressPhase += dt * 0.24 * sim.activity;
+  if (sim.expressPhase > 1) sim.expressPhase -= 1;
+  if (movers.expressTrain) {
+    movers.expressTrain.position.x = THREE.MathUtils.lerp(-14, 18, sim.expressPhase);
+  }
+}
+
+function tickStreet(dt) {
+  for (const actorEntry of movers.streetActors) {
+    if (Math.random() > sim.activity) continue;
+    actorEntry.t += actorEntry.speed * dt * (actorEntry.isTaxi ? 1.15 : 0.65);
+    if (actorEntry.t > 1) actorEntry.t -= 1;
+    actorEntry.mesh.position.z = THREE.MathUtils.lerp(-22, 22, actorEntry.t);
+    actorEntry.mesh.position.x = actorEntry.isTaxi ? 0.42 : 0.12;
+  }
+}
+
+function tickSim(dt) {
+  sim.clock += dt;
+  tickTrains(dt);
+  tickElevators(dt);
+  tickStreet(dt);
+  applyTimeOfDay();
+  applySectionDepth();
+}
+
+let prevMs = performance.now();
+function animate() {
+  requestAnimationFrame(animate);
+  const nowMs = performance.now();
+  const deltaSec = Math.min(0.32, Math.max(0.001, (nowMs - prevMs) * 0.001));
+  prevMs = nowMs;
+  tickSim(deltaSec);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+applySectionDepth();
+sceneReady = true;
+
+function goPreset(name) {
+  const presetDef = presets[name];
+  if (!presetDef) return;
+  camera.position.set(...presetDef.pos);
+  controls.target.set(...presetDef.target);
+  if (presetDef.fov) {
+    camera.fov = presetDef.fov;
+    camera.updateProjectionMatrix();
+  }
+  controls.update();
+}
+
+function checksum() {
+  let hash = (litRoomCount * 997) ^ Math.floor(sim.checksumSeed);
+  hash = (hash ^ Math.floor(sim.localPhase * 1000)) >>> 0;
+  hash = (hash ^ Math.floor(elevatorShafts[0].cabY * 12)) >>> 0;
+  return hash >>> 0;
+}
+
+window.__manhattanCutawayArenaB = {
+  ready: () => sceneReady,
+  checksum,
+  litRoomCount: () => litRoomCount,
+  trainLocalPhase: () => sim.localPhase,
+  trainExpressPhase: () => sim.expressPhase,
+  doorsOpen: () => sim.doorsOpen,
+  elevatorYs: () => elevatorShafts.map((s) => s.cabY),
+  timeOfDay: () => sim.timeOfDay,
+  preset: goPreset,
+  wideShot: () => {
+    goPreset("wide");
+    controls.update();
+  },
+  setTimeOfDay: (t) => { sim.timeOfDay = THREE.MathUtils.clamp(t, 0, 1); },
+  setSectionDepth: (d) => {
+    sim.sectionDepth = THREE.MathUtils.clamp(d, 0, 1);
+    applySectionDepth();
+  },
+  setActivity: (a) => { sim.activity = THREE.MathUtils.clamp(a, 0, 1); },
+  advance: (ms) => {
+    const steps = Math.max(1, Math.floor(ms / 16));
+    for (let stepIdx = 0; stepIdx < steps; stepIdx++) tickSim(1 / 60);
+  },
+  goalReached: () => sceneReady && litRoomCount >= 60 && checksum() > 0,
+};
+
+document.getElementById("timeSlider").addEventListener("input", (e) => {
+  sim.timeOfDay = Number(e.target.value) / 1000;
+});
+document.getElementById("depthSlider").addEventListener("input", (e) => {
+  sim.sectionDepth = Number(e.target.value) / 1000;
+  applySectionDepth();
+});
+document.getElementById("lifeSlider").addEventListener("input", (e) => {
+  sim.activity = Number(e.target.value) / 1000;
+});
+document.getElementById("btnHero").onclick = () => goPreset("hero");
+document.getElementById("btnPlatform").onclick = () => goPreset("platform");
+document.getElementById("btnUtil").onclick = () => goPreset("utilities");
+document.getElementById("btnStack").onclick = () => goPreset("stack");
+document.getElementById("btnPhoto").onclick = () => document.body.classList.toggle("photo");
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+  </script>
+</body>
+</html>

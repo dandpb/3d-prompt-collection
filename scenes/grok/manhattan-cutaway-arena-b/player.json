@@ -1,0 +1,22 @@
+{
+  "steps": [
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.preset('wide'); api.setTimeOfDay(0.48); api.setSectionDepth(0.28); api.setActivity(0.92); api.advance(1800); document.body.classList.add('photo');",
+      "waitMs": 3200
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); api.preset('medium'); api.setSectionDepth(0.34);",
+      "waitMs": 1000
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.preset('detail'); api.setSectionDepth(0.32);",
+      "waitMs": 1000
+    }
+  ]
+}

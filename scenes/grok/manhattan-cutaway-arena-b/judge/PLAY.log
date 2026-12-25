@@ -1,0 +1,8 @@
+{"t":0,"event":"navigate","url":"http://127.0.0.1:9090/index.html"}
+{"t":1798178998864,"event":"ready"}
+{"t":1798179005285,"event":"screenshot","label":"wide_establishing"}
+{"t":1798179008646,"event":"screenshot","label":"medium_section"}
+{"t":1798179012333,"event":"screenshot","label":"detail_cut"}
+
+--- console ---
+warning: THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead.

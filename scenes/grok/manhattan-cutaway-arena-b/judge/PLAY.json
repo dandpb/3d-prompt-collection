@@ -1,0 +1,59 @@
+{
+  "scene": "manhattan-cutaway-arena-b",
+  "promptNumber": 34,
+  "promptTitle": "Manhattan Cutaway - The Living Ant Farm",
+  "hook": "__manhattanCutawayArenaB",
+  "renderer": "headless Chromium + ANGLE SwiftShader",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "fps": {
+    "samples": [
+      2,
+      3,
+      3
+    ],
+    "median": 3
+  },
+  "goalReached": true,
+  "hookState": {
+    "checksum": "[function]",
+    "litRoomCount": "[function]",
+    "trainLocalPhase": "[function]",
+    "trainExpressPhase": "[function]",
+    "doorsOpen": "[function]",
+    "elevatorYs": "[function]",
+    "timeOfDay": "[function]",
+    "preset": "[function]",
+    "wideShot": "[function]",
+    "setTimeOfDay": "[function]",
+    "setSectionDepth": "[function]",
+    "setActivity": "[function]",
+    "advance": "[function]",
+    "goalReached": "[function]"
+  },
+  "screenshots": [
+    {
+      "label": "wide_establishing",
+      "path": "/agent/repos/3d-prompt-collection/scenes/grok/manhattan-cutaway-arena-b/judge/01_wide_establishing.png"
+    },
+    {
+      "label": "medium_section",
+      "path": "/agent/repos/3d-prompt-collection/scenes/grok/manhattan-cutaway-arena-b/judge/02_medium_section.png"
+    },
+    {
+      "label": "detail_cut",
+      "path": "/agent/repos/3d-prompt-collection/scenes/grok/manhattan-cutaway-arena-b/judge/03_detail_cut.png"
+    }
+  ],
+  "video": "/agent/repos/3d-prompt-collection/scenes/grok/manhattan-cutaway-arena-b/judge/play.webm",
+  "consoleErrors": [],
+  "consoleWarnings": [
+    {
+      "type": "warning",
+      "text": "THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead."
+    }
+  ],
+  "consoleLineCount": 1
+}
