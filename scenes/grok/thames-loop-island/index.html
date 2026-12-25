@@ -91,7 +91,7 @@
       <button data-preset="skyline" type="button">Skyline edge</button>
     </div>
     <div id="labels"></div>
-    <div class="made-by">made by Grok · #37</div>
+    <div class="made-by">Made by Grok (Playground 3D)</div>
   </div>
   <script type="module">
 import * as THREE from "three";
@@ -361,9 +361,9 @@ function buildSouthBankEye() {
   g.userData.spinner = rim;
   for (let i = 0; i < 24; i++) {
     const ang = (i / 24) * Math.PI * 2;
-    addVoxel(rim, 0, Math.cos(ang) * 5.5, Math.sin(ang) * 5.5, 0xffffff, 0.55, 0.45, 0.55);
+    addVoxel(rim, Math.cos(ang) * 5.5, Math.sin(ang) * 5.5, 0, 0xffffff, 0.55, 0.45, 0.55);
     if (i % 2 === 0) {
-      addVoxel(rim, 0, Math.cos(ang) * 5.5, Math.sin(ang) * 5.5, COLORS.tubeYellow, 0.75, 0.6, 0.75);
+      addVoxel(rim, Math.cos(ang) * 5.5, Math.sin(ang) * 5.5, 0, COLORS.tubeYellow, 0.75, 0.6, 0.75);
     }
   }
   worldGroup.add(g);
