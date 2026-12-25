@@ -335,14 +335,13 @@ function buildLondonEye(parent, x, z) {
     podGrp.add(pod);
     wheel.add(podGrp);
   }
-  wheel.rotation.y = Math.PI / 2;
   g.add(wheel);
 
   for (let side = -1; side <= 1; side += 2) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.55, 12, 0.55), legMat);
-    leg.position.set(side * 3.5, 5.8, -4.2);
-    leg.rotation.x = -0.32;
-    leg.rotation.z = side * 0.18;
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.55, 10.5, 0.55), legMat);
+    leg.position.set(side * 3.8, -1.8, 0.4);
+    leg.rotation.x = 0.42;
+    leg.rotation.z = side * 0.22;
     g.add(leg);
   }
   parent.add(g);
@@ -766,9 +765,9 @@ controls.maxPolarAngle = Math.PI * 0.48;
 
 const presets = {
   hero: {
-    pos: new THREE.Vector3(2, 24, 36),
-    target: new THREE.Vector3(0, 8, -1),
-    fov: 43,
+    pos: new THREE.Vector3(1.5, 20, 32),
+    target: new THREE.Vector3(2, 10, 2),
+    fov: 44,
   },
   westminster: { pos: new THREE.Vector3(-6, 26, 34), target: new THREE.Vector3(-20, 12, 10), fov: 48 },
   river: { pos: new THREE.Vector3(4, 24, 36), target: new THREE.Vector3(8, 3, -2), fov: 48 },
