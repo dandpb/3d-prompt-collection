@@ -187,13 +187,13 @@ const PROVE = new URLSearchParams(location.search).has("prove");
 if (PROVE) document.getElementById("trailer").classList.add("show");
 
 const LABELS = [
-  { id: "westminster", name: "Westminster", pos: new THREE.Vector3(-52 * BRICK, 14, 8 * BRICK) },
-  { id: "eye", name: "London Eye", pos: new THREE.Vector3(-34 * BRICK, 14, -14 * BRICK) },
-  { id: "buckingham", name: "Buckingham", pos: new THREE.Vector3(-58 * BRICK, 10, 26 * BRICK) },
-  { id: "stpauls", name: "St Paul's", pos: new THREE.Vector3(18 * BRICK, 18, 8 * BRICK) },
-  { id: "shard", name: "The Shard", pos: new THREE.Vector3(32 * BRICK, 20, -16 * BRICK) },
-  { id: "tower", name: "Tower Bridge", pos: new THREE.Vector3(38 * BRICK, 16, -2 * BRICK) },
-  { id: "battersea", name: "Battersea", pos: new THREE.Vector3(-50 * BRICK, 16, -14 * BRICK) },
+  { id: "westminster", name: "Westminster", pos: new THREE.Vector3(-43 * BRICK, 16, 11 * BRICK) },
+  { id: "eye", name: "London Eye", pos: new THREE.Vector3(-34 * BRICK, 16, -14 * BRICK) },
+  { id: "buckingham", name: "Buckingham", pos: new THREE.Vector3(-50 * BRICK, 12, 30 * BRICK) },
+  { id: "stpauls", name: "St Paul's", pos: new THREE.Vector3(18 * BRICK, 20, 11 * BRICK) },
+  { id: "shard", name: "The Shard", pos: new THREE.Vector3(35 * BRICK, 22, -12 * BRICK) },
+  { id: "tower", name: "Tower Bridge", pos: new THREE.Vector3(41 * BRICK, 18, -10 * BRICK) },
+  { id: "battersea", name: "Battersea", pos: new THREE.Vector3(-43 * BRICK, 18, -9 * BRICK) },
 ];
 
 /** @param {HTMLElement} root */
@@ -297,24 +297,25 @@ function buildLondonEye(parent, x, z) {
 
   const wheel = new THREE.Group();
   const R = 10;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.38, 12, 48), rimMat);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.42, 14, 64), rimMat);
+  rim.rotation.y = Math.PI / 2;
   rim.castShadow = true;
   wheel.add(rim);
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.65, 16), rimMat);
-  hub.rotation.x = Math.PI / 2;
+  hub.rotation.z = Math.PI / 2;
   wheel.add(hub);
   for (let i = 0; i < 16; i++) {
     const ang = (i / 16) * Math.PI * 2;
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(R, 0.14, 0.14), rimMat);
-    spoke.position.set(Math.cos(ang) * (R * 0.5), Math.sin(ang) * (R * 0.5), 0);
-    spoke.rotation.z = ang;
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(R * 1.02, 0.16, 0.16), rimMat);
+    spoke.position.set(0, Math.cos(ang) * (R * 0.5), Math.sin(ang) * (R * 0.5));
+    spoke.rotation.x = ang;
     wheel.add(spoke);
   }
   const pods = 24;
   for (let i = 0; i < pods; i++) {
     const ang = (i / pods) * Math.PI * 2;
     const pod = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.55, 1.05), podMat);
-    pod.position.set(Math.cos(ang) * R, Math.sin(ang) * R, 0);
+    pod.position.set(0, Math.cos(ang) * R, Math.sin(ang) * R);
     pod.castShadow = true;
     wheel.add(pod);
   }
@@ -332,7 +333,23 @@ function buildLondonEye(parent, x, z) {
 }
 
 /** @param {BrickPool} pool */
+function poolBridgeQuay(pool, ox, oz) {
+  const zc = thamesZAt(ox);
+  for (let x = ox - 2; x <= ox + 18; x++) {
+    for (let dz = -5; dz <= 5; dz++) {
+      pool.addBrick(x, 0, zc + dz, Math.abs(dz) <= 1 ? COL.water : COL.stone);
+    }
+  }
+  for (let x = ox; x <= ox + 16; x++) {
+    for (const z of [oz - 6, oz + 5]) {
+      pool.addBrick(x, 0, z, COL.stone);
+    }
+  }
+}
+
+/** @param {BrickPool} pool */
 function buildTowerBridgeStatic(pool, ox, oz) {
+  poolBridgeQuay(pool, ox, oz);
   for (const side of [-1, 1]) {
     const tx = ox + (side === -1 ? 2 : 16);
     pool.addBox(tx, 0, oz - 3, 4, 18, 4, COL.bridgeWhite);
@@ -363,7 +380,6 @@ function buildTowerBridgeDecks(animRoot, ox, oz) {
   deckR.castShadow = true;
   basculeR.add(deckR);
   animRoot.add(basculeL, basculeR);
-  poolRoadApproach(animRoot, ox, oz);
   return { basculeL, basculeR };
 }
 
@@ -656,7 +672,7 @@ controls.maxDistance = 160;
 controls.maxPolarAngle = Math.PI * 0.48;
 
 const presets = {
-  hero: { pos: new THREE.Vector3(32, 34, 38), target: new THREE.Vector3(4, 6, 2), fov: 46 },
+  hero: { pos: new THREE.Vector3(44, 38, 40), target: new THREE.Vector3(6, 4, -4), fov: 42 },
   westminster: { pos: new THREE.Vector3(-8, 18, 22), target: new THREE.Vector3(-16, 10, 5) },
   river: { pos: new THREE.Vector3(12, 22, 28), target: new THREE.Vector3(5, 2, 0) },
   skyline: { pos: new THREE.Vector3(38, 26, -22), target: new THREE.Vector3(18, 12, -2) },
@@ -710,7 +726,7 @@ animRoot.add(stPaulsDome);
 buildShard(pool, 32, -16);
 buildFillerCity(pool);
 const TOWER_OX = 38;
-const TOWER_OZ = -2;
+const TOWER_OZ = thamesZAt(TOWER_OX);
 buildTowerBridgeStatic(pool, TOWER_OX, TOWER_OZ);
 pool.build(scene);
 
@@ -855,7 +871,7 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   state.time += dt;
 
-  eye.wheel.rotation.z += dt * 0.12;
+  eye.wheel.rotation.x += dt * 0.12;
 
   const liftPhase = (Math.sin(state.time * 0.25) + 1) * 0.5;
   const liftAngle = liftPhase > 0.92 ? (liftPhase - 0.92) / 0.08 * 0.55 : 0;
