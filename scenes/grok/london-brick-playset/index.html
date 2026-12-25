@@ -519,12 +519,12 @@ function buildThamesRiver(pool) {
   const xMax = 54;
   for (let x = xMin; x <= xMax; x++) {
     const zc = thamesZAt(x);
-    for (let dz = -4; dz <= 4; dz++) {
+    for (let dz = -5; dz <= 5; dz++) {
       const z = zc + dz;
       if (Math.abs(z) > 33) continue;
       const adz = Math.abs(dz);
-      if (adz <= 2) pool.addBrick(x, 0, z, COL.water);
-      else if (adz <= 3) pool.addBrick(x, 0, z, COL.stone);
+      if (adz <= 3) pool.addBrick(x, 0, z, COL.water);
+      else if (adz <= 4) pool.addBrick(x, 0, z, COL.stone);
     }
   }
 }
@@ -722,7 +722,7 @@ stPaulsDome.castShadow = true;
 animRoot.add(stPaulsDome);
 buildShard(pool, 28, -20);
 buildFillerCity(pool);
-const TOWER_OX = 32;
+const TOWER_OX = 26;
 const TOWER_OZ = thamesZAt(TOWER_OX);
 buildTowerBridgeStatic(pool, TOWER_OX, TOWER_OZ);
 pool.build(scene);
