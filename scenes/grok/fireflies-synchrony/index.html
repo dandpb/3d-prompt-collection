@@ -104,7 +104,7 @@ function hillY(x, z) {
   const clearing = Math.exp(-(x * x) / 420 - (z + 10) * (z + 10) / 180);
   h *= 1 - clearing * 0.5;
   if (clearing > 0.35) h = Math.max(h, 0.35);
-  return h;
+  return Math.min(12, h);
 }
 
 const canvas = document.createElement("canvas");
