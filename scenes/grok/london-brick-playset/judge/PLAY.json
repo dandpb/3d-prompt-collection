@@ -12,11 +12,11 @@
     "samples": [
       1,
       1,
-      1
+      2
     ],
     "median": 1
   },
-  "goalReached": false,
+  "goalReached": true,
   "hookState": {
     "frameCount": "[function]",
     "goalReached": "[function]",

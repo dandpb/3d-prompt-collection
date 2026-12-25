@@ -187,13 +187,13 @@ const PROVE = new URLSearchParams(location.search).has("prove");
 if (PROVE) document.getElementById("trailer").classList.add("show");
 
 const LABELS = [
-  { id: "westminster", name: "Westminster", pos: new THREE.Vector3(-18, 16, 4) },
-  { id: "eye", name: "London Eye", pos: new THREE.Vector3(-14, 14, -6) },
-  { id: "buckingham", name: "Buckingham", pos: new THREE.Vector3(-22, 10, 14) },
-  { id: "stpauls", name: "St Paul's", pos: new THREE.Vector3(6, 18, 5) },
-  { id: "shard", name: "The Shard", pos: new THREE.Vector3(14, 22, -7) },
-  { id: "tower", name: "Tower Bridge", pos: new THREE.Vector3(29, 14, 0) },
-  { id: "battersea", name: "Battersea", pos: new THREE.Vector3(-28, 14, -8) },
+  { id: "westminster", name: "Westminster", pos: new THREE.Vector3(-52 * BRICK, 14, 8 * BRICK) },
+  { id: "eye", name: "London Eye", pos: new THREE.Vector3(-34 * BRICK, 14, -14 * BRICK) },
+  { id: "buckingham", name: "Buckingham", pos: new THREE.Vector3(-58 * BRICK, 10, 26 * BRICK) },
+  { id: "stpauls", name: "St Paul's", pos: new THREE.Vector3(18 * BRICK, 18, 8 * BRICK) },
+  { id: "shard", name: "The Shard", pos: new THREE.Vector3(32 * BRICK, 20, -16 * BRICK) },
+  { id: "tower", name: "Tower Bridge", pos: new THREE.Vector3(46 * BRICK, 16, 0) },
+  { id: "battersea", name: "Battersea", pos: new THREE.Vector3(-50 * BRICK, 16, -14 * BRICK) },
 ];
 
 /** @param {HTMLElement} root */
@@ -296,19 +296,27 @@ function buildLondonEye(parent, x, z) {
   const legMat = new THREE.MeshStandardMaterial({ color: COL.white, metalness: 0.25, roughness: 0.45 });
 
   const wheel = new THREE.Group();
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(10, 0.38, 10, 40), rimMat);
+  const R = 10;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.38, 12, 48), rimMat);
   rim.castShadow = true;
   wheel.add(rim);
-  const spokes = 20;
-  for (let i = 0; i < spokes; i++) {
-    const ang = (i / spokes) * Math.PI * 2;
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.65, 16), rimMat);
+  hub.rotation.x = Math.PI / 2;
+  wheel.add(hub);
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2;
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(R, 0.14, 0.14), rimMat);
+    spoke.position.set(Math.cos(ang) * (R * 0.5), Math.sin(ang) * (R * 0.5), 0);
+    spoke.rotation.z = ang;
+    wheel.add(spoke);
+  }
+  const pods = 24;
+  for (let i = 0; i < pods; i++) {
+    const ang = (i / pods) * Math.PI * 2;
     const pod = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.55, 1.05), podMat);
-    pod.position.set(Math.cos(ang) * 10, Math.sin(ang) * 10, 0);
+    pod.position.set(Math.cos(ang) * R, Math.sin(ang) * R, 0);
     pod.castShadow = true;
     wheel.add(pod);
-    const rimBrick = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.75), rimMat);
-    rimBrick.position.set(Math.cos(ang) * 10, Math.sin(ang) * 10, 0);
-    wheel.add(rimBrick);
   }
   g.add(wheel);
 
@@ -405,8 +413,8 @@ function buildBattersea(pool, ox, oz) {
   pool.addBox(ox, 0, oz, 14, 3, 10, COL.batterseaBrick);
   pool.addBox(ox + 1, 3, oz + 1, 12, 8, 8, COL.battersea);
   for (let i = 0; i < 4; i++) {
-    pool.addBox(ox + 2 + i * 3, 11, oz + 3, 2, 8, 2, COL.brick);
-    pool.addBox(ox + 2 + i * 3, 19, oz + 3, 2, 2, 2, COL.brick);
+    pool.addBox(ox + 2 + i * 3, 11, oz + 3, 2, 10, 2, COL.white);
+    pool.addBox(ox + 2 + i * 3, 21, oz + 3, 2, 1, 2, COL.batterseaBrick);
   }
 }
 
@@ -468,7 +476,7 @@ function buildFillerCity(pool) {
     [-42, 14, 5, 4, 5],
     [-38, -8, 6, 3, 6],
     [24, 12, 4, 5, 5],
-    [44, -6, 5, 4, 4],
+    [38, 2, 5, 4, 4],
     [-12, 18, 4, 3, 5],
     [8, -26, 5, 3, 6],
     [30, 18, 4, 4, 4],
@@ -488,35 +496,23 @@ function buildFillerCity(pool) {
   }
 }
 
-/** @param {BrickPool} pool */
-function buildThamesBanks(pool) {
-  for (let x = -70; x < 85; x++) {
-    const wave = Math.sin(x * 0.15) * 2;
-    pool.addBox(x, -1, Math.round(wave) - 3, 1, 1, 2, COL.park);
-    pool.addBox(x, -1, Math.round(wave) + 2, 1, 1, 2, COL.park);
+function thamesZAt(x) {
+  return Math.round(Math.sin(x * 0.11) * 10 + Math.cos(x * 0.05) * 4);
+}
+
+/** Single Thames ribbon in S-curve across the playset plate (voxels only). */
+function buildThamesRiver(pool) {
+  const xMin = -52;
+  const xMax = 52;
+  for (let x = xMin; x <= xMax; x++) {
+    const zc = thamesZAt(x);
+    for (let dz = -2; dz <= 2; dz++) {
+      const z = zc + dz;
+      if (Math.abs(z) > 34) continue;
+      pool.addBrick(x, 0, z, dz === 0 ? COL.water : COL.park);
+      if (Math.abs(dz) === 2) pool.addBrick(x, 0, z + (dz > 0 ? 1 : -1), COL.stone);
+    }
   }
-}
-
-function thamesZ(x) {
-  return Math.sin(x * 0.12) * 2.5;
-}
-
-/** @param {THREE.Scene} scene */
-function makeThames(scene) {
-  const geom = new THREE.PlaneGeometry(120, 14, 1, 1);
-  const mat = new THREE.MeshStandardMaterial({
-    color: COL.water,
-    roughness: 0.15,
-    metalness: 0.05,
-    transparent: true,
-    opacity: 0.92,
-  });
-  const water = new THREE.Mesh(geom, mat);
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(5 * BRICK, BRICK * 0.15, 0);
-  water.receiveShadow = true;
-  scene.add(water);
-  return water;
 }
 
 const cloudGroup = new THREE.Group();
@@ -698,10 +694,10 @@ scene.add(animRoot);
 const pool = new BrickPool();
 buildPlaysetBase(pool);
 buildStreetGrid(pool);
-buildThamesBanks(pool);
+buildThamesRiver(pool);
 buildWestminster(pool, -52, 6);
 buildBuckingham(pool, -58, 26);
-buildBattersea(pool, -72, -18);
+buildBattersea(pool, -50, -14);
 const stPaulsSite = buildStPauls(pool, 12, 5);
 const stPaulsDome = new THREE.Mesh(
   new THREE.SphereGeometry(BRICK * 4.2, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -712,12 +708,13 @@ stPaulsDome.castShadow = true;
 animRoot.add(stPaulsDome);
 buildShard(pool, 32, -16);
 buildFillerCity(pool);
-buildTowerBridgeStatic(pool, 68, 0);
+const TOWER_OX = 46;
+const TOWER_OZ = 0;
+buildTowerBridgeStatic(pool, TOWER_OX, TOWER_OZ);
 pool.build(scene);
 
 const eye = buildLondonEye(animRoot, -34, -14);
-const bridge = buildTowerBridgeDecks(animRoot, 68, 0);
-makeThames(scene);
+const bridge = buildTowerBridgeDecks(animRoot, TOWER_OX, TOWER_OZ);
 makeSky(scene);
 
 const roadCurves = [
@@ -866,7 +863,7 @@ function animate() {
   state.bridgeLift = liftAngle;
 
   const bridgeOpen = liftAngle < 0.35;
-  for (const agent of roadAgents) updateAgent(agent, dt, () => bridgeOpen || agent.mesh.position.x < 68 * BRICK || agent.mesh.position.x > 78 * BRICK);
+  for (const agent of roadAgents) updateAgent(agent, dt, () => bridgeOpen || agent.mesh.position.x < TOWER_OX * BRICK || agent.mesh.position.x > (TOWER_OX + 12) * BRICK);
   if (state.boatsEnabled) {
     for (const agent of boatAgents) updateAgent(agent, dt, () => true);
     for (const agent of tubeAgents) updateAgent(agent, dt, () => true);
