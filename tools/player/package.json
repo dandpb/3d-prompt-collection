@@ -1,0 +1,13 @@
+{
+  "name": "@grok/3d-scene-player",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "play": "node play.mjs",
+    "brief": "node write-judge-brief.mjs",
+    "calibrate": "node play.mjs --scene scenes/grok/london-toy-train && node play.mjs --scene scenes/grok/fireflies-synchrony"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}
