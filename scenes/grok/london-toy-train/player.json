@@ -3,7 +3,7 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.setCutaway(true); api.overview(); document.body.classList.add('photo');",
+      "source": "api.setCutaway(false); api.overview(); document.body.classList.add('photo');",
       "waitMs": 2800
     },
     {

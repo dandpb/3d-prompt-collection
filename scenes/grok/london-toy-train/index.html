@@ -125,8 +125,8 @@ renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xb8ddf5, 55, 130);
 
-const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 200);
-const HOME = { pos: new THREE.Vector3(42, 38, 48), target: new THREE.Vector3(0, 3, 0) };
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 420);
+const HOME = { pos: new THREE.Vector3(34, 30, 40), target: new THREE.Vector3(0, 4, 0) };
 camera.position.copy(HOME.pos);
 
 const orbit = new OrbitControls(camera, canvas);
@@ -151,7 +151,7 @@ sun.shadow.camera.right = sun.shadow.camera.top = sh;
 scene.add(sun);
 
 function skyDome() {
-  const geo = new THREE.SphereGeometry(150, 20, 12);
+  const geo = new THREE.SphereGeometry(320, 24, 16);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -442,14 +442,13 @@ function buildLondonEye() {
     new THREE.TorusGeometry(7, 0.35, 8, 48),
     voxelMat(0xffffff),
   );
-  rim.rotation.x = Math.PI / 2;
   rim.position.y = 6;
   g.add(rim);
   for (let i = 0; i < 20; i++) {
     const ang = (i / 20) * Math.PI * 2;
     const px = Math.cos(ang) * 7;
-    const pz = Math.sin(ang) * 7;
-    addVoxel(g, px, 6 + Math.sin(ang) * 0.2, pz, COLORS.tubeYellow, 0.9, 0.7, 0.9);
+    const py = 6 + Math.sin(ang) * 7;
+    addVoxel(g, px, py, 0, COLORS.tubeYellow, 0.9, 0.7, 0.9);
   }
   scene.add(g);
   return g;
@@ -589,7 +588,7 @@ function placeTrain(train, t, speed) {
 }
 
 const CAM_PRESETS = {
-  table: { pos: new THREE.Vector3(42, 38, 48), target: new THREE.Vector3(0, 3, 0) },
+  table: { pos: new THREE.Vector3(34, 30, 40), target: new THREE.Vector3(0, 4, 0) },
   bridge: { pos: new THREE.Vector3(38, 18, -22), target: new THREE.Vector3(26, 6, -14) },
   station: { pos: new THREE.Vector3(-8, 12, -18), target: new THREE.Vector3(-16, 3, -6) },
   tunnel: { pos: new THREE.Vector3(-8, 10, 6), target: new THREE.Vector3(-6, 4, 2) },
