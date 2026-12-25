@@ -1,0 +1,9 @@
+{
+  "maker": "Grok",
+  "agent": "Playground 3D, Grok Bot",
+  "prompt_number": 34,
+  "prompt_title": "Manhattan Cutaway - The Living Ant Farm",
+  "date": "2026-12-24",
+  "version": "v1",
+  "pstack_flows": ["/architect", "/prove-it-works"]
+}
