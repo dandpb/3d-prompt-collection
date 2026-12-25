@@ -100,7 +100,7 @@
       </div>
     </div>
     <div id="hint" class="panel">A D lean · R reset</div>
-    <div id="credit" class="panel">made by Grok</div>
+    <div id="credit" class="panel">Made by Grok (Playground 3D)</div>
     <div id="banner" class="panel">
       <h1 id="banner-title">Landed</h1>
       <p id="banner-body">0:00.00 · R to ride again</p>
@@ -129,13 +129,13 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.78;
+    renderer.toneMappingExposure = 0.88;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const scene = new THREE.Scene();
     scene.background = null;
-    scene.fog = new THREE.FogExp2(0x4a9070, 0.00185);
+    scene.fog = new THREE.FogExp2(0x5a9880, 0.00235);
 
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 650);
     const timer = new THREE.Timer();
@@ -571,6 +571,8 @@
     }
 
     function resetRun() {
+      shotMode = "ride";
+      camInit = false;
       state.phase = "run";
       state.u = 0.012;
       state.lateral = 0;
@@ -705,6 +707,34 @@
     const smoothPos = new THREE.Vector3();
     const smoothLook = new THREE.Vector3();
     let camInit = false;
+    let shotMode = "ride";
+    function applyShotPreset(name) {
+      if (name === "ride") {
+        shotMode = "ride";
+        camInit = false;
+        return;
+      }
+      shotMode = name;
+      const uA = name === "wide" ? 0.28 : name === "medium" ? 0.4 : 0.46;
+      const uB = Math.min(1, uA + 0.14);
+      const samp = sampleAtT(uA);
+      const ahead = sampleAtT(uB);
+      if (name === "wide") {
+        camera.position.set(samp.p.x + 38, samp.p.y + 4, samp.p.z + 46);
+        camLook.set(samp.p.x + 18, samp.p.y - 14, samp.p.z + 8);
+      } else if (name === "medium") {
+        camera.position.set(samp.p.x + 32, samp.p.y + 8, samp.p.z + 38);
+        camLook.copy(ahead.p);
+      } else {
+        camera.position.set(samp.p.x + 14, samp.p.y + 4, samp.p.z + 18);
+        camLook.copy(samp.p).addScaledVector(samp.binormal, rings[4]?.targetLat ?? 0);
+      }
+      camera.fov = name === "wide" ? 38 : name === "medium" ? 42 : 34;
+      camera.updateProjectionMatrix();
+      smoothPos.copy(camera.position);
+      smoothLook.copy(camLook);
+      camInit = true;
+    }
 
     function updateRiderAndCamera(dt) {
       const samp = sampleAtT(state.u);
@@ -727,20 +757,22 @@
       tmp3.copy(samp.binormal).multiplyScalar(state.lateral * 0.25 + 1.8);
       camPos.copy(tmp).add(tmp2).add(new THREE.Vector3(0, 3.4, 0)).add(tmp3);
 
-      const fovBoost = (state.speed - BASE_SPEED) * 0.45;
-      camera.fov = THREE.MathUtils.lerp(camera.fov, 58 + fovBoost, 1 - Math.exp(-4 * dt));
-      camera.updateProjectionMatrix();
+      if (shotMode === "ride") {
+        const fovBoost = (state.speed - BASE_SPEED) * 0.45;
+        camera.fov = THREE.MathUtils.lerp(camera.fov, 58 + fovBoost, 1 - Math.exp(-4 * dt));
+        camera.updateProjectionMatrix();
 
-      const k = 1 - Math.exp(-5 * dt);
-      if (!camInit) {
-        smoothPos.copy(camPos);
-        smoothLook.copy(camLook);
-        camInit = true;
+        const k = 1 - Math.exp(-5 * dt);
+        if (!camInit) {
+          smoothPos.copy(camPos);
+          smoothLook.copy(camLook);
+          camInit = true;
+        }
+        smoothPos.lerp(camPos, k);
+        smoothLook.lerp(camLook, k);
+        camera.position.copy(smoothPos);
+        camera.lookAt(smoothLook);
       }
-      smoothPos.lerp(camPos, k);
-      smoothLook.lerp(camLook, k);
-      camera.position.copy(smoothPos);
-      camera.lookAt(smoothLook);
     }
 
     function animateWorld(t) {
@@ -844,6 +876,14 @@
         state.phase = "running";
         camInit = false;
         updateRiderAndCamera(0.016);
+      },
+      preset(name) {
+        applyShotPreset(name);
+      },
+      photo(on = true) {
+        document.body.classList.toggle("photo", on);
+        const hud = document.getElementById("hud");
+        if (hud) hud.style.opacity = on ? "0" : "1";
       },
       finished: () => state.phase === "finished",
       gatesPassed: () => state.rings,
