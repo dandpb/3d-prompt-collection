@@ -1,0 +1,22 @@
+{
+  "steps": [
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.preset('wide'); api.setEra(0.93); api.setActivity(1);",
+      "waitMs": 3800
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "api.preset('bridge'); api.setEra(0.55);",
+      "waitMs": 2800
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.preset('embankment'); api.setEra(0.93);",
+      "waitMs": 2200
+    }
+  ]
+}

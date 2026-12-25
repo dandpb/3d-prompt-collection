@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>One Riverbank, Two Thousand Years</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #9ec8e8;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    #madeby {
+      position: fixed;
+      right: 12px;
+      bottom: 72px;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      color: rgba(12, 28, 48, 0.4);
+      pointer-events: none;
+      z-index: 2;
+    }
+    body.photo #madeby { display: none; }
+    #timeline {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      width: min(820px, calc(100vw - 24px));
+      padding: 10px 14px 8px;
+      border-radius: 12px;
+      background: rgba(255, 252, 245, 0.94);
+      border: 1px solid rgba(40, 70, 100, 0.16);
+      box-shadow: 0 8px 28px rgba(20, 50, 80, 0.16);
+      z-index: 5;
+      pointer-events: auto;
+    }
+    #timeline h2 {
+      margin: 0 0 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(30, 50, 70, 0.6);
+    }
+    #timeline input[type="range"] {
+      width: 100%;
+      accent-color: #c45c26;
+    }
+    .era-marks {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 2px;
+      font-size: 9px;
+      font-weight: 600;
+      color: rgba(30, 50, 70, 0.52);
+      margin-top: 4px;
+      text-align: center;
+    }
+    #eraLabel {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #2a4058;
+      margin-top: 5px;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="timeline">
+    <h2>Two thousand years · one riverbank</h2>
+    <input id="eraSlider" type="range" min="0" max="1" step="0.002" value="0.93" />
+    <div class="era-marks">
+      <span>◆ Roman</span><span>✦ Medieval</span><span>🔥 1666</span>
+      <span>⚙ Victorian</span><span>☁ Blitz</span><span>◎ Today</span>
+    </div>
+    <div id="eraLabel">Today — bridge, dome &amp; glass</div>
+  </div>
+  <div id="madeby">Made by Grok (Playground 3D)</div>
+  <script>window.__thamesTwoThousandYears = window.__thamesTwoThousandYears || {};</script>
+  <script type="module">
+import * as THREE from "three";
+
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const state = { era: 0.93, booted: false, activity: 1 };
+const api = window.__thamesTwoThousandYears;
+
+const ERA_NAMES = [
+  { until: 0.14, text: "Roman — timber wharf" },
+  { until: 0.3, text: "Medieval — bridge & spires" },
+  { until: 0.46, text: "Great Fire — glow on the water" },
+  { until: 0.62, text: "Victorian — masts & cranes" },
+  { until: 0.8, text: "Blitz — searchlights & dome" },
+  { until: 1.01, text: "Today — bridge, dome & glass" },
+];
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(DPR);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xb4d4ec);
+scene.fog = new THREE.Fog(0xb8d4ef, 95, 340);
+
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 500);
+const presets = {
+  wide: {
+    position: new THREE.Vector3(-38, 16, 52),
+    target: new THREE.Vector3(6, 10, -8),
+  },
+  bridge: {
+    position: new THREE.Vector3(12, 9, 28),
+    target: new THREE.Vector3(14, 8, -6),
+  },
+  embankment: {
+    position: new THREE.Vector3(-22, 4.5, 18),
+    target: new THREE.Vector3(8, 6, -10),
+  },
+};
+function applyCam(p) {
+  camera.position.copy(p.position);
+  camera.lookAt(p.target);
+}
+applyCam(presets.wide);
+
+const hemi = new THREE.HemisphereLight(0xdcecff, 0x5a5040, 0.48);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d8, 1.2);
+sun.position.set(-55, 70, 35);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 10;
+sun.shadow.camera.far = 200;
+const s = 75;
+sun.shadow.camera.left = -s;
+sun.shadow.camera.right = s;
+sun.shadow.camera.top = s;
+sun.shadow.camera.bottom = -s;
+scene.add(sun);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(400, 400),
+  new THREE.MeshStandardMaterial({ color: 0x5a6a58, roughness: 0.95 }),
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.08;
+ground.receiveShadow = true;
+scene.add(ground);
+
+/* --- River bend --- */
+const riverMat = new THREE.MeshStandardMaterial({
+  color: 0x2d7a9a,
+  metalness: 0.45,
+  roughness: 0.22,
+});
+const riverGeo = new THREE.PlaneGeometry(160, 55, 48, 16);
+riverGeo.rotateX(-Math.PI / 2);
+const river = new THREE.Mesh(riverGeo, riverMat);
+river.position.set(12, 0.02, -6);
+river.receiveShadow = true;
+scene.add(river);
+const riverBase = riverGeo.attributes.position.array.slice();
+
+const embankment = new THREE.Mesh(
+  new THREE.BoxGeometry(70, 1.4, 14),
+  new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: 0.88 }),
+);
+embankment.position.set(-8, 0.65, 20);
+embankment.castShadow = true;
+embankment.receiveShadow = true;
+scene.add(embankment);
+
+const quayPath = new THREE.Mesh(
+  new THREE.BoxGeometry(55, 0.25, 5),
+  new THREE.MeshStandardMaterial({ color: 0x6a6258, roughness: 0.9 }),
+);
+quayPath.position.set(-6, 1.5, 20);
+quayPath.receiveShadow = true;
+scene.add(quayPath);
+
+/* --- Anchors: St Paul's, bridge, skyline --- */
+const anchors = new THREE.Group();
+scene.add(anchors);
+
+function stPaulsDome(x, z, scale) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(8 * scale, 6 * scale, 7 * scale),
+    new THREE.MeshStandardMaterial({ color: 0xc8ced8, roughness: 0.55 }),
+  );
+  base.position.set(x, 3 * scale, z);
+  base.castShadow = true;
+  const drum = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.2 * scale, 3.4 * scale, 2.5 * scale, 20),
+    new THREE.MeshStandardMaterial({ color: 0xb8c0cc, roughness: 0.5 }),
+  );
+  drum.position.set(x, 6.8 * scale, z);
+  drum.castShadow = true;
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(3.6 * scale, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0xd8dde8, metalness: 0.15, roughness: 0.4 }),
+  );
+  dome.position.set(x, 7.8 * scale, z);
+  dome.castShadow = true;
+  const cross = new THREE.Mesh(
+    new THREE.BoxGeometry(0.15 * scale, 1.8 * scale, 0.15 * scale),
+    new THREE.MeshStandardMaterial({ color: 0xffe8a0, emissive: 0xaa8830, emissiveIntensity: 0.3 }),
+  );
+  cross.position.set(x, 11.8 * scale, z);
+  g.add(base, drum, dome, cross);
+  return g;
+}
+anchors.add(stPaulsDome(2, -16, 1));
+
+function towerBridge() {
+  const g = new THREE.Group();
+  const stone = new THREE.MeshStandardMaterial({ color: 0xaeb8c4, roughness: 0.7 });
+  const blue = new THREE.MeshStandardMaterial({ color: 0x4a90b8, roughness: 0.45 });
+  const deckY = 7.5;
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(42, 1.1, 6), blue);
+  deck.position.set(16, deckY, 2);
+  deck.castShadow = true;
+  for (const side of [-1, 1]) {
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(4.5, 18, 4.5), stone);
+    tower.position.set(16 + side * 17, 9, 2);
+    tower.castShadow = true;
+    g.add(tower);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2, 5.2), blue);
+    top.position.set(16 + side * 17, 19.2, 2);
+    g.add(top);
+    const cable = new THREE.Mesh(new THREE.BoxGeometry(0.25, 11, 0.25), stone);
+    cable.position.set(16 + side * 8.5, deckY + 5.5, 2);
+    cable.rotation.z = side * 0.22;
+    g.add(cable);
+  }
+  g.add(deck);
+  return g;
+}
+anchors.add(towerBridge());
+
+const skyline = new THREE.Group();
+const glassMat = new THREE.MeshPhysicalMaterial({
+  color: 0xb8dcf8,
+  metalness: 0.35,
+  roughness: 0.12,
+  transparent: true,
+  opacity: 0.92,
+  reflectivity: 0.6,
+});
+const towerSpecs = [
+  [28, -32, 4, 22],
+  [36, -28, 3.2, 18],
+  [42, -35, 2.8, 32],
+  [22, -38, 3.5, 14],
+  [46, -22, 2.5, 26],
+];
+for (const [x, z, w, h] of towerSpecs) {
+  const t = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), glassMat);
+  t.position.set(x, h / 2, z);
+  t.castShadow = true;
+  skyline.add(t);
+}
+anchors.add(skyline);
+
+/* --- Era layers (grounded instancing) --- */
+function mulberry32(seed) {
+  return function rand() {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function placeOnGround(mesh, count, geoHeight, region, rng) {
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    const sx = region.sxMin + rng() * (region.sxMax - region.sxMin);
+    const sy = region.syMin + rng() * (region.syMax - region.syMin);
+    const sz = region.szMin + rng() * (region.szMax - region.szMin);
+    const x = region.ox + (rng() - 0.5) * region.x;
+    const z = region.oz + (rng() - 0.5) * region.z;
+    const y = region.yBase + (geoHeight * sy) * 0.5;
+    dummy.position.set(x, y, z);
+    dummy.scale.set(sx, sy, sz);
+    dummy.rotation.y = rng() * Math.PI * 2;
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    if (mesh.instanceColor) {
+      color.setHSL(region.hue0 + rng() * region.hueSpan, 0.3 + rng() * 0.2, 0.35 + rng() * 0.2);
+      mesh.setColorAt(i, color);
+    }
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+}
+
+const eraLayers = {
+  roman: new THREE.Group(),
+  medieval: new THREE.Group(),
+  fire: new THREE.Group(),
+  victorian: new THREE.Group(),
+  blitz: new THREE.Group(),
+  modern: new THREE.Group(),
+};
+for (const g of Object.values(eraLayers)) scene.add(g);
+
+const romanTimber = new THREE.MeshStandardMaterial({ color: 0x7a5234, roughness: 0.88 });
+const piles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.22, 2.4, 6), romanTimber, 280);
+placeOnGround(piles, 280, 2.4, {
+  ox: 8, oz: -2, x: 50, z: 22, yBase: 0,
+  sxMin: 0.9, sxMax: 1.1, syMin: 0.7, syMax: 1.3, szMin: 0.9, szMax: 1.1,
+  hue0: 0.07, hueSpan: 0.04,
+}, mulberry32(1));
+eraLayers.roman.add(piles);
+
+const wharf = new THREE.Mesh(new THREE.BoxGeometry(38, 1.1, 7), romanTimber);
+wharf.position.set(10, 0.55, -1);
+wharf.castShadow = true;
+eraLayers.roman.add(wharf);
+
+const medHouses = new THREE.InstancedMesh(
+  new THREE.BoxGeometry(2.2, 5, 2.2),
+  new THREE.MeshStandardMaterial({ color: 0x6a5040, roughness: 0.85 }),
+  120,
+);
+medHouses.castShadow = true;
+placeOnGround(medHouses, 120, 5, {
+  ox: 18, oz: -20, x: 40, z: 18, yBase: 0,
+  sxMin: 0.9, sxMax: 1.6, syMin: 0.8, syMax: 1.4, szMin: 0.9, szMax: 1.5,
+  hue0: 0.05, hueSpan: 0.04,
+}, mulberry32(3));
+eraLayers.medieval.add(medHouses);
+
+const fireGlow = new THREE.Mesh(
+  new THREE.PlaneGeometry(55, 28),
+  new THREE.MeshBasicMaterial({ color: 0xff7722, transparent: true, opacity: 0.55, depthWrite: false }),
+);
+fireGlow.position.set(22, 14, -30);
+fireGlow.rotation.y = 0.15;
+eraLayers.fire.add(fireGlow);
+
+const masts = new THREE.InstancedMesh(
+  new THREE.CylinderGeometry(0.09, 0.12, 12, 5),
+  new THREE.MeshStandardMaterial({ color: 0x3d2817, roughness: 0.85 }),
+  320,
+);
+masts.castShadow = true;
+placeOnGround(masts, 320, 12, {
+  ox: 22, oz: -18, x: 55, z: 28, yBase: 0,
+  sxMin: 0.85, sxMax: 1.1, syMin: 0.65, syMax: 1.25, szMin: 0.85, szMax: 1.1,
+  hue0: 0.07, hueSpan: 0.02,
+}, mulberry32(5));
+eraLayers.victorian.add(masts);
+
+const chimneys = new THREE.InstancedMesh(
+  new THREE.BoxGeometry(0.7, 4.5, 0.7),
+  new THREE.MeshStandardMaterial({ color: 0x6a3330, roughness: 0.75 }),
+  200,
+);
+chimneys.castShadow = true;
+placeOnGround(chimneys, 200, 4.5, {
+  ox: 16, oz: -10, x: 48, z: 24, yBase: 0,
+  sxMin: 0.8, sxMax: 1.3, syMin: 0.7, syMax: 1.5, szMin: 0.8, szMax: 1.2,
+  hue0: 0.02, hueSpan: 0.03,
+}, mulberry32(7));
+eraLayers.victorian.add(chimneys);
+
+const searchCones = [];
+for (let i = 0; i < 4; i++) {
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(18, 55, 16, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xccddee,
+      transparent: true,
+      opacity: 0.07,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    }),
+  );
+  cone.position.set(-20 + i * 14, 28, -40);
+  cone.rotation.x = Math.PI;
+  cone.rotation.z = -0.35 + i * 0.12;
+  eraLayers.blitz.add(cone);
+  searchCones.push(cone);
+}
+
+/* Crowd on embankment */
+const crowd = new THREE.InstancedMesh(
+  new THREE.CapsuleGeometry(0.22, 0.55, 4, 8),
+  new THREE.MeshStandardMaterial({ color: 0x446688, roughness: 0.8 }),
+  180,
+);
+crowd.castShadow = true;
+placeOnGround(crowd, 180, 1.0, {
+  ox: -6, oz: 20, x: 48, z: 4, yBase: 1.55,
+  sxMin: 0.9, sxMax: 1.15, syMin: 0.85, syMax: 1.2, szMin: 0.9, szMax: 1.1,
+  hue0: 0.55, hueSpan: 0.15,
+}, mulberry32(9));
+scene.add(crowd);
+
+/* Boats on river */
+const boats = [];
+const boatColors = [0xc83838, 0x2a8a8a, 0xe8c040];
+for (let i = 0; i < 5; i++) {
+  const hull = new THREE.Mesh(
+    new THREE.BoxGeometry(4.5, 0.9, 1.6),
+    new THREE.MeshStandardMaterial({ color: boatColors[i % 3], roughness: 0.6 }),
+  );
+  hull.position.set(6 + i * 7, 0.55, -4 + (i % 2) * 6);
+  hull.castShadow = true;
+  scene.add(hull);
+  boats.push({ mesh: hull, phase: i * 1.7, speed: 0.35 + i * 0.05 });
+}
+
+function smoothstep(e0, e1, x) {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+
+function eraWeights(t) {
+  const centers = [0.06, 0.22, 0.38, 0.54, 0.7, 0.92];
+  const widths = [0.11, 0.11, 0.1, 0.1, 0.1, 0.12];
+  const weights = centers.map((c, i) => {
+    const d = Math.abs(t - c) / widths[i];
+    return Math.max(0, 1 - d * d);
+  });
+  const sum = weights.reduce((a, b) => a + b, 0) || 1;
+  const keys = ["roman", "medieval", "fire", "victorian", "blitz", "modern"];
+  const out = {};
+  keys.forEach((k, i) => { out[k] = weights[i] / sum; });
+  return out;
+}
+
+function applyEra(t) {
+  const w = eraWeights(t);
+  for (const [name, group] of Object.entries(eraLayers)) {
+    const weight = w[name];
+    group.visible = weight > 0.02;
+    group.traverse((obj) => {
+      if (!obj.isMesh || !obj.material || Array.isArray(obj.material)) return;
+      const mat = obj.material;
+      if (mat.userData.baseOpacity === undefined) {
+        mat.userData.baseOpacity = mat.opacity ?? 1;
+        mat.transparent = true;
+      }
+      mat.opacity = mat.userData.baseOpacity * (0.2 + 0.8 * weight);
+    });
+  }
+  skyline.visible = w.modern > 0.15;
+  skyline.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    const mat = obj.material;
+    if (!mat.transparent) {
+      mat.transparent = true;
+      mat.userData.baseOpacity = 1;
+    }
+    mat.opacity = 0.35 + 0.65 * w.modern;
+  });
+
+  const day = 0.55 + w.modern * 0.35 + w.victorian * 0.2 - w.blitz * 0.35 - w.fire * 0.1;
+  sun.intensity = 0.7 + day * 0.65;
+  hemi.intensity = 0.35 + day * 0.25;
+  if (w.fire > 0.35) {
+    sun.color.setRGB(1, 0.65, 0.35);
+    scene.fog.color.setRGB(0.45, 0.28, 0.18);
+  } else if (w.blitz > 0.35) {
+    sun.color.setRGB(0.75, 0.78, 0.95);
+    scene.fog.color.setRGB(0.12, 0.14, 0.22);
+  } else {
+    sun.color.setRGB(1, 0.94, 0.82);
+    scene.fog.color.setRGB(0.65 + w.modern * 0.1, 0.78, 0.88);
+  }
+}
+
+const slider = document.getElementById("eraSlider");
+const eraLabel = document.getElementById("eraLabel");
+
+function updateLabel(t) {
+  const row = ERA_NAMES.find((r) => t < r.until) ?? ERA_NAMES[ERA_NAMES.length - 1];
+  eraLabel.textContent = row.text;
+}
+
+function setEra(t) {
+  state.era = Math.min(1, Math.max(0, t));
+  slider.value = String(state.era);
+  applyEra(state.era);
+  updateLabel(state.era);
+}
+
+slider.addEventListener("input", () => setEra(parseFloat(slider.value)));
+
+api.ready = () => state.booted;
+api.preset = (name) => {
+  const p = presets[name] ?? presets.wide;
+  applyCam(p);
+};
+api.setEra = setEra;
+api.getEra = () => state.era;
+api.setActivity = (v) => { state.activity = Math.max(0, Math.min(1, v)); };
+api.goalReached = () => state.booted && state.era > 0.85;
+
+const clock = new THREE.Clock();
+
+function animateRiver(time) {
+  const pos = riverGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const ix = i * 3;
+    const x = riverBase[ix];
+    const z = riverBase[ix + 2];
+    pos.array[ix + 1] =
+      Math.sin(x * 0.09 + time * 1.1) * 0.08 + Math.cos(z * 0.12 + time * 0.9) * 0.06;
+  }
+  pos.needsUpdate = true;
+  riverGeo.computeVertexNormals();
+}
+
+function tick() {
+  const time = clock.getElapsedTime();
+  animateRiver(time);
+  for (const b of boats) {
+    b.mesh.position.x = 6 + ((time * b.speed * state.activity + b.phase) % 48);
+    b.mesh.position.y = 0.52 + Math.sin(time * 2 + b.phase) * 0.04;
+  }
+  for (let i = 0; i < searchCones.length; i++) {
+    searchCones[i].rotation.y = time * 0.35 + i * 0.8;
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+setEra(state.era);
+state.booted = true;
+tick();
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+  </script>
+</body>
+</html>
