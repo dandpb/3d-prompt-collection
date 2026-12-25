@@ -848,6 +848,7 @@ function updateLabels() {
 }
 
 const clock = new THREE.Clock();
+let sceneReady = false;
 let ready = false;
 let frameCount = 0;
 
@@ -907,6 +908,7 @@ window.addEventListener("resize", () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+sceneReady = true;
 animate();
 
 function checksum() {
@@ -916,7 +918,7 @@ function checksum() {
 }
 
 window.__london = {
-  ready: () => ready,
+  ready: () => sceneReady && (ready || frameCount > 0),
   frameCount: () => frameCount,
   goalReached: () => ready && frameCount > 30,
   resetHero: () => applyPreset("hero"),
