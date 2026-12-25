@@ -83,7 +83,7 @@
     </div>
     <div class="hint">
       Drag the glowing ball, or click a building to swing. A/D yaw the crane.
-      <div class="made-by">Made by Grok</div>
+      <div class="made-by">Made by Grok (Playground 3D)</div>
     </div>
     <div class="bar">
       <button id="btnSlow" type="button">Slow-mo</button>
@@ -656,7 +656,7 @@ const cableMesh = new THREE.Mesh(cableGeo, craneDark);
 scene.add(cableMesh);
 const ballMesh = new THREE.Mesh(
   new THREE.SphereGeometry(BALL_RADIUS, 24, 18),
-  new THREE.MeshStandardMaterial({ color: 0x3c4148, roughness: 0.35, metalness: 0.65, emissive: 0xffb020, emissiveIntensity: 0.35 })
+  new THREE.MeshStandardMaterial({ color: 0x3c4148, roughness: 0.35, metalness: 0.65, emissive: 0xffb020, emissiveIntensity: 0.52 })
 );
 ballMesh.castShadow = true;
 scene.add(ballMesh);
