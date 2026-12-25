@@ -1,0 +1,22 @@
+{
+  "steps": [
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.restorePristine(); api.preset('wide'); const h=document.getElementById('hud'); if(h) h.style.visibility='hidden'; document.body.classList.add('photo');",
+      "waitMs": 2800
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); const h=document.getElementById('hud'); if(h) h.style.visibility=''; api.preset('crane'); api.demolish();",
+      "waitMs": 3800
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.preset('street'); api.strike('glass');",
+      "waitMs": 2600
+    }
+  ]
+}

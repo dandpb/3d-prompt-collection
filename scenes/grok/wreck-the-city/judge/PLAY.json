@@ -1,0 +1,60 @@
+{
+  "scene": "wreck-the-city",
+  "promptNumber": 32,
+  "promptTitle": "Wreck the City - Demolition Physics Playground",
+  "hook": "__wreck",
+  "renderer": "headless Chromium + ANGLE SwiftShader",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "fps": {
+    "samples": [
+      4,
+      4,
+      4
+    ],
+    "median": 4
+  },
+  "goalReached": true,
+  "hookState": {
+    "goalReached": "[function]",
+    "resetHero": "[function]",
+    "overview": "[function]",
+    "restorePristine": "[function]",
+    "debug": "[function]",
+    "checksum": "[function]",
+    "tons": "[function]",
+    "frameCount": "[function]",
+    "playhead": "[function]",
+    "mode": "[function]",
+    "fps": "[function]",
+    "pristine": "[function]",
+    "strike": "[function]",
+    "demolish": "[function]",
+    "rewind": "[function]",
+    "scrub": "[function]",
+    "resumeLive": "[function]",
+    "resetCity": "[function]",
+    "resetCamera": "[function]",
+    "preset": "[function]"
+  },
+  "screenshots": [
+    {
+      "label": "wide_establishing",
+      "path": "/agent/repos/wt-wreck-the-city/scenes/grok/wreck-the-city/judge/01_wide_establishing.png"
+    },
+    {
+      "label": "medium_section",
+      "path": "/agent/repos/wt-wreck-the-city/scenes/grok/wreck-the-city/judge/02_medium_section.png"
+    },
+    {
+      "label": "detail_cut",
+      "path": "/agent/repos/wt-wreck-the-city/scenes/grok/wreck-the-city/judge/03_detail_cut.png"
+    }
+  ],
+  "video": "/agent/repos/wt-wreck-the-city/scenes/grok/wreck-the-city/judge/play.webm",
+  "consoleErrors": [],
+  "consoleWarnings": [],
+  "consoleLineCount": 0
+}
