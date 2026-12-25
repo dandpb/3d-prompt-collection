@@ -1,0 +1,22 @@
+{
+  "steps": [
+    {
+      "name": "rider_wide_mist_corridor",
+      "type": "evaluate",
+      "source": "api.reset(); api.autopilot(false); api.setProgress(0.4, 3); api.preset('ride'); api.photo(true);",
+      "waitMs": 3200
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "api.photo(false); api.reset(); api.autopilot(true);",
+      "waitMs": 11000
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.setProgress(0.44, 4); api.preset('detail'); api.photo(true);",
+      "waitMs": 1800
+    }
+  ]
+}

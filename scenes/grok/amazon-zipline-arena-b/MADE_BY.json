@@ -1,0 +1,10 @@
+{
+  "author": "Grok",
+  "team": "Playground 3D",
+  "prompt": 41,
+  "title": "Amazon Canopy Zipline — Arena B",
+  "variant": "waterfall-mist-corridor",
+  "version": "arena-b",
+  "date": "2026-12-25",
+  "pstack": ["sharpen", "build", "prove", "publish"]
+}
