@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Amazon Canopy Zipline</title>
+  <title>Amazon Canopy Zipline — Canopy</title>
   <style>
     :root {
       --ink: #0d2418;
@@ -109,10 +109,13 @@
 
   <script type="module">
     import * as THREE from "three";
-    import { Sky } from "three/addons/objects/Sky.js";
+    import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+    import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+    import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 
-    const TIMER_START = 90;
-    const RING_COUNT = 12;
+    const TIMER_START = 75;
+    const RING_COUNT = 4;
+    const BLOOM_RING_SCALE = 3.6;
     const BASE_SPEED = 24.2;
     const MAX_SPEED = 52;
     const RING_HALF = 2.72;
@@ -134,12 +137,24 @@
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const scene = new THREE.Scene();
-    scene.background = null;
-    scene.fog = new THREE.FogExp2(0x5a9880, 0.00235);
+    scene.background = new THREE.Color(0x173528);
+    scene.fog = new THREE.FogExp2(0x2d6b52, 0.0042);
 
-    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 650);
+    const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.2, 420);
     const timer = new THREE.Timer();
     timer.connect(document);
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      1.4,
+      0.38,
+      0.72,
+    );
+    bloomPass.threshold = 0.18;
+    bloomPass.strength = 0.95;
+    composer.addPass(bloomPass);
 
     const hemi = new THREE.HemisphereLight(0xcfffdb, 0x1f5c32, 0.85);
     scene.add(hemi);
@@ -155,14 +170,6 @@
     sun.shadow.camera.bottom = -45;
     scene.add(sun);
     scene.add(sun.target);
-
-    const sky = new Sky();
-    sky.scale.setScalar(4500);
-    scene.add(sky);
-    const sunDir = new THREE.Vector3(-0.55, 0.72, 0.24).normalize();
-    sky.material.uniforms.sunPosition.value.copy(sunDir);
-    sky.material.uniforms.rayleigh.value = 0.92;
-    sky.material.uniforms.mieCoefficient.value = 0.004;
 
     const dummy = new THREE.Object3D();
     const tmp = new THREE.Vector3();
@@ -272,9 +279,13 @@
     }, 64, 64);
     ropeTex.wrapS = ropeTex.wrapT = THREE.RepeatWrapping;
 
-    const cableGeo = new THREE.TubeGeometry(curve, 140, 0.14, 5, false);
-    const cableMat = new THREE.MeshStandardMaterial({ map: ropeTex, roughness: 0.82, metalness: 0.05, color: 0xf2ddaa });
-    const cable = new THREE.Mesh(cableGeo, cableMat);
+    const cableMat = new THREE.MeshStandardMaterial({
+      map: ropeTex,
+      roughness: 0.9,
+      metalness: 0.02,
+      color: 0x5c4828,
+    });
+    const cable = new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.085, 4, false), cableMat);
     cable.castShadow = true;
     scene.add(cable);
 
@@ -282,9 +293,9 @@
     const ringMeshes = [];
     const ringPulse = [];
 
-    const lateralTargets = [0, -1.1, 1.1, -0.7, 0.9, 0, -1.2, 1.0, -0.5, 0.8, -0.3, 0];
+    const lateralTargets = [0, -1.15, 1.05, -0.65];
     for (let i = 0; i < RING_COUNT; i++) {
-      const u = 0.055 + (i + 0.5) * (0.86 / RING_COUNT);
+      const u = 0.12 + (i + 0.5) * (0.72 / RING_COUNT);
       const samp = sampleAtT(u);
       const targetLat = lateralTargets[i % lateralTargets.length];
       const ringGrp = new THREE.Group();
@@ -293,7 +304,7 @@
         new THREE.MeshStandardMaterial({
           color: 0x4ecf3a,
           emissive: 0x22aa33,
-          emissiveIntensity: i === 0 ? 1.4 : 0.35,
+          emissiveIntensity: (i === 0 ? 1.35 : 0.42) * BLOOM_RING_SCALE,
           roughness: 0.55,
           metalness: 0.05,
           transparent: true,
@@ -308,7 +319,7 @@
           new THREE.MeshStandardMaterial({
             color: 0x3ecf4a,
             emissive: 0x22aa44,
-            emissiveIntensity: 0.35,
+            emissiveIntensity: 0.42 * BLOOM_RING_SCALE,
             side: THREE.DoubleSide,
             transparent: true,
             opacity: 0.92,
@@ -363,25 +374,6 @@
     platform.add(platformLight);
     scene.add(platform);
 
-    const groundTex = canvasTex((g, w, h) => {
-      g.fillStyle = "#245c38";
-      g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 400; i++) {
-        g.fillStyle = `rgba(${20 + Math.random() * 40},${80 + Math.random() * 50},${40 + Math.random() * 30},0.25)`;
-        g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
-      }
-    }, 256, 256);
-    groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
-    groundTex.repeat.set(80, 80);
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(1200, 1200),
-      new THREE.MeshStandardMaterial({ map: groundTex, color: 0x9ad4a8, roughness: 0.95 }),
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -2;
-    ground.receiveShadow = true;
-    scene.add(ground);
-
     const river = new THREE.Mesh(
       new THREE.PlaneGeometry(420, 70),
       new THREE.MeshStandardMaterial({
@@ -406,7 +398,7 @@
       emissive: 0x14381f,
       emissiveIntensity: 0.22,
     });
-    const TREE_N = 260;
+    const TREE_N = 340;
     const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, TREE_N);
     const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, TREE_N);
     trunks.castShadow = true;
@@ -438,8 +430,60 @@
     canopies.instanceMatrix.needsUpdate = true;
     scene.add(trunks, canopies);
 
+    const rootGeo = new THREE.TorusGeometry(1, 0.22, 4, 8);
+    const rootMat = new THREE.MeshStandardMaterial({ color: 0x3d2414, roughness: 0.98, map: barkTex });
+    const roots = new THREE.InstancedMesh(rootGeo, rootMat, TREE_N);
+    for (let i = 0; i < TREE_N; i++) {
+      trunks.getMatrixAt(i, dummy.matrix);
+      dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
+      dummy.position.y = dummy.position.y - dummy.scale.y * 0.42 + 2;
+      dummy.rotation.x = Math.PI / 2;
+      dummy.rotation.z = rand() * Math.PI;
+      dummy.scale.multiplyScalar(0.9 + rand() * 0.5);
+      dummy.updateMatrix();
+      roots.setMatrixAt(i, dummy.matrix);
+    }
+    roots.instanceMatrix.needsUpdate = true;
+    scene.add(roots);
+
+    const cardGeo = new THREE.PlaneGeometry(1.6, 1);
+    const cardMat = new THREE.MeshStandardMaterial({
+      map: leafTex,
+      color: 0x58be6e,
+      side: THREE.DoubleSide,
+      roughness: 0.92,
+      transparent: true,
+      opacity: 0.94,
+      depthWrite: false,
+    });
+    const leafCards = new THREE.InstancedMesh(cardGeo, cardMat, 620);
+    for (let i = 0; i < 620; i++) {
+      dummy.position.set((rand() - 0.5) * 260, 12 + rand() * 48, (rand() - 0.5) * 260);
+      dummy.rotation.set((rand() - 0.5) * 0.8, rand() * Math.PI * 2, (rand() - 0.5) * 0.6);
+      dummy.scale.setScalar(0.6 + rand() * 1.4);
+      dummy.updateMatrix();
+      leafCards.setMatrixAt(i, dummy.matrix);
+    }
+    leafCards.instanceMatrix.needsUpdate = true;
+    scene.add(leafCards);
+
+    const ceilingMat = new THREE.MeshBasicMaterial({
+      map: leafTex,
+      transparent: true,
+      opacity: 0.42,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      color: 0x2d7a48,
+    });
+    for (let cl = 0; cl < 22; cl++) {
+      const patch = new THREE.Mesh(new THREE.PlaneGeometry(55 + rand() * 45, 40 + rand() * 35), ceilingMat.clone());
+      patch.position.set((rand() - 0.5) * 220, 44 + rand() * 28, (rand() - 0.5) * 220);
+      patch.rotation.set(-Math.PI / 2 + (rand() - 0.5) * 0.35, rand() * Math.PI, (rand() - 0.5) * 0.25);
+      scene.add(patch);
+    }
+
     const vineMat = new THREE.MeshStandardMaterial({ color: 0x2a6e34, roughness: 0.95 });
-    for (let v = 0; v < 28; v++) {
+    for (let v = 0; v < 48; v++) {
       const pts = [];
       const ox = (rand() - 0.5) * 200;
       const oz = (rand() - 0.5) * 200;
@@ -493,9 +537,9 @@
     scene.add(driftLeaves);
 
     const mistMat = new THREE.MeshBasicMaterial({ color: 0xdfffe8, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
-    for (let m = 0; m < 14; m++) {
-      const mist = new THREE.Mesh(new THREE.PlaneGeometry(80 + rand() * 60, 24 + rand() * 20), mistMat.clone());
-      mist.position.set((rand() - 0.5) * 180, 20 + rand() * 28, (rand() - 0.5) * 180);
+    for (let m = 0; m < 26; m++) {
+      const mist = new THREE.Mesh(new THREE.PlaneGeometry(70 + rand() * 70, 18 + rand() * 28), mistMat.clone());
+      mist.position.set((rand() - 0.5) * 200, 14 + rand() * 38, (rand() - 0.5) * 200);
       mist.rotation.y = rand() * Math.PI;
       scene.add(mist);
     }
@@ -585,7 +629,7 @@
       for (const r of rings) r.passed = false;
       for (let i = 0; i < ringMeshes.length; i++) {
         const mat = ringMeshes[i].children[0].material;
-        mat.emissiveIntensity = i === 0 ? 2.2 : 0.65;
+        mat.emissiveIntensity = (i === 0 ? 2.0 : 0.55) * BLOOM_RING_SCALE;
       }
       ui.banner.classList.remove("show");
       timer.reset();
@@ -617,7 +661,7 @@
         const mat = grp.children[0].material;
         const isNext = i === state.rings && !rings[i].passed;
         const pulse = isNext ? 0.55 + Math.sin(performance.now() * 0.008) * 0.35 : 0;
-        mat.emissiveIntensity = isNext ? 1.6 + pulse : rings[i].passed ? 0.15 : 0.55;
+        mat.emissiveIntensity = (isNext ? 1.5 + pulse : rings[i].passed ? 0.12 : 0.5) * BLOOM_RING_SCALE;
         grp.scale.setScalar(isNext ? 1 + pulse * 0.04 : 1);
       }
     }
@@ -719,17 +763,29 @@
       const uB = Math.min(1, uA + 0.14);
       const samp = sampleAtT(uA);
       const ahead = sampleAtT(uB);
+      const rideAt = sampleAtT(state.u > 0.02 ? state.u : 0.04);
+      const riderAt = rideAt.p.clone().addScaledVector(rideAt.binormal, state.lateral || 0);
       if (name === "wide") {
-        camera.position.set(samp.p.x + 38, samp.p.y + 4, samp.p.z + 46);
-        camLook.set(samp.p.x + 18, samp.p.y - 14, samp.p.z + 8);
+        camera.position
+          .copy(riderAt)
+          .addScaledVector(rideAt.tangent, -15.5)
+          .add(new THREE.Vector3(0, 5.8, 0))
+          .addScaledVector(rideAt.binormal, 1.4);
+        camLook.copy(ahead.p).lerp(riderAt, 0.25);
       } else if (name === "medium") {
-        camera.position.set(samp.p.x + 32, samp.p.y + 8, samp.p.z + 38);
+        camera.position
+          .copy(riderAt)
+          .addScaledVector(rideAt.tangent, -10)
+          .add(new THREE.Vector3(0, 3.6, 0));
         camLook.copy(ahead.p);
       } else {
-        camera.position.set(samp.p.x + 14, samp.p.y + 4, samp.p.z + 18);
-        camLook.copy(samp.p).addScaledVector(samp.binormal, rings[4]?.targetLat ?? 0);
+        camera.position
+          .copy(riderAt)
+          .addScaledVector(rideAt.tangent, -6)
+          .add(new THREE.Vector3(0, 2.2, 0));
+        camLook.copy(samp.p).addScaledVector(samp.binormal, rings[Math.min(1, rings.length - 1)]?.targetLat ?? 0);
       }
-      camera.fov = name === "wide" ? 38 : name === "medium" ? 42 : 34;
+      camera.fov = name === "wide" ? 70 : name === "medium" ? 58 : 46;
       camera.updateProjectionMatrix();
       smoothPos.copy(camera.position);
       smoothLook.copy(camLook);
@@ -753,13 +809,13 @@
         camLook.lerp(ns.p.clone().addScaledVector(ns.binormal, nextRing.targetLat), 0.35);
       }
 
-      tmp2.copy(samp.tangent).multiplyScalar(-11.5);
-      tmp3.copy(samp.binormal).multiplyScalar(state.lateral * 0.25 + 1.8);
-      camPos.copy(tmp).add(tmp2).add(new THREE.Vector3(0, 3.4, 0)).add(tmp3);
+      tmp2.copy(samp.tangent).multiplyScalar(-14.5);
+      tmp3.copy(samp.binormal).multiplyScalar(state.lateral * 0.22 + 1.2);
+      camPos.copy(tmp).add(tmp2).add(new THREE.Vector3(0, 5.2, 0)).add(tmp3);
 
       if (shotMode === "ride") {
-        const fovBoost = (state.speed - BASE_SPEED) * 0.45;
-        camera.fov = THREE.MathUtils.lerp(camera.fov, 58 + fovBoost, 1 - Math.exp(-4 * dt));
+        const fovBoost = (state.speed - BASE_SPEED) * 0.35;
+        camera.fov = THREE.MathUtils.lerp(camera.fov, 66 + fovBoost, 1 - Math.exp(-4 * dt));
         camera.updateProjectionMatrix();
 
         const k = 1 - Math.exp(-5 * dt);
@@ -809,7 +865,7 @@
       updateRingGlow();
       animateWorld(timer.getElapsed());
       syncHud();
-      renderer.render(scene, camera);
+      composer.render();
       requestAnimationFrame(frame);
     }
 
@@ -823,6 +879,8 @@
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+      bloomPass.setSize(window.innerWidth, window.innerHeight);
     });
 
     resetRun();
@@ -873,7 +931,7 @@
       setProgress(u, ringIndex = 0) {
         state.u = THREE.MathUtils.clamp(u, 0, 0.96);
         state.rings = Math.min(ringIndex, RING_COUNT);
-        state.phase = "running";
+        state.phase = "run";
         camInit = false;
         updateRiderAndCamera(0.016);
       },
@@ -888,7 +946,6 @@
       finished: () => state.phase === "finished",
       gatesPassed: () => state.rings,
     };
-    window.__ZIPLINE__ = api;
     window.__zipline = api;
   </script>
 </body>
