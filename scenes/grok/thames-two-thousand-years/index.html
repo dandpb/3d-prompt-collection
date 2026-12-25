@@ -92,6 +92,7 @@
   <script>window.__thamesTwoThousandYears = window.__thamesTwoThousandYears || {};</script>
   <script type="module">
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 const state = { era: 0.93, booted: false, activity: 1 };
@@ -116,8 +117,25 @@ renderer.toneMappingExposure = 1.08;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xb4d4ec);
-scene.fog = new THREE.Fog(0xb8d4ef, 95, 340);
+function makeSkyGradient() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, "#5aa0d8");
+  grad.addColorStop(0.35, "#8ec4ec");
+  grad.addColorStop(0.62, "#c8e4f8");
+  grad.addColorStop(0.88, "#f0e6c8");
+  grad.addColorStop(1, "#e8c890");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 4, 512);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+scene.background = makeSkyGradient();
+scene.fog = new THREE.Fog(0xc8dce8, 88, 320);
 
 const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 500);
 const presets = {
@@ -142,8 +160,14 @@ applyCam(presets.wide);
 
 const hemi = new THREE.HemisphereLight(0xdcecff, 0x5a5040, 0.48);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff0d8, 1.2);
-sun.position.set(-55, 70, 35);
+const sun = new THREE.DirectionalLight(0xffe8c0, 1.45);
+sun.position.set(-48, 58, 42);
+const fill = new THREE.DirectionalLight(0xb8d8ff, 0.35);
+fill.position.set(30, 25, 60);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffcc88, 0.28);
+rim.position.set(20, 18, -50);
+scene.add(rim);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.near = 10;
@@ -166,9 +190,10 @@ scene.add(ground);
 
 /* --- River bend --- */
 const riverMat = new THREE.MeshStandardMaterial({
-  color: 0x2d7a9a,
-  metalness: 0.45,
-  roughness: 0.22,
+  color: 0x3a8aa8,
+  metalness: 0.55,
+  roughness: 0.18,
+  envMapIntensity: 0.6,
 });
 const riverGeo = new THREE.PlaneGeometry(160, 55, 48, 16);
 riverGeo.rotateX(-Math.PI / 2);
@@ -194,6 +219,14 @@ const quayPath = new THREE.Mesh(
 quayPath.position.set(-6, 1.5, 20);
 quayPath.receiveShadow = true;
 scene.add(quayPath);
+
+const roadStrip = new THREE.Mesh(
+  new THREE.BoxGeometry(58, 0.12, 3.2),
+  new THREE.MeshStandardMaterial({ color: 0x3a3835, roughness: 0.92 }),
+);
+roadStrip.position.set(-5, 1.62, 21.8);
+roadStrip.receiveShadow = true;
+scene.add(roadStrip);
 
 /* --- Anchors: St Paul's, bridge, skyline --- */
 const anchors = new THREE.Group();
@@ -231,26 +264,44 @@ anchors.add(stPaulsDome(2, -16, 1));
 
 function towerBridge() {
   const g = new THREE.Group();
-  const stone = new THREE.MeshStandardMaterial({ color: 0xaeb8c4, roughness: 0.7 });
-  const blue = new THREE.MeshStandardMaterial({ color: 0x4a90b8, roughness: 0.45 });
+  const stone = new THREE.MeshStandardMaterial({ color: 0x9aa8b8, roughness: 0.72 });
+  const blue = new THREE.MeshStandardMaterial({ color: 0x3d7a9e, metalness: 0.2, roughness: 0.4 });
   const deckY = 7.5;
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(42, 1.1, 6), blue);
-  deck.position.set(16, deckY, 2);
+  const bx = 16;
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(44, 1.2, 7), blue);
+  deck.position.set(bx, deckY, 2);
   deck.castShadow = true;
+  g.add(deck);
+  const upperWalk = new THREE.Mesh(new THREE.BoxGeometry(44, 0.5, 2.2), stone);
+  upperWalk.position.set(bx, deckY + 5.5, 2);
+  upperWalk.castShadow = true;
+  g.add(upperWalk);
   for (const side of [-1, 1]) {
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(4.5, 18, 4.5), stone);
-    tower.position.set(16 + side * 17, 9, 2);
+    const tx = bx + side * 17;
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(5, 19, 5), stone);
+    tower.position.set(tx, 9.5, 2);
     tower.castShadow = true;
     g.add(tower);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2, 5.2), blue);
-    top.position.set(16 + side * 17, 19.2, 2);
+    const batter = new THREE.Mesh(new THREE.BoxGeometry(5.8, 3, 5.8), stone);
+    batter.position.set(tx, 1.5, 2);
+    g.add(batter);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.4, 5.8), blue);
+    top.position.set(tx, 20.2, 2);
+    top.castShadow = true;
     g.add(top);
-    const cable = new THREE.Mesh(new THREE.BoxGeometry(0.25, 11, 0.25), stone);
-    cable.position.set(16 + side * 8.5, deckY + 5.5, 2);
-    cable.rotation.z = side * 0.22;
-    g.add(cable);
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(1.2, 2.8, 4), blue);
+    spire.position.set(tx, 22.8, 2);
+    g.add(spire);
+    for (let c = 0; c < 3; c++) {
+      const cable = new THREE.Mesh(new THREE.BoxGeometry(0.22, 10 + c * 0.5, 0.22), stone);
+      cable.position.set(bx + side * (4 + c * 5), deckY + 4.8, 2 + (c - 1) * 1.2);
+      cable.rotation.z = side * (0.18 + c * 0.04);
+      g.add(cable);
+    }
+    const pier = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.5, deckY, 8), stone);
+    pier.position.set(tx, deckY / 2, 2);
+    g.add(pier);
   }
-  g.add(deck);
   return g;
 }
 anchors.add(towerBridge());
@@ -271,13 +322,113 @@ const towerSpecs = [
   [22, -38, 3.5, 14],
   [46, -22, 2.5, 26],
 ];
+const windowEmissive = new THREE.MeshStandardMaterial({
+  color: 0xfff8e0,
+  emissive: 0xffd880,
+  emissiveIntensity: 0.85,
+  roughness: 0.35,
+});
+let totalWindows = 0;
+const windowSlots = [];
 for (const [x, z, w, h] of towerSpecs) {
-  const t = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), glassMat);
+  const t = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), glassMat.clone());
   t.position.set(x, h / 2, z);
   t.castShadow = true;
   skyline.add(t);
+  const rows = Math.floor(h / 1.8);
+  const cols = Math.floor(w / 0.85);
+  for (let r = 1; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      windowSlots.push({
+        x: x - w / 2 + 0.5 + c * 0.85,
+        y: 1.2 + r * 1.8,
+        z: z + w / 2 + 0.06,
+        sx: 0.35,
+        sy: 0.55,
+        sz: 0.08,
+        on: Math.random() > 0.35,
+      });
+      totalWindows++;
+    }
+  }
 }
+const towerWindows = new THREE.InstancedMesh(
+  new THREE.BoxGeometry(1, 1, 1),
+  windowEmissive,
+  totalWindows,
+);
+const winDummy = new THREE.Object3D();
+for (let i = 0; i < windowSlots.length; i++) {
+  const s = windowSlots[i];
+  winDummy.position.set(s.x, s.y, s.z);
+  winDummy.scale.set(s.sx, s.sy, s.sz);
+  winDummy.updateMatrix();
+  towerWindows.setMatrixAt(i, winDummy.matrix);
+  if (!s.on) towerWindows.setColorAt(i, new THREE.Color(0x223344));
+}
+towerWindows.instanceMatrix.needsUpdate = true;
+if (towerWindows.instanceColor) towerWindows.instanceColor.needsUpdate = true;
+skyline.add(towerWindows);
 anchors.add(skyline);
+
+const brickMat = new THREE.MeshStandardMaterial({ color: 0x7a4a38, roughness: 0.92 });
+const wharfBrick = new THREE.MeshStandardMaterial({ color: 0x6a5a48, roughness: 0.9 });
+const riversideWarehouses = new THREE.Group();
+const wharfSpecs = [
+  [-18, 14, 12, 5.5, 9],
+  [-28, 12, 10, 4, 7],
+  [32, 18, 14, 6, 8],
+  [38, 8, 11, 5, 6.5],
+  [8, 22, 16, 4.5, 5],
+  [-5, -22, 18, 5, 7],
+  [24, -24, 13, 4.5, 6],
+];
+for (const [x, z, w, h, d] of wharfSpecs) {
+  const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), brickMat);
+  block.position.set(x, h / 2 + 0.05, z);
+  block.castShadow = true;
+  block.receiveShadow = true;
+  riversideWarehouses.add(block);
+  const roof = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 0.3, 0.35, d + 0.3),
+    wharfBrick,
+  );
+  roof.position.set(x, h + 0.2, z);
+  riversideWarehouses.add(roof);
+}
+scene.add(riversideWarehouses);
+
+function createBusGeometry() {
+  const lower = new THREE.BoxGeometry(2.5, 1.2, 7.5);
+  lower.translate(0, 0.6, 0);
+  const upper = new THREE.BoxGeometry(2.35, 1.1, 7.1);
+  upper.translate(0, 1.75, 0);
+  const cab = new THREE.BoxGeometry(2.2, 0.5, 1.2);
+  cab.translate(0, 0.35, 3.9);
+  return mergeGeometries([lower, upper, cab]);
+}
+const busGeo = createBusGeometry();
+const busMat = new THREE.MeshStandardMaterial({ color: 0xc41e1e, roughness: 0.55, metalness: 0.15 });
+const buses = new THREE.InstancedMesh(busGeo, busMat, 6);
+buses.castShadow = true;
+const busDummy = new THREE.Object3D();
+const busRoutes = [
+  [-22, 1.85, 21.5, 0],
+  [-8, 1.85, 21.5, 0.04],
+  [4, 1.85, 21.2, -0.02],
+  [18, 1.85, 20.8, 0.06],
+  [-14, 1.85, 19.8, Math.PI],
+  [10, 1.85, 19.5, Math.PI + 0.1],
+];
+for (let i = 0; i < busRoutes.length; i++) {
+  const [x, y, z, ry] = busRoutes[i];
+  busDummy.position.set(x, y, z);
+  busDummy.rotation.y = ry;
+  busDummy.updateMatrix();
+  buses.setMatrixAt(i, busDummy.matrix);
+}
+buses.instanceMatrix.needsUpdate = true;
+scene.add(buses);
 
 /* --- Era layers (grounded instancing) --- */
 function mulberry32(seed) {
@@ -408,28 +559,69 @@ for (let i = 0; i < 4; i++) {
 const crowd = new THREE.InstancedMesh(
   new THREE.CapsuleGeometry(0.22, 0.55, 4, 8),
   new THREE.MeshStandardMaterial({ color: 0x446688, roughness: 0.8 }),
-  180,
+  260,
 );
 crowd.castShadow = true;
-placeOnGround(crowd, 180, 1.0, {
+placeOnGround(crowd, 260, 1.0, {
   ox: -6, oz: 20, x: 48, z: 4, yBase: 1.55,
   sxMin: 0.9, sxMax: 1.15, syMin: 0.85, syMax: 1.2, szMin: 0.9, szMax: 1.1,
   hue0: 0.55, hueSpan: 0.15,
 }, mulberry32(9));
 scene.add(crowd);
 
+const lampposts = new THREE.InstancedMesh(
+  new THREE.CylinderGeometry(0.08, 0.1, 3.2, 6),
+  new THREE.MeshStandardMaterial({ color: 0x3a3a38, roughness: 0.7, metalness: 0.4 }),
+  14,
+);
+placeOnGround(lampposts, 14, 3.2, {
+  ox: -6, oz: 19.5, x: 52, z: 2, yBase: 1.55,
+  sxMin: 1, sxMax: 1, syMin: 1, syMax: 1.1, szMin: 1, szMax: 1,
+  hue0: 0, hueSpan: 0,
+}, mulberry32(11));
+scene.add(lampposts);
+
 /* Boats on river */
-const boats = [];
-const boatColors = [0xc83838, 0x2a8a8a, 0xe8c040];
-for (let i = 0; i < 5; i++) {
+function makeBoatHull(w, color, cabin) {
+  const g = new THREE.Group();
   const hull = new THREE.Mesh(
-    new THREE.BoxGeometry(4.5, 0.9, 1.6),
-    new THREE.MeshStandardMaterial({ color: boatColors[i % 3], roughness: 0.6 }),
+    new THREE.BoxGeometry(w, 0.85, w * 0.38),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.1 }),
   );
-  hull.position.set(6 + i * 7, 0.55, -4 + (i % 2) * 6);
+  hull.position.y = 0.4;
   hull.castShadow = true;
-  scene.add(hull);
-  boats.push({ mesh: hull, phase: i * 1.7, speed: 0.35 + i * 0.05 });
+  g.add(hull);
+  if (cabin) {
+    const cab = new THREE.Mesh(
+      new THREE.BoxGeometry(w * 0.55, 0.65, w * 0.32),
+      new THREE.MeshStandardMaterial({ color: 0xf0f4f8, roughness: 0.45 }),
+    );
+    cab.position.set(-w * 0.12, 0.95, 0);
+    cab.castShadow = true;
+    g.add(cab);
+  }
+  return g;
+}
+const boats = [];
+const boatDefs = [
+  { x: 2, z: -8, w: 5, c: 0xc83838, cabin: false, phase: 0, sp: 0.32 },
+  { x: 10, z: -2, w: 6.5, c: 0xf2f6fa, cabin: true, phase: 1.2, sp: 0.28 },
+  { x: 18, z: -6, w: 4.5, c: 0x2a8a8a, cabin: false, phase: 2.4, sp: 0.38 },
+  { x: 26, z: -3, w: 7, c: 0xe8c040, cabin: true, phase: 0.8, sp: 0.25 },
+  { x: 34, z: -9, w: 5, c: 0x883838, cabin: false, phase: 3.1, sp: 0.35 },
+  { x: -4, z: 4, w: 4, c: 0x4466aa, cabin: false, phase: 1.9, sp: 0.3 },
+  { x: 8, z: 5, w: 5.5, c: 0xdd5533, cabin: false, phase: 4.2, sp: 0.33 },
+  { x: 22, z: 3, w: 6, c: 0xf8f8ff, cabin: true, phase: 2.7, sp: 0.27 },
+  { x: 40, z: -1, w: 4.8, c: 0x338866, cabin: false, phase: 0.5, sp: 0.36 },
+  { x: 14, z: -12, w: 3.5, c: 0xaa6644, cabin: false, phase: 5, sp: 0.4 },
+  { x: 30, z: -14, w: 5.2, c: 0x224488, cabin: true, phase: 1.5, sp: 0.29 },
+  { x: 46, z: -7, w: 4.2, c: 0xcc2222, cabin: false, phase: 3.8, sp: 0.34 },
+];
+for (const def of boatDefs) {
+  const grp = makeBoatHull(def.w, def.c, def.cabin);
+  grp.position.set(def.x, 0.15, def.z);
+  scene.add(grp);
+  boats.push({ group: grp, homeX: def.x, phase: def.phase, speed: def.sp });
 }
 
 function smoothstep(e0, e1, x) {
@@ -476,6 +668,18 @@ function applyEra(t) {
     }
     mat.opacity = 0.35 + 0.65 * w.modern;
   });
+  riversideWarehouses.visible = w.modern > 0.12 || w.victorian > 0.25;
+  riversideWarehouses.traverse((obj) => {
+    if (!obj.isMesh || !obj.material || Array.isArray(obj.material)) return;
+    const mat = obj.material;
+    if (mat.userData.baseOpacity === undefined) {
+      mat.userData.baseOpacity = 1;
+      mat.transparent = true;
+    }
+    const mix = Math.min(1, w.modern * 1.2 + w.victorian * 0.5);
+    mat.opacity = 0.25 + 0.75 * mix;
+  });
+  buses.visible = w.modern > 0.2;
 
   const day = 0.55 + w.modern * 0.35 + w.victorian * 0.2 - w.blitz * 0.35 - w.fire * 0.1;
   sun.intensity = 0.7 + day * 0.65;
@@ -538,9 +742,21 @@ function tick() {
   const time = clock.getElapsedTime();
   animateRiver(time);
   for (const b of boats) {
-    b.mesh.position.x = 6 + ((time * b.speed * state.activity + b.phase) % 48);
-    b.mesh.position.y = 0.52 + Math.sin(time * 2 + b.phase) * 0.04;
+    b.group.position.x =
+      b.homeX + ((time * b.speed * state.activity * 3 + b.phase * 2) % 36) - 12;
+    b.group.position.y = 0.12 + Math.sin(time * 2 + b.phase) * 0.05;
+    b.group.rotation.z = Math.sin(time * 1.5 + b.phase) * 0.02;
   }
+  const busMotion = new THREE.Object3D();
+  for (let bi = 0; bi < busRoutes.length; bi++) {
+    const [bx0, by, bz, bry] = busRoutes[bi];
+    const drift = Math.sin(time * 0.4 + bi) * 1.5;
+    busMotion.position.set(bx0 + drift * 0.15, by, bz);
+    busMotion.rotation.y = bry;
+    busMotion.updateMatrix();
+    buses.setMatrixAt(bi, busMotion.matrix);
+  }
+  buses.instanceMatrix.needsUpdate = true;
   for (let i = 0; i < searchCones.length; i++) {
     searchCones[i].rotation.y = time * 0.35 + i * 0.8;
   }
