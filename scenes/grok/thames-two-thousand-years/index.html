@@ -557,15 +557,16 @@ for (let i = 0; i < 4; i++) {
 
 /* Crowd on embankment */
 const crowd = new THREE.InstancedMesh(
-  new THREE.CapsuleGeometry(0.22, 0.55, 4, 8),
-  new THREE.MeshStandardMaterial({ color: 0x446688, roughness: 0.8 }),
-  260,
+  new THREE.CapsuleGeometry(0.28, 0.65, 5, 8),
+  new THREE.MeshStandardMaterial({ color: 0x5566aa, roughness: 0.75 }),
+  320,
 );
+crowd.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(320 * 3), 3);
 crowd.castShadow = true;
-placeOnGround(crowd, 260, 1.0, {
-  ox: -6, oz: 20, x: 48, z: 4, yBase: 1.55,
-  sxMin: 0.9, sxMax: 1.15, syMin: 0.85, syMax: 1.2, szMin: 0.9, szMax: 1.1,
-  hue0: 0.55, hueSpan: 0.15,
+placeOnGround(crowd, 320, 1.2, {
+  ox: -4, oz: 24, x: 52, z: 5, yBase: 1.58,
+  sxMin: 1.05, sxMax: 1.35, syMin: 1, syMax: 1.35, szMin: 1, szMax: 1.2,
+  hue0: 0.5, hueSpan: 0.22,
 }, mulberry32(9));
 scene.add(crowd);
 
