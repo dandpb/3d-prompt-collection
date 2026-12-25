@@ -1,0 +1,22 @@
+{
+  "steps": [
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.reset(); api.autopilot(false); api.setProgress(0.06, 0); api.preset('wide'); api.photo(true);",
+      "waitMs": 2400
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "api.photo(false); api.reset(); api.autopilot(true);",
+      "waitMs": 11000
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.setProgress(0.38, 1); api.preset('detail'); api.photo(true);",
+      "waitMs": 1600
+    }
+  ]
+}
