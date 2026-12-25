@@ -3,8 +3,8 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.setCoupling(0.35); api.preset('hero'); document.body.classList.add('photo');",
-      "waitMs": 2800
+      "source": "api.setCoupling(1); api.preset('hero'); document.body.classList.add('photo');",
+      "waitMs": 5200
     },
     {
       "name": "medium_section",

@@ -95,13 +95,15 @@ const HILL_W = 90;
 const HILL_D = 70;
 
 function hillY(x, z) {
-  return (
+  let h =
     4 +
     0.022 * (x * 0.6 + 8) ** 2 -
     0.008 * (z + 12) ** 2 +
     Math.sin(x * 0.07) * 1.4 +
-    Math.cos(z * 0.09) * 1.1
-  );
+    Math.cos(z * 0.09) * 1.1;
+  const clearing = Math.exp(-(x * x) / 420 - (z + 10) * (z + 10) / 180);
+  h *= 1 - clearing * 0.9;
+  return h;
 }
 
 const canvas = document.createElement("canvas");
@@ -115,11 +117,11 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.78;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x1a2248, 0.012);
+scene.fog = new THREE.FogExp2(0x3a2868, 0.016);
 
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.15, 260);
 const presets = {
-  hero: { pos: new THREE.Vector3(42, 26, 48), target: new THREE.Vector3(0, 8, -8) },
+  hero: { pos: new THREE.Vector3(-6, 20, 38), target: new THREE.Vector3(-4, 4, -22) },
   trail: { pos: new THREE.Vector3(6, 5.5, 14), target: new THREE.Vector3(-4, 6, -6) },
   creek: { pos: new THREE.Vector3(-28, 7, 22), target: new THREE.Vector3(-8, 5, 0) },
   ridge: { pos: new THREE.Vector3(0, 38, 62), target: new THREE.Vector3(0, 10, -10) },
@@ -162,9 +164,11 @@ function makeSky() {
         c = mix(c, mid, smoothstep(0.02, 0.35, h));
         c = mix(c, top, smoothstep(0.25, 0.92, h));
         float star = 0.0;
-        if(h > 0.2){
-          float s = fract(sin(dot(floor(vDir.xz * 180.0), vec2(12.9898,78.233))) * 43758.5453);
-          star = step(0.992, s) * (0.35 + 0.65 * s);
+        if(h > 0.22){
+          vec2 sp = floor(vDir.xz * 220.0);
+          float s = fract(sin(dot(sp, vec2(12.9898,78.233))) * 43758.5453);
+          float pt = step(0.9935, s);
+          star = pt * smoothstep(0.028, 0.0, length(fract(vDir.xz * 220.0) - 0.5));
         }
         gl_FragColor = vec4(c + star, 1.0);
       }`,
@@ -217,8 +221,12 @@ const rng = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 const rand = rng(56);
 
 for (let t = 0; t < 140; t++) {
-  const x = (rand() - 0.5) * HILL_W;
-  const z = (rand() - 0.5) * HILL_D - 8;
+  let x = (rand() - 0.5) * HILL_W;
+  let z = (rand() - 0.5) * HILL_D - 8;
+  if (z > 8 && Math.abs(x) < 22) {
+    x = (rand() - 0.5) * HILL_W;
+    z = (rand() - 0.5) * HILL_D - 28;
+  }
   if (Math.hypot(x * 0.7, z + 20) < 6) continue;
   const y = hillY(x, z);
   const h = 9 + rand() * 14;
@@ -257,11 +265,17 @@ fernMesh.instanceMatrix.needsUpdate = true;
 scene.add(fernMesh);
 
 const creek = new THREE.Mesh(
-  new THREE.PlaneGeometry(22, 4, 1, 1),
-  new THREE.MeshStandardMaterial({ color: 0x1a3040, metalness: 0.7, roughness: 0.15 }),
+  new THREE.PlaneGeometry(28, 4.5, 1, 1),
+  new THREE.MeshStandardMaterial({
+    color: 0x2a4a58,
+    metalness: 0.85,
+    roughness: 0.08,
+    emissive: 0x1a3040,
+    emissiveIntensity: 0.15,
+  }),
 );
 creek.rotation.x = -Math.PI / 2;
-creek.position.set(-12, hillY(-12, 6) + 0.05, 8);
+creek.position.set(-10, hillY(-10, 4) + 0.08, 2);
 scene.add(creek);
 
 const mistMat = new THREE.MeshBasicMaterial({
@@ -342,16 +356,24 @@ function makeFlyGeometry(n) {
 }
 
 const flyMat = new THREE.ShaderMaterial({
-  uniforms: { uGlobal: { value: 1 } },
+  uniforms: {
+    uGlobal: { value: 1 },
+    uTime: { value: 0 },
+    uWave: { value: new THREE.Vector2(0.55, 0.9).normalize() },
+  },
   vertexShader: `
     attribute float aPhase;
     attribute float aRebel;
     uniform float uGlobal;
+    uniform float uTime;
+    uniform vec2 uWave;
     varying float vGlow;
     void main(){
+      float waveFront = dot(position.xz, uWave) * 0.11 - uTime * 2.2;
+      float waveBand = pow(max(0.0, sin(waveFront)), 4.0);
       float pulse = pow(max(0.0, sin(aPhase)), 3.0);
       float rebelMix = mix(0.4, 1.0, aRebel);
-      vGlow = pulse * rebelMix * uGlobal;
+      vGlow = pulse * rebelMix * uGlobal * (0.35 + 0.65 * waveBand);
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
       gl_Position = projectionMatrix * mv;
       float dist = max(-mv.z, 1.0);
@@ -542,6 +564,7 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   stepFlies(dt);
+  flyMat.uniforms.uTime.value = performance.now() * 0.001;
   syncPct.textContent = String(Math.round(orderR * 100));
   scene.children.forEach((ch) => {
     if (ch.userData.drift) ch.position.x = Math.sin(performance.now() * 0.0002 * ch.userData.drift) * 4;
