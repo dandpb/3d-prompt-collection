@@ -1,10 +1,22 @@
 {
   "steps": [
-    { "name": "first_frame", "type": "evaluate", "source": "", "waitMs": 400 },
-    { "name": "overview", "type": "evaluate", "source": "api.setCutaway(false); api.overview();", "waitMs": 900 },
-    { "name": "landmark_bridge", "type": "evaluate", "source": "api.setSwitch(false); api.preset('bridge');", "waitMs": 2200 },
-    { "name": "station_follow", "type": "evaluate", "source": "api.preset('station'); api.follow(0);", "waitMs": 1600 },
-    { "name": "fast_loop", "type": "evaluate", "source": "api.setSwitch(true); api.setSpeed(140);", "waitMs": 2500 },
-    { "name": "london_final", "type": "evaluate", "source": "api.setCutaway(false); api.preset('bridge'); api.setSpeed(95); document.body.classList.add('photo');", "waitMs": 2000 }
+    {
+      "name": "wide_establishing",
+      "type": "evaluate",
+      "source": "api.setCutaway(true); api.overview(); document.body.classList.add('photo');",
+      "waitMs": 2800
+    },
+    {
+      "name": "medium_section",
+      "type": "evaluate",
+      "source": "document.body.classList.remove('photo'); api.setSwitch(true); api.setSpeed(115); api.preset('bridge');",
+      "waitMs": 4500
+    },
+    {
+      "name": "detail_cut",
+      "type": "evaluate",
+      "source": "api.setCutaway(true); api.preset('tunnel'); api.follow(0);",
+      "waitMs": 3200
+    }
   ]
 }
