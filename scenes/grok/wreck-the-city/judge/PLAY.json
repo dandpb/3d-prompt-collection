@@ -10,11 +10,11 @@
   },
   "fps": {
     "samples": [
-      6,
-      7,
-      7
+      4,
+      4,
+      4
     ],
-    "median": 7
+    "median": 4
   },
   "goalReached": true,
   "hookState": {
@@ -36,7 +36,8 @@
     "scrub": "[function]",
     "resumeLive": "[function]",
     "resetCity": "[function]",
-    "resetCamera": "[function]"
+    "resetCamera": "[function]",
+    "preset": "[function]"
   },
   "screenshots": [
     {

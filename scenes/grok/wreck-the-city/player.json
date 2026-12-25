@@ -3,20 +3,20 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.restorePristine ? api.restorePristine() : (api.resetCity && api.resetCity()); api.resetCamera && api.resetCamera(); const h=document.getElementById('hud'); if(h) h.style.visibility='hidden';",
-      "waitMs": 2400
+      "source": "api.restorePristine(); api.preset('wide'); const h=document.getElementById('hud'); if(h) h.style.visibility='hidden'; document.body.classList.add('photo');",
+      "waitMs": 2800
     },
     {
       "name": "medium_section",
       "type": "evaluate",
-      "source": "const h=document.getElementById('hud'); if(h) h.style.visibility=''; api.demolish && api.demolish();",
-      "waitMs": 3200
+      "source": "document.body.classList.remove('photo'); const h=document.getElementById('hud'); if(h) h.style.visibility=''; api.preset('crane'); api.demolish();",
+      "waitMs": 3800
     },
     {
       "name": "detail_cut",
       "type": "evaluate",
-      "source": "api.strike && api.strike('glass');",
-      "waitMs": 2200
+      "source": "api.preset('street'); api.strike('glass');",
+      "waitMs": 2600
     }
   ]
 }

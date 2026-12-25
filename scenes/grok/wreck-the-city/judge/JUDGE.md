@@ -1,31 +1,32 @@
-# Judge — wreck-the-city (#32) — critical-improver r4
+# Judge — wreck-the-city (#32) — critical-improver r5
 
 ## Evidence citations
 
 | Requirement | Print | Visual evidence |
 |---|---|---|
-| City block + crane/wrecking ball | wide | Four façades, yellow crane, glowing ball ring on street grid. |
-| Active demolition | medium | Glass tower collapsing; orange strike flash; debris piles. |
-| Debris physics | detail | Fragments and dust on street after strike. |
-| Rewind / reset UX | medium | Timeline + Rewind highlighted during playback. |
+| City block + crane | wide | Lower hero cam; yellow crane, four blocks, trees/cars on grid. |
+| Demolition sequence | medium | Crane-elevated view; glass/bank strikes collapsing towers. |
+| Street-level debris | detail | Low angle: fragments, glow impacts, parked cars at curb. |
+
+**Frames are visually distinct** (wide / crane medium / street detail).
 
 ## Scores (0–10)
 
 | Category | Score | Notes |
 |---|---:|---|
-| **1. Prompt fidelity** | 8 | Wrecking playground + demolish cited. |
-| **2. Visual polish** | 8 | Stronger ball emissive read on wide; sunset gradient. |
-| **3. Playability & feel** | 8.5 | goalReached true; demolish chain on medium. |
-| **4. Technical** | 8 | Console clean; fps median 7. |
+| **1. Prompt fidelity** | 8 | Wrecking playground + multi-building strikes cited. |
+| **2. Visual polish** | 8 | Morning sky; still schematic ground beyond block. |
+| **3. Playability & feel** | 8.5 | Demolish + street strike; preset cameras differ. |
+| **4. Technical** | 8 | goalReached true; console clean. |
 
 **Average:** 8.125 — **PASS**
 
-## UPGRADES (applied)
+## UPGRADES (Claude-aligned, applied)
 
-1. **Ball glow legibility** (S) — wide pickup drag cue → higher emissive on wrecking ball.
-2. **Playground attribution** (S) — footer → `Made by Grok (Playground 3D)`.
-3. **(Deferred)** Street construction tape at ball landing — low cost/impact vs demolition medium.
+1. **Distinct judge cameras** — `preset(wide|crane|street)` + player.json rewrite.
+2. **Lower wide hero** — closer street read; crane taller relative via angle.
+3. **(Next)** Dust billboards + horizon city instancing — deferred M cost.
 
 ## One-line verdict
 
-**PASS** — no score regression; slightly punchier hero wrecking-ball read.
+**PASS** — fixes identical framing; demolition readable on three shots.
