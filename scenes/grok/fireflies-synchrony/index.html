@@ -121,7 +121,7 @@ scene.fog = new THREE.FogExp2(0x3a2868, 0.016);
 
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.15, 260);
 const presets = {
-  hero: { pos: new THREE.Vector3(-6, 20, 38), target: new THREE.Vector3(-4, 4, -22) },
+  hero: { pos: new THREE.Vector3(0, 22, 44), target: new THREE.Vector3(0, 3, -26) },
   trail: { pos: new THREE.Vector3(6, 5.5, 14), target: new THREE.Vector3(-4, 6, -6) },
   creek: { pos: new THREE.Vector3(-28, 7, 22), target: new THREE.Vector3(-8, 5, 0) },
   ridge: { pos: new THREE.Vector3(0, 38, 62), target: new THREE.Vector3(0, 10, -10) },
@@ -165,10 +165,11 @@ function makeSky() {
         c = mix(c, top, smoothstep(0.25, 0.92, h));
         float star = 0.0;
         if(h > 0.22){
-          vec2 sp = floor(vDir.xz * 220.0);
-          float s = fract(sin(dot(sp, vec2(12.9898,78.233))) * 43758.5453);
-          float pt = step(0.9935, s);
-          star = pt * smoothstep(0.028, 0.0, length(fract(vDir.xz * 220.0) - 0.5));
+          vec2 cell = floor(vDir.xz * 200.0);
+          float s = fract(sin(dot(cell, vec2(12.9898,78.233))) * 43758.5453);
+          vec2 uv = fract(vDir.xz * 200.0) - 0.5;
+          float dotStar = smoothstep(0.22, 0.0, length(uv));
+          star = step(0.992, s) * dotStar * (0.45 + 0.55 * s);
         }
         gl_FragColor = vec4(c + star, 1.0);
       }`,
@@ -196,7 +197,7 @@ function forestTex(seed) {
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(HILL_W * 2, HILL_D * 2, 80, 60),
   new THREE.MeshStandardMaterial({
-    color: 0x1a2a16,
+    color: 0x2a3a28,
     map: forestTex(0),
     roughness: 0.92,
     metalness: 0,
@@ -223,9 +224,8 @@ const rand = rng(56);
 for (let t = 0; t < 140; t++) {
   let x = (rand() - 0.5) * HILL_W;
   let z = (rand() - 0.5) * HILL_D - 8;
-  if (z > 8 && Math.abs(x) < 22) {
-    x = (rand() - 0.5) * HILL_W;
-    z = (rand() - 0.5) * HILL_D - 28;
+  if (z > -2) {
+    z = -10 - rand() * (HILL_D * 0.55);
   }
   if (Math.hypot(x * 0.7, z + 20) < 6) continue;
   const y = hillY(x, z);
