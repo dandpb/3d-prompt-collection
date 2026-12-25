@@ -1,0 +1,15 @@
+{
+  "name": "ancient-rome-voxel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "python3 -m http.server 8792 --bind 127.0.0.1",
+    "play": "node ../../../tools/player/play.mjs --scene ancient-rome-voxel",
+    "brief": "node ../../../tools/player/write-judge-brief.mjs --scene ancient-rome-voxel"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}
