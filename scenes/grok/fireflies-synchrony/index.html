@@ -224,8 +224,8 @@ const rand = rng(56);
 for (let t = 0; t < 140; t++) {
   let x = (rand() - 0.5) * HILL_W;
   let z = (rand() - 0.5) * HILL_D - 8;
-  if (z > -2) {
-    z = -10 - rand() * (HILL_D * 0.55);
+  if (z > -6) {
+    z = -14 - rand() * (HILL_D * 0.5);
   }
   if (Math.hypot(x * 0.7, z + 20) < 6) continue;
   const y = hillY(x, z);
