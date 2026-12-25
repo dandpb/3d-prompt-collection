@@ -17,7 +17,7 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | 2 | ancient-rome-voxel | `grok/ancient-rome-voxel` | #18 | — | — | — | — | — | WIP | revisão wide (Circus sul, Tibre, sem tábuas) |
 | 3 | seven-wonders-horizon | `grok/seven-wonders-horizon` | #17 | — | — | — | — | — | — | **travado** (deck/aerial não passam must-haves) |
 | 40 | giza-sandboard | `grok/giza-sandboard` | TBD | 8 | 8 | 8 | 8 | 8.0 | 8.0→8.0 detail≠oásis | `85e947c` | **closed** |
-| 41 | amazon-zipline | `grok/amazon-zipline` | [#9](https://github.com/dandpb/3d-prompt-collection/pull/9) | 8 | 8 | 8.5 | 7.5 | 8.0 | 3 | PASS |
+| 41 | amazon-zipline | `grok/amazon-zipline` | [#9](https://github.com/dandpb/3d-prompt-collection/pull/9) | 8 | 8 | 8.5 | 7.5 | 8.0 | PG3D wide cam | `53ad43a` | PASS |
 | 42 | ride-the-firework | `grok/ride-the-firework` | [#15](https://github.com/dandpb/3d-prompt-collection/pull/15) | 8 | 8.5 | 8.5 | 7.5 | 8.125 | 8.125→8.125 | `a8bdb8e` | PASS |
 | 45 | starry-night | `grok/starry-night` | TBD | 8.5 | 8 | 8 | 8 | 8.125 | PG3D crit. | `5caca45` | PASS |
 
