@@ -25,7 +25,7 @@
   </script>
 </head>
 <body>
-  <div class="made-by">made by Grok</div>
+  <div class="made-by">Made by Grok (Playground 3D)</div>
   <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -86,11 +86,16 @@ function curl(x, y, z, t) {
 }
 
 function spiralBias(x, y) {
-  const cx = x + 2;
-  const cy = y - 14;
-  const r = Math.hypot(cx, cy);
-  const ang = Math.atan2(cy, cx) + r * 0.22;
-  return { tx: -Math.sin(ang) * 0.35, ty: Math.cos(ang) * 0.35 };
+  const left = x < 2;
+  const cx = left ? -5 : 8;
+  const cy = y - 15;
+  const dx = x - cx;
+  const dy = y - cy;
+  const r = Math.hypot(dx, dy);
+  const twist = left ? 0.26 : -0.24;
+  const ang = Math.atan2(dy, dx) + r * twist;
+  const w = 0.32 * (0.65 + Math.min(r, 18) / 24);
+  return { tx: -Math.sin(ang) * w, ty: Math.cos(ang) * w };
 }
 
 function flowTangent(x, y) {
@@ -347,10 +352,38 @@ function buildHills() {
   return bundle;
 }
 
-function addStarHalos(parent, layers = 5) {
+function terrainH(x, z) {
+  return (
+    1.2 +
+    Math.sin(x * 0.09) * 1.6 +
+    Math.cos(z * 0.11) * 1.1 +
+    Math.sin((x + z) * 0.06) * 0.7
+  );
+}
+
+function buildTerrain() {
+  const geo = new THREE.PlaneGeometry(74, 46, 44, 28);
+  const pos = geo.attributes.position;
+  for (let v = 0; v < pos.count; v++) {
+    const x = pos.getX(v);
+    const z = pos.getZ(v);
+    pos.setY(v, terrainH(x, z - 9));
+  }
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshStandardMaterial({ color: 0x2a4a78, roughness: 0.94, metalness: 0 }),
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(0, -0.35, -9);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function addStarHalos(parent, layers = 3) {
   for (let k = 0; k < layers; k++) {
-    const inner = 0.55 + k * 0.55;
-    const outer = inner + 0.38;
+    const inner = 0.45 + k * 0.38;
+    const outer = inner + 0.28;
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(inner, outer, 36),
       new THREE.MeshBasicMaterial({
@@ -368,8 +401,8 @@ function addStarHalos(parent, layers = 5) {
 
 function buildVillage() {
   const g = new THREE.Group();
-  const houseMat = new THREE.MeshStandardMaterial({ color: 0x1e2848, roughness: 0.92, metalness: 0 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x252f58, roughness: 0.85, metalness: 0 });
+  const houseMat = new THREE.MeshStandardMaterial({ color: 0x3a4878, roughness: 0.9, metalness: 0 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x6a4030, roughness: 0.82, metalness: 0 });
   const winMat = new THREE.MeshStandardMaterial({
     color: PALETTE.window,
     emissive: PALETTE.window,
@@ -389,17 +422,18 @@ function buildVillage() {
     [6.8, 0, -6.9, 1.25, 1, 1.1],
   ];
   for (const [x, y, z, w, h, d] of rows) {
+    const base = terrainH(x, z + 9);
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), houseMat);
-    body.position.set(x, y + h * 0.5, z);
+    body.position.set(x, base + y + h * 0.5, z);
     g.add(body);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.72, 0.48, 4), roofMat);
-    roof.position.set(x, y + h + 0.24, z);
+    roof.position.set(x, base + y + h + 0.24, z);
     roof.rotation.y = Math.PI * 0.25;
     g.add(roof);
     const winGeo = new THREE.PlaneGeometry(0.22, 0.28);
     for (const wx of [-0.32, 0.32]) {
       const win = new THREE.Mesh(winGeo, winMat);
-      win.position.set(x + wx, y + h * 0.42, z + d * 0.52);
+      win.position.set(x + wx, base + y + h * 0.42, z + d * 0.52);
       g.add(win);
     }
   }
@@ -413,9 +447,9 @@ function buildVillage() {
   const spire = new THREE.Mesh(new THREE.ConeGeometry(0.4, 2, 4), roofMat);
   spire.position.y = 6.2;
   church.add(spire);
-  church.position.set(0, 0, -8.2);
+  church.position.set(0, terrainH(0, -8.2 + 9), -8.2);
   g.add(church);
-  g.position.set(0, 2.4, -1.5);
+  g.position.set(0, 0, -1.5);
   g.scale.setScalar(1.55);
   return g;
 }
@@ -423,7 +457,7 @@ function buildVillage() {
 function buildCelestial() {
   const g = new THREE.Group();
   const moonG = new THREE.Group();
-  moonG.position.set(14, 24, -10);
+  moonG.position.set(12, 21.5, -10);
   const moonCore = new THREE.Mesh(
     new THREE.SphereGeometry(1.55, 28, 28),
     new THREE.MeshBasicMaterial({ color: 0xff9922 }),
@@ -458,12 +492,13 @@ function buildCelestial() {
   for (const [x, y, z] of starData) {
     const starG = new THREE.Group();
     starG.position.set(x, y, z);
+    starG.userData.isStar = true;
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.42, 14, 14),
+      new THREE.SphereGeometry(0.38, 12, 12),
       new THREE.MeshBasicMaterial({ color: 0xfff4a8 }),
     );
     starG.add(core);
-    addStarHalos(starG, 5);
+    addStarHalos(starG, 3);
     g.add(starG);
   }
   g.userData.moon = moonG;
@@ -477,12 +512,12 @@ renderer.setClearColor(0x080f20);
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x122856, 0.0048);
+scene.fog = new THREE.FogExp2(0x1a3260, 0.0055);
 
 const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 280);
 const paintingCamera = {
-  position: new THREE.Vector3(0.8, 5.6, 20),
-  target: new THREE.Vector3(0, 10.2, -6.5),
+  position: new THREE.Vector3(1.2, 4.8, 23),
+  target: new THREE.Vector3(0, 9.5, -7),
 };
 camera.position.copy(paintingCamera.position);
 
@@ -511,6 +546,8 @@ scene.add(underpaint);
 const skyStrokes = initStrokeInstances(6200, 0);
 fillSkyStrokes(skyStrokes);
 scene.add(skyStrokes.mesh);
+
+scene.add(buildTerrain());
 
 const hills = buildHills();
 scene.add(hills.mesh);
@@ -555,9 +592,9 @@ function animate() {
   const moon = celestial.userData.moon;
   if (moon) moon.rotation.z = Math.sin(t * 0.35) * 0.06;
   celestial.children.forEach((child) => {
+    if (child.userData?.isStar) return;
     if (child !== moon) child.lookAt(camera.position);
   });
-  if (moon) moon.lookAt(camera.position);
   controls.update();
   renderer.render(scene, camera);
   frameCount++;
