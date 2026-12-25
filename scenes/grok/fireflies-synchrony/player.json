@@ -3,7 +3,7 @@
     {
       "name": "wide_warmup",
       "type": "evaluate",
-      "source": "api.setCoupling(1); api.setDensity(1); api.preset('hero');",
+      "source": "api.setCoupling(1); api.setDensity(0.76); api.preset('hero');",
       "screenshot": false,
       "waitMs": 3200
     },
