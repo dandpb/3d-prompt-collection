@@ -1,0 +1,9 @@
+{"t":0,"event":"navigate","url":"http://127.0.0.1:9160/index.html"}
+{"t":1798152012045,"event":"ready"}
+{"t":1798152031214,"event":"screenshot","label":"wide_establishing"}
+{"t":1798152047550,"event":"screenshot","label":"medium_section"}
+{"t":1798152062790,"event":"screenshot","label":"detail_cut"}
+
+--- console ---
+warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.
+warning: THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead.

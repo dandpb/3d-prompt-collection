@@ -130,7 +130,7 @@
   </script>
 </head>
 <body>
-  <div id="madeby">made by Grok</div>
+  <div id="madeby">Made by Grok (Playground 3D)</div>
   <div id="trailer">Made-by: Grok (Playground 3D)</div>
   <div id="labels"></div>
   <div id="hud">
@@ -296,6 +296,9 @@ function buildLondonEye(parent, x, z) {
   const legMat = new THREE.MeshStandardMaterial({ color: COL.white, metalness: 0.25, roughness: 0.45 });
 
   const wheel = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(10, 0.38, 10, 40), rimMat);
+  rim.castShadow = true;
+  wheel.add(rim);
   const spokes = 20;
   for (let i = 0; i < spokes; i++) {
     const ang = (i / spokes) * Math.PI * 2;
@@ -328,6 +331,8 @@ function buildTowerBridgeStatic(pool, ox, oz) {
     pool.addBox(tx - 1, 14, oz - 4, 6, 4, 6, COL.bridge);
     pool.addBox(tx, 6, oz - 5, 4, 2, 6, COL.bridge);
   }
+  pool.addBox(ox + 4, 15, oz - 4, 12, 1, 4, COL.bridgeWhite);
+  for (let sx = ox + 5; sx <= ox + 14; sx += 3) pool.addBrick(sx, 16, oz - 2, COL.white);
 }
 
 /** @param {THREE.Group} animRoot */
@@ -372,6 +377,7 @@ function buildStPauls(pool, ox, oz) {
   }
   pool.addBox(ox + 4, 19, oz + 4, 4, 4, 4, COL.cream);
   pool.addBrick(ox + 5, 23, oz + 5, COL.gold);
+  return { ox, oz };
 }
 
 /** @param {BrickPool} pool */
@@ -636,6 +642,9 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -650,7 +659,7 @@ controls.maxDistance = 160;
 controls.maxPolarAngle = Math.PI * 0.48;
 
 const presets = {
-  hero: { pos: new THREE.Vector3(54, 46, 50), target: new THREE.Vector3(0, 5, 0) },
+  hero: { pos: new THREE.Vector3(32, 34, 38), target: new THREE.Vector3(4, 6, 2), fov: 46 },
   westminster: { pos: new THREE.Vector3(-8, 18, 22), target: new THREE.Vector3(-16, 10, 5) },
   river: { pos: new THREE.Vector3(12, 22, 28), target: new THREE.Vector3(5, 2, 0) },
   skyline: { pos: new THREE.Vector3(38, 26, -22), target: new THREE.Vector3(18, 12, -2) },
@@ -658,6 +667,10 @@ const presets = {
 
 function applyPreset(name) {
   const p = presets[name] ?? presets.hero;
+  if (p.fov) {
+    camera.fov = p.fov;
+    camera.updateProjectionMatrix();
+  }
   camera.position.copy(p.pos);
   controls.target.copy(p.target);
   controls.update();
@@ -689,7 +702,14 @@ buildThamesBanks(pool);
 buildWestminster(pool, -52, 6);
 buildBuckingham(pool, -58, 26);
 buildBattersea(pool, -72, -18);
-buildStPauls(pool, 12, 5);
+const stPaulsSite = buildStPauls(pool, 12, 5);
+const stPaulsDome = new THREE.Mesh(
+  new THREE.SphereGeometry(BRICK * 4.2, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2),
+  new THREE.MeshStandardMaterial({ color: COL.stone, metalness: 0.15, roughness: 0.55 }),
+);
+stPaulsDome.position.set((stPaulsSite.ox + 6) * BRICK, BRICK * 22, (stPaulsSite.oz + 6) * BRICK);
+stPaulsDome.castShadow = true;
+animRoot.add(stPaulsDome);
 buildShard(pool, 32, -16);
 buildFillerCity(pool);
 buildTowerBridgeStatic(pool, 68, 0);
