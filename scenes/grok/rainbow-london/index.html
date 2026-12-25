@@ -130,7 +130,7 @@
   </script>
 </head>
 <body>
-  <div id="madeby">made by Grok</div>
+  <div id="madeby">Made by Grok (Playground 3D)</div>
   <div id="trailer">Made-by: Grok (Playground 3D)</div>
   <div id="labels"></div>
   <div id="hud">
@@ -310,6 +310,7 @@ function buildLondonEye(parent, x, z) {
   const wheel = new THREE.Group();
   const R = 11.5;
   const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.42, 12, 48), rimMat);
+  rim.rotation.x = Math.PI / 2;
   rim.castShadow = true;
   wheel.add(rim);
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.6, 16), hubMat);
@@ -321,15 +322,15 @@ function buildLondonEye(parent, x, z) {
   for (let i = 0; i < spokeN; i++) {
     const ang = (i / spokeN) * Math.PI * 2;
     const spoke = new THREE.Mesh(new THREE.BoxGeometry(R, 0.14, 0.14), spokeMat);
-    spoke.position.set(Math.cos(ang) * R * 0.5, Math.sin(ang) * R * 0.5, 0);
-    spoke.rotation.z = ang;
+    spoke.position.set(Math.cos(ang) * R * 0.5, 0, Math.sin(ang) * R * 0.5);
+    spoke.rotation.y = ang;
     wheel.add(spoke);
   }
   for (let i = 0; i < podN; i++) {
     const ang = (i / podN) * Math.PI * 2;
     const podGrp = new THREE.Group();
-    podGrp.position.set(Math.cos(ang) * R, Math.sin(ang) * R, 0);
-    podGrp.rotation.z = ang + Math.PI / 2;
+    podGrp.position.set(Math.cos(ang) * R, 0, Math.sin(ang) * R);
+    podGrp.rotation.y = ang;
     const pod = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.45, 1.0), podMat);
     pod.castShadow = true;
     podGrp.add(pod);
@@ -356,6 +357,8 @@ function buildTowerBridgeStatic(pool, ox, oz) {
     pool.addBox(tx - 1, 14, oz - 4, 6, 4, 6, COL.towerCyan);
     pool.addBox(tx, 6, oz - 5, 4, 2, 6, COL.bridge);
   }
+  pool.addBox(ox + 4, 15, oz - 4, 12, 1, 4, COL.bridge);
+  for (let sx = ox + 5; sx <= ox + 14; sx += 4) pool.addBrick(sx, 16, oz - 2, COL.white);
 }
 
 /** @param {THREE.Group} animRoot */
@@ -404,9 +407,9 @@ function buildStPauls(pool, ox, oz) {
 
 /** @param {BrickPool} pool */
 function buildShard(pool, ox, oz) {
-  for (let level = 0; level < 36; level++) {
-    const shrink = Math.floor(level / 3);
-    const w = 8 - shrink;
+  for (let level = 0; level < 44; level++) {
+    const shrink = Math.floor(level / 2.2);
+    const w = 9 - shrink;
     if (w < 2) break;
     const col = level > 18 ? COL.cityBlue : COL.cityBlue;
     pool.addBox(ox + shrink, level, oz + shrink, w, 1, w, col);
@@ -746,10 +749,12 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.22;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xffd2a0, 85, 220);
+scene.fog = new THREE.Fog(0xffd2a0, 72, 185);
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 500);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -761,9 +766,9 @@ controls.maxPolarAngle = Math.PI * 0.48;
 
 const presets = {
   hero: {
-    pos: new THREE.Vector3(4, 31, 47),
-    target: new THREE.Vector3(2, 9, 0),
-    fov: 41,
+    pos: new THREE.Vector3(2, 24, 36),
+    target: new THREE.Vector3(0, 8, -1),
+    fov: 43,
   },
   westminster: { pos: new THREE.Vector3(-6, 26, 34), target: new THREE.Vector3(-20, 12, 10), fov: 48 },
   river: { pos: new THREE.Vector3(4, 24, 36), target: new THREE.Vector3(8, 3, -2), fov: 48 },
@@ -788,7 +793,7 @@ applyPreset("hero");
 
 const hemi = new THREE.HemisphereLight(0xb3e5fc, 0xe8f5e9, 0.85);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff8e1, 1.35);
+const sun = new THREE.DirectionalLight(0xffe8c8, 1.48);
 sun.position.set(50, 80, 30);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
