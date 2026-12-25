@@ -10,7 +10,7 @@ Daniel ranks from this table. **Pass:** average ≥ 8.0 and no category below 7.
 | 32 | wreck-the-city | `grok/wreck-the-city` | [#1](https://github.com/dandpb/3d-prompt-collection/pull/1) | 8 | 8 | 8.5 | 8 | 8.125 | 8.125→8.125 | `5d43a81` | **closed** |
 | 34 | manhattan-cutaway | `grok/manhattan-cutaway` | [#2](https://github.com/dandpb/3d-prompt-collection/pull/2) | 8 | 7.5 | 8 | 8 | 7.875 | grade + pretos flutuando | `8877ee7` | **travado** |
 | 36 | london-brick-playset | `grok/london-brick-playset` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | PG3D approved wide | `1f94e2f` | **closed** |
-| 4 | thames-two-thousand-years | `grok/thames-two-thousand-years` | TBD | — | — | — | — | — | fila nova | WIP | build |
+| 4 | thames-two-thousand-years | `grok/thames-two-thousand-years` | TBD | — | — | — | — | — | wide checado local | `d467183` | PG3D wide |
 | 37 | thames-loop-island | `grok/thames-loop-island` | TBD | 8.5 | 8 | 8 | 8 | 8.125 | 8.125→8.125 | `12ebef3` | PASS |
 | 38 | rainbow-london | `grok/rainbow-london` | TBD | 8.5 | 8 | 8 | 7.5 | 8.0 | 8.0→8.0 | `a77f3ad` | **closed** |
 | 39 | venice-speedboat | `grok/venice-speedboat` | #8 | 8 | 7.5 | 8.5 | 8 | 8.0 | 8.0→8.0 | `a037d47` | **closed** |
