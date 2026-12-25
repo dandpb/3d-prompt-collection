@@ -3,32 +3,20 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.wideShot(); api.setTimeOfDay(0.56); api.setSectionDepth(0.7); api.setActivity(0.92); api.advance(2800); document.body.classList.add('photo');",
-      "waitMs": 1000
+      "source": "api.preset('hero'); api.setTimeOfDay(0.56); api.setSectionDepth(0.38); api.setActivity(0.92); api.advance(1800); document.body.classList.add('photo');",
+      "waitMs": 2800
     },
     {
       "name": "medium_section",
       "type": "evaluate",
-      "source": "document.body.classList.remove('photo'); api.preset('medium'); api.setTimeOfDay(0.54);",
-      "waitMs": 900
+      "source": "document.body.classList.remove('photo'); api.preset('medium'); api.setSectionDepth(0.45);",
+      "waitMs": 1000
     },
     {
       "name": "detail_cut",
       "type": "evaluate",
-      "source": "api.preset('detail');",
-      "waitMs": 900
-    },
-    {
-      "name": "platform_rush",
-      "type": "evaluate",
-      "source": "api.preset('platform'); api.advance(2400);",
-      "waitMs": 600
-    },
-    {
-      "name": "motion_proof",
-      "type": "evaluate",
-      "source": "api.advance(1200);",
-      "waitMs": 400
+      "source": "api.preset('detail'); api.setSectionDepth(0.5);",
+      "waitMs": 1000
     }
   ]
 }

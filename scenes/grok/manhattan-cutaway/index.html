@@ -57,7 +57,7 @@
 </head>
 <body>
   <div id="hud">
-    <div class="made-by">Made by Grok · Three.js vendored MIT</div>
+    <div class="made-by">Made by Grok (Playground 3D)</div>
     <div class="bar">
       <div class="row"><label>Time</label><input id="timeSlider" type="range" min="0" max="1000" value="380" /></div>
       <div class="row"><label>Depth</label><input id="depthSlider" type="range" min="0" max="1000" value="720" /></div>
@@ -111,7 +111,7 @@ const presets = {
   wide: { pos: [-40, 14, 28], target: [7, 9, 0], fov: 56 },
   medium: { pos: [-36, 11, 24], target: [7, 3, 0], fov: 50 },
   detail: { pos: [-30, 2, 20], target: [6, -6, 0], fov: 46 },
-  hero: { pos: [-44, 20, 34], target: [7, 10, 0], fov: 48 },
+  hero: { pos: [-26, 10, 4], target: [9, 11, 0], fov: 28 },
   platform: { pos: [-26, -4, 10], target: [5, -9, 1], fov: 46 },
   utilities: { pos: [-28, 4, -8], target: [5, -5, -8], fov: 46 },
   apts: { pos: [-30, 28, -8], target: [7, 16, -10], fov: 46 },
@@ -574,11 +574,13 @@ function buildNeighborFacades() {
   );
   avenue.position.set(21, 0.05, 0);
   ctx.add(avenue);
-  scene.add(ctx);
+  return ctx;
 }
 
 buildSkyline();
-buildNeighborFacades();
+neighborFacades = buildNeighborFacades();
+scene.add(neighborFacades);
+neighborFacades.visible = sim.sectionDepth > 0.82;
 
 let readyFlag = false;
 
@@ -593,12 +595,15 @@ function applyTimeOfDay() {
   scene.background.setHSL(0.58, 0.32, THREE.MathUtils.lerp(night ? 0.18 : 0.45, 0.78, t));
   scene.fog.color.copy(scene.background);
   scene.fog.near = night ? 40 : 55;
-  renderer.toneMappingExposure = night ? 1.05 : 0.88;
+  renderer.toneMappingExposure = night ? 1.08 : 0.94;
 }
+
+let neighborFacades = null;
 
 function applySectionDepth() {
   const depthX = THREE.MathUtils.lerp(3, 15.5, sim.sectionDepth);
   clipPlane.constant = depthX;
+  if (neighborFacades) neighborFacades.visible = sim.sectionDepth > 0.82;
 }
 
 function updateElevators(dt) {
