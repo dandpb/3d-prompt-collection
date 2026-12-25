@@ -17,7 +17,7 @@
     {
       "name": "wide_establishing",
       "type": "evaluate",
-      "source": "api.freezeForPhoto(true); api.setWaveTime(6.35); document.body.classList.add('photo');",
+      "source": "api.freezeForPhoto(true); api.setWaveTime(5.85); document.body.classList.add('photo');",
       "waitMs": 1400
     },
     {
